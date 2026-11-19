@@ -151,7 +151,7 @@ export const content: Record<Language, HomeContent> = {
 };
 
 // ---- Archive: career, theses, global reach, events, media, press ----
-const eventImages = ['key note 5.jpg', 'key note 1.jpg', 'key note 7.jpeg', 'key note 8.jpeg', 'key note 2.jpg', 'key note 3.jpg', 'key note 4.jpg', 'key note 6.jpg', 'key note 9.jpg'];
+const eventImages = ['key note 5.jpg', 'key note 1.jpg', 'key note 7.jpeg', 'key note 8.jpeg', 'key note 2.jpg', 'key note 3.jpg', 'key note 4.jpg', 'key note 6.jpg', 'key note 9.jpg', 'key note 10.jpg'];
 const newsLinks = ['https://www.calcalist.co.il/local_news/article/ry11iv5cz0', 'https://www.themarker.com/dynamo/cars/2020-02-19/ty-article/.premium/0000017f-e0f6-d38f-a57f-e6f6deb60000', 'https://www.mako.co.il/nexter-internet/developments/Article-e34ae227f71af51006.htm'];
 // Full-size clippings (lightbox). The cards derive a `-sm.jpg` preview from each name (see PressDossier).
 const newsImages = ['article news.jpg', 'article news 2.jpg', 'article news 3.jpg'];
@@ -220,6 +220,7 @@ const seed: Record<Language, ArchiveSeed> = {
       ['Research meeting', 'MATSim User Meeting', 'Robust policy evaluation in Jerusalem.'],
       ['Presentation', 'National Transport Strategy', 'Advanced modeling frameworks.'],
       ['Conference talk · 2026', 'Topology, Monitoring & Traffic Management Metrics', 'Monitoring metropolitan traffic with Google data, at the Igra project conference at Netivei Ayalon.'],
+      ['Conference talk · 2026', 'From Data to Planning', 'Google data and the Ministry of Transport: turning data into tools for transport planning decisions.'],
     ],
     watchConference: 'Watch the conference talks', nowPlaying: 'Now playing', playSound: 'Play with sound',
     conferences: [
@@ -280,6 +281,7 @@ const seed: Record<Language, ArchiveSeed> = {
       ['מפגש מחקר', 'מפגש משתמשי MATSim', 'הערכה חסינה של מדיניות בירושלים.'],
       ['מצגת', 'אסטרטגיית התחבורה הלאומית', 'מסגרות מתקדמות למידול תחבורה.'],
       ['הרצאה בכנס · 2026', 'טופולוגיה לאומית, ניטור ומדדי ניהול תנועה', 'ניטור תנועה מטרופוליני באמצעות נתוני Google, בכנס פרויקט איגרא בנתיבי איילון.'],
+      ['הרצאה בכנס · 2026', 'מנתון לתכנון', 'נתוני Google ומשרד התחבורה: הפיכת נתונים לכלים התומכים בקבלת החלטות בתכנון התחבורה.'],
     ],
     watchConference: 'לצפייה בהרצאות מכנסים', nowPlaying: 'מתנגן עכשיו', playSound: 'הפעלה עם קול',
     conferences: [
