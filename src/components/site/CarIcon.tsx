@@ -28,11 +28,6 @@ export default function CarIcon({ gradientId }: { gradientId: string }) {
                     <stop offset=".4" stopColor="#23445a" />
                     <stop offset="1" stopColor="#060e17" />
                 </linearGradient>
-                <linearGradient id={id('roof')} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="var(--car-shade)" />
-                    <stop offset=".4" stopColor="var(--car-highlight)" />
-                    <stop offset="1" stopColor="var(--car-body)" />
-                </linearGradient>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" style={{ stopColor: 'var(--car-light)', stopOpacity: 0.8 }} />
                     <stop offset="1" style={{ stopColor: 'var(--car-light)', stopOpacity: 0 }} />
@@ -69,11 +64,11 @@ export default function CarIcon({ gradientId }: { gradientId: string }) {
                     <path className="car-glint" d="M4 40 L11 8 L13.5 8 L6.5 40Z" />
                 </g>
                 <path className="car-side-glass" d="M5.6 19 L5.8 27.2 M20.4 19 L20.2 27.2" />
-                <path className="car-roof" style={{ fill: url('roof') }} d="M6.9 18.4 Q13 16.8 19.1 18.4 L19 27.6 Q13 29.2 7 27.6Z" />
+                <path className="car-roof" style={{ fill: url('glass') }} d="M6.9 18.4 Q13 16.8 19.1 18.4 L19 27.6 Q13 29.2 7 27.6Z" />
                 <path className="car-reflection" d="M8.4 19.6 Q9.6 23 8.6 26.4 M8 12.6 L7.6 16" />
                 <path className="car-mirror" d="M4.2 28.6 L1.6 29.4 L1.8 31.2 L4.4 30.8Z M21.8 28.6 L24.4 29.4 L24.2 31.2 L21.6 30.8Z" />
                 <path className="car-brake" d="M6.2 3.6 Q13 2.2 19.8 3.6 L19.6 4.9 Q13 3.7 6.4 4.9Z" />
-                <path className="car-headlight" d="M5.4 43.2 L10.4 45.6 L10.2 46.8 L5.8 45Z M20.6 43.2 L15.6 45.6 L15.8 46.8 L20.2 45Z" />
+                <path className="car-headlight" d="M4.8 41.7 Q7 44 11 44.8 L11 46.2 Q6 45.6 5 44Z M21.2 41.7 Q19 44 15 44.8 L15 46.2 Q20 45.6 21 44Z" />
             </g>
         </svg>
     );

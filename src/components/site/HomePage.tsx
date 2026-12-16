@@ -9,6 +9,7 @@ import replayFrames from '@/data/jerusalemPreview.json';
 import { editorialWords } from '@/data/editorialContent';
 import { asset, EMAIL, external, HOME_SECTIONS, logo, SCHOLAR, WHATSAPP } from '@/lib/site';
 import { Pipeline, Compare, Journey, Mode } from './Cinema';
+import NetworkClock from './NetworkClock';
 import Label from './Label';
 import AmbientVideo from './AmbientVideo';
 import ScrambleText from './ScrambleText';
@@ -48,6 +49,7 @@ export default function HomePage() {
     const rtl = direction === 'rtl';
     const [activeSection, setActiveSection] = useState<string>('intro');
     const [activeProject, setActiveProject] = useState(0);
+    const [clockFrame,setClockFrame] = useState(0);
     const [replayFrame, setReplayFrame] = useState(0);
     const [selectedProject, setSelectedProject] = useState<number | null>(null);
     const [copied, setCopied] = useState('');
@@ -65,14 +67,13 @@ export default function HomePage() {
             const y = window.scrollY;
             const clamp=(v:number)=>Math.min(1,Math.max(0,v));
             const hero=document.getElementById('intro');
-            hero?.style.setProperty('--exit',String(motion?clamp(y/(innerHeight*.52)):0));
+            hero?.style.setProperty('--exit',String(motion?clamp(y/(innerHeight*.85)):0));
             const film=document.getElementById('question');
             if(film){
                 const box=film.getBoundingClientRect();
                 const progress=motion && box.height>innerHeight?clamp(-box.top/(box.height-innerHeight)):0;
-                film.style.setProperty('--zoom',String(1+progress**3*9));
-                film.style.setProperty('--mask',String(1-clamp((progress-.28)*2.4)));
-                film.style.setProperty('--crop',String(clamp((progress-.74)*4)*22)+'%');
+                setClockFrame(Math.min(2,Math.floor(progress*3)));
+                film.style.setProperty('--map-scale',String(1+progress*.07));
             }
             document.documentElement.style.setProperty('--hero-parallax', `${Math.min(60, y * 0.12).toFixed(1)}px`);
             let current: string = 'intro';
@@ -158,7 +159,7 @@ export default function HomePage() {
             <div className={motion?"opening":"still"}><section id="intro" className="hero">
                 <AmbientVideo name="hero-network-web.mp4" mobileName="hero-network-mobile-web.mp4" poster="hero-network-poster.jpg" enabled={motion} className="hero-network" priority />
                 <div className="hero-shade" />
-                {motion && <div className="portal"><AmbientVideo name="jerusalem-web.mp4" poster="jerusalem-web-poster.jpg" enabled={motion}/></div>}
+
                 <div className="shell hero-grid">
                     <div className="hero-copy">
                         <p className="eyebrow hero-role"><span className="status-dot" />{t.role}</p>
@@ -199,13 +200,13 @@ export default function HomePage() {
             {/* The question */}
             <section id="question" className={motion?"cinema rolling":"cinema"}>
                 <div className="film">
-                <AmbientVideo name="jerusalem-web.mp4" poster="jerusalem-web-poster.jpg" enabled={motion}/>
-                <div className="question">
-                <div className="connector-stem" aria-hidden="true" />
-                <Label>{t.bridgeLabel}</Label>
-                <h2>{t.bridge[0]}<br/>{t.bridge[1]}</h2>
-                <p>{t.bridgeDesc}</p>
-                <div className="connector-stem end" aria-hidden="true" /></div></div>
+                    <div className="question">
+                        <Label>{t.bridgeLabel}</Label>
+                        <h2>{t.bridge[0]}<span>{t.bridge[1]}</span></h2>
+                        <p>{t.bridgeDesc}</p>
+                    </div>
+                    <NetworkClock frame={clockFrame}/>
+                </div>
             </section>
 
             {/* 01 — Work story */}
