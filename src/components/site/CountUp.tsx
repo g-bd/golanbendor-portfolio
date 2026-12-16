@@ -31,6 +31,6 @@ export default function CountUp({ value, className = '' }: { value: string; clas
         observer.observe(el);
         return () => { observer.disconnect(); cancelAnimationFrame(raf); };
     }, [motion, target]);
-    const text = shown === null ? value : `${shown.toLocaleString('en-US')}${suffix}`;
+    const text = !motion || shown === null ? value : `${shown.toLocaleString('en-US')}${suffix}`;
     return <span ref={ref} className={`count-up ${className}`.trim()}>{text}</span>;
 }

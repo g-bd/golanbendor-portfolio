@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Copy, GraduationCap, MapPin, Network, Workflow } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
-import { content } from '@/data/siteContent';
+import { content, type StoryProject } from '@/data/siteContent';
+import replayFrames from '@/data/jerusalemPreview.json';
 import { editorialWords } from '@/data/editorialContent';
 import { asset, EMAIL, external, HOME_SECTIONS, logo, SCHOLAR, WHATSAPP } from '@/lib/site';
 import Label from './Label';
@@ -23,6 +24,22 @@ import { markViewTransition } from '@/lib/viewTransition';
 const LOGOS = ['mot.png', 'ayalon.svg', 'netivei_israel.jpg', 'jtmt.jpg', 'cbs.jpg'];
 const CHAPTER_IDS = ['read', 'test', 'build'];
 
+function ReplayPreview({ frame, legend }: { frame?: number; legend: string }) {
+    return (
+        <div className="replay-preview" data-sequence={frame !== undefined}>
+            <div className="replay-frames">
+                {replayFrames.map(({ time, entries, image }, i) => (
+                    <figure key={time} data-current={frame === i}>
+                        <img src={asset(image)} alt="" width={480} height={690} loading="lazy" />
+                        <figcaption><time dir="ltr">{time}</time><span dir="ltr">{entries.toLocaleString('en-US')}</span></figcaption>
+                    </figure>
+                ))}
+            </div>
+            <p className="replay-scale">{legend}</p>
+        </div>
+    );
+}
+
 export default function HomePage() {
     const { language, direction, langData } = useLanguage();
     const { motion } = useMotion();
@@ -30,6 +47,7 @@ export default function HomePage() {
     const rtl = direction === 'rtl';
     const [activeSection, setActiveSection] = useState<string>('intro');
     const [activeProject, setActiveProject] = useState(0);
+    const [replayFrame, setReplayFrame] = useState(0);
     const [selectedProject, setSelectedProject] = useState<number | null>(null);
     const [copied, setCopied] = useState('');
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,6 +71,10 @@ export default function HomePage() {
             CHAPTER_IDS.forEach((id, index) => {
                 const rect = document.getElementById(id)?.getBoundingClientRect();
                 if (!rect) return;
+                if (id === 'test' && motion) {
+                    const progress = (window.innerHeight / 2 - rect.top) / rect.height;
+                    setReplayFrame(Math.max(0, Math.min(replayFrames.length - 1, Math.floor(progress * replayFrames.length))));
+                }
                 const d = Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
                 if (d < distance) { distance = d; nearest = index; }
             });
@@ -99,6 +121,19 @@ export default function HomePage() {
 
     const project = t.projects[activeProject];
 
+    function projectVisual(p: StoryProject, active: boolean, mobile = false) {
+        if (p.id === 'read') {
+            const total = Number(p.metric);
+            const map = <StageMap labels={mapLabels.regions} total={total} count={mobile ? total : undefined} stationsLabel={p.metricLabel} inset={t.surveyInset} />;
+            return mobile ? <div className="mobile-survey">{map}</div> : map;
+        }
+        if (p.id === 'test') {
+            return <ReplayPreview frame={!mobile && motion ? replayFrame : undefined} legend={t.replayLegend} />;
+        }
+        if (p.video) return <AmbientVideo name={p.video} poster={p.image} enabled={motion && active} />;
+        return <img src={asset(p.image)} alt={p.alt} loading="lazy" />;
+    }
+
     return (
         <>
             <RoadRail sections={HOME_SECTIONS} labels={[t.chapters[0], ...t.nav]} active={activeSection} motion={motion} rtl={rtl} />
@@ -112,7 +147,7 @@ export default function HomePage() {
                         <p className="eyebrow hero-role"><span className="status-dot" />{t.role}</p>
                         <p className="hero-name">{t.fullName}</p>
                         <h1>{t.hero[0]}<br /><ScrambleText text={t.hero[1]} enabled={motion} rtl={rtl} /></h1>
-                        <p className="hero-intro">{t.intro}</p>
+                        <p className="hero-intro"><span className="desktop-intro">{t.intro}</span><span className="mobile-intro">{t.mobileIntro}</span></p>
                         <p className="hero-agencies">{t.agencies}</p>
                         <div className="hero-actions">
                             <a className="button" href="#work">{t.explore}<ArrowDown size={18} /></a>
@@ -163,14 +198,11 @@ export default function HomePage() {
                             <div className="stage-images">
                                 {t.projects.map((p, i) => (
                                     <div key={p.id} className={`stage-image ${i === activeProject ? 'active' : ''} ${i < activeProject ? 'passed' : ''}`} aria-hidden={i !== activeProject}>
-                                        {p.id === 'read'
-                                            ? <StageMap labels={mapLabels.regions} total={Number(p.metric)} stationsLabel={p.metricLabel} />
-                                            : !p.video && <img src={asset(p.image)} alt={i === activeProject ? p.alt : ''} loading="lazy" />}
-                                        {p.video && <AmbientVideo name={p.video} poster={p.id === 'test' ? 'jerusalem-web-poster.jpg' : p.image} enabled={motion && activeProject === i} />}
+                                        {projectVisual(p, i === activeProject)}
                                     </div>
                                 ))}
                             </div>
-                            <div className="stage-caption"><span className="status-dot" /><span>{project.name}</span><ArrowUpRight size={18} /></div>
+                            <a className="stage-caption" href={`/${language}/work/${project.path}/`}><span className="status-dot" /><span>{project.name}</span><ArrowUpRight size={18} /></a>
                             <nav className="project-stations" aria-label={t.projectNav}>
                                 {t.projects.map((p, i) => <a key={p.id} href={`#${p.id}`} className={i === activeProject ? 'active' : ''} aria-current={i === activeProject ? 'step' : undefined}><span>0{i + 1}</span>{p.short}</a>)}
                             </nav>
@@ -184,17 +216,17 @@ export default function HomePage() {
                                 <Headline as="h3" lines={p.title.split('\n')} />
                                 <p className="chapter-description">{p.text}</p>
                                 <div className="mobile-project-image">
-                                    {p.id === 'read'
-                                        ? <div className="mobile-survey"><StageMap labels={mapLabels.regions} total={Number(p.metric)} count={Number(p.metric)} stationsLabel={p.metricLabel} /></div>
-                                        : p.video
-                                            ? <AmbientVideo name={p.video} poster={p.id === 'test' ? 'jerusalem-web-poster.jpg' : p.image} enabled={motion && activeProject === i} />
-                                            : <img src={asset(p.image)} alt={p.alt} loading="lazy" />}
+                                    {projectVisual(p, i === activeProject, true)}
                                 </div>
                                 <div className="project-facts">
                                     <div><strong dir="ltr"><CountUp value={p.metric} /></strong><span>{p.metricLabel}</span></div>
-                                    <div><strong dir="ltr"><CountUp value={p.second} /></strong><span>{p.secondLabel}</span></div>
+                                    <div><strong dir="ltr">{p.id === 'read' ? <CountUp value={p.second} /> : p.second}</strong><span>{p.secondLabel}</span></div>
                                 </div>
-                                <button className="text-link" onClick={() => setSelectedProject(i)}>{t.viewCase}<ArrowUpRight size={19} /></button>
+                                <p className="chapter-finding">{p.finding}</p>
+                                <div className="chapter-links">
+                                    <a className="text-link" href={`/${language}/work/${p.path}/`}>{p.caseLink}<ArrowUpRight size={19} /></a>
+                                    <button className="text-link secondary" onClick={() => setSelectedProject(i)}>{t.viewCase}</button>
+                                </div>
                             </article>
                         ))}
                     </div>

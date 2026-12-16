@@ -43,12 +43,25 @@ const POINTS = COUNT_POINTS
     .map((p, i, all) => ({ x: px(p[0]), y: py(p[1]), ezor: EZOR_OF_LINE.get(p[2]) ?? 'national', bucket: Math.floor((i / all.length) * BUCKETS) }));
 const REGIONS: EzorKey[] = ['national', 'haifa', 'telaviv', 'jerusalem', 'beersheva'];
 
-export default function StageMap({ labels, total, stationsLabel, count }: { labels: Record<EzorKey, string>; total: number; stationsLabel: string; count?: number }) {
+// Survey line 24 is the Tel Aviv city cordon. Use the same projection for
+// the locator on the national map and the magnified line and stations.
+const cityCordon = CORDON_LINES.find(line => line.id === 24)!;
+const cityStations = COUNT_POINTS.filter(point => point[2] === cityCordon.id);
+const extent = [...cityCordon.paths.flat(), ...cityStations];
+const xs = extent.map(([lon]) => Number(px(lon)));
+const ys = extent.map(([, lat]) => Number(py(lat)));
+const insetBox = {
+    x: Math.min(...xs) - 4, y: Math.min(...ys) - 4,
+    width: Math.max(...xs) - Math.min(...xs) + 8,
+    height: Math.max(...ys) - Math.min(...ys) + 8,
+};
+
+export default function StageMap({ labels, total, stationsLabel, count, inset }: { labels: Record<EzorKey, string>; total: number; stationsLabel: string; count?: number; inset?: { title: string; caption: string } }) {
     const byBucket = useMemo(() => Array.from({ length: BUCKETS }, (_, k) => POINTS.filter(p => p.bucket === k)), []);
     const vars = (i: number, n: number) => ({ '--i': i, '--n': n } as React.CSSProperties);
     return (
-        <div className="stage-map" aria-hidden="true">
-            <svg className="stage-map-svg" viewBox={`0 0 ${MAP_W} ${MAP_H}`} preserveAspectRatio="xMidYMid meet">
+        <div className={`stage-map${inset ? ' with-inset' : ''}`} aria-hidden={!inset}>
+            <svg className="stage-map-svg" aria-hidden="true" viewBox={`0 0 ${MAP_W} ${MAP_H}`} preserveAspectRatio="xMidYMid meet">
                 <g className="stage-map-bounds">{BOUNDS.map(b => <path key={b.id} d={b.d} data-ezor={b.id} />)}</g>
                 <g className="stage-map-lines">
                     {LINES.map((line, i) => <path key={line.id} d={line.d} data-ezor={line.ezor} data-type={line.type} pathLength={1} style={vars(i, LINES.length)} />)}
@@ -63,8 +76,16 @@ export default function StageMap({ labels, total, stationsLabel, count }: { labe
                         </g>
                     ))}
                 </g>
+                {inset && <rect {...insetBox} className="survey-locator" />}
             </svg>
-            <div className="stage-map-readout">
+            {inset && <figure className="survey-inset">
+                <svg viewBox={`${insetBox.x} ${insetBox.y} ${insetBox.width} ${insetBox.height}`} aria-hidden="true">
+                    <path d={toPath(cityCordon.paths)} />
+                    {cityStations.map(([lon, lat], i) => <circle key={i} cx={px(lon)} cy={py(lat)} r=".62" />)}
+                </svg>
+                <figcaption><strong>{inset.title}</strong>{inset.caption}</figcaption>
+            </figure>}
+            <div className="stage-map-readout" aria-hidden="true">
                 <p className="stage-map-total"><strong className="stage-map-counter" dir="ltr">{count === undefined ? 0 : count.toLocaleString('en-US')}</strong><span>{stationsLabel}</span></p>
                 <ul className="stage-map-regions">
                     {REGIONS.map((key, i) => <li key={key} data-ezor={key} style={{ '--i': i } as React.CSSProperties}><i /><span>{labels[key]}</span></li>)}

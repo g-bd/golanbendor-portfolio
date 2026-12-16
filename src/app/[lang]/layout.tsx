@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { translations } from "@/data/translations";
 import SiteShell from "@/components/site/SiteShell";
 
 type Props = {
@@ -22,12 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     : "Dr. Golan Ben-Dor | Urban Mobility Scientist & Transport Simulation Expert";
 
   const description = isHebrew
-    ? "ד״ר גולן בן-דור - מדען ניידות עירונית המתמחה ב-MATSim, מודלים מבוססי סוכנים ומדיניות תחבורה. דוקטורט מאוניברסיטת תל אביב. משרד התחבורה, נתיבי ישראל, נתיבי איילון."
-    : "Dr. Golan Ben-Dor - Urban mobility simulation scientist specializing in MATSim, agent-based modeling, and transport policy. PhD Tel Aviv University. Ministry of Transport, Netivei Israel, Netivei Ayalon.";
-
-  const ogDescription = isHebrew
-    ? "מדען ניידות עירונית | Urban mobility simulation scientist - MATSim, מודלים מבוססי סוכנים, מדיניות תחבורה. דוקטורט מאוניברסיטת תל אביב."
-    : "Urban mobility simulation scientist | מדען ניידות עירונית - MATSim, agent-based modeling, transport policy. PhD Tel Aviv University.";
+    ? "הפרויקטים של ד״ר גולן בן-דור בתחבורה ובתהליכי עבודה עם AI. גלו את סקר ספירות התנועה הארצי, סימולציית MATSim בירושלים וניתוח מסדרון הקו הוורוד."
+    : "Explore Dr. Golan Ben-Dor’s work in transport simulation and AI workflows, from Israel’s national traffic survey to Jerusalem’s MATSim model and the Pink Line BRT.";
 
   return {
     title: {
@@ -50,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       url: `https://drbendor.com/${lang}/`,
       siteName: isHebrew ? 'ד״ר גולן בן-דור' : 'Dr. Golan Ben-Dor',
       title: isHebrew ? 'ד״ר גולן בן-דור | מדען ניידות עירונית' : 'Dr. Golan Ben-Dor | Urban Mobility Scientist',
-      description: ogDescription,
+      description,
       images: [
         {
           url: 'https://drbendor.com/og-image.jpg?v=2',
@@ -65,9 +60,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     twitter: {
       card: 'summary_large_image',
       title: isHebrew ? 'ד״ר גולן בן-דור' : 'Dr. Golan Ben-Dor',
-      description: isHebrew
-        ? 'מדען ניידות עירונית - MATSim, סימולציה תחבורתית, מדיניות תחבורה'
-        : 'Urban mobility simulation scientist - MATSim, transport policy, transport simulation',
+      description,
       images: ['https://drbendor.com/og-image.jpg?v=2'],
     },
   };

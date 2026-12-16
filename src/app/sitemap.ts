@@ -13,14 +13,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))),
     {
       url: `${baseUrl}/en/`,
-      lastModified: new Date('2026-09-08'),
+      lastModified: new Date('2026-11-19'),
       changeFrequency: 'monthly',
       priority: 1.0,
       alternates: { languages: { en: `${baseUrl}/en/`, he: `${baseUrl}/he/`, 'x-default': `${baseUrl}/he/` } },
     },
     {
       url: `${baseUrl}/he/`,
-      lastModified: new Date('2026-09-08'),
+      lastModified: new Date('2026-11-19'),
       changeFrequency: 'monthly',
       priority: 1.0,
       alternates: { languages: { en: `${baseUrl}/en/`, he: `${baseUrl}/he/`, 'x-default': `${baseUrl}/he/` } },
