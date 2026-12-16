@@ -16,8 +16,10 @@ export default function NetworkClock({ frame }: { frame: number }) {
     const { language } = useLanguage();
     const canvas = useRef<HTMLCanvasElement>(null);
     const [network, setNetwork] = useState<Network>();
-    const [choice, setChoice] = useState<number>();
-    const index = choice ?? frame;
+    // A manual selection lasts until scrolling crosses the next time marker.
+    const [choice, setChoice] = useState<{ frame: number; index: number }>();
+    if (choice && choice.frame !== frame) setChoice(undefined);
+    const index = choice?.frame === frame ? choice.index : frame;
     const current = frames[index];
 
     useEffect(() => {
@@ -79,7 +81,7 @@ export default function NetworkClock({ frame }: { frame: number }) {
             <strong dir="ltr">{current.entries.toLocaleString('en-US')}</strong>
             <span>{language==='he'?'כניסות למקטעי דרך ב־15 דקות':'Road segment entries in 15 minutes'}</span>
             <div dir="ltr">{frames.map(({time},i)=>
-                <button key={time} aria-pressed={index===i} onClick={()=>setChoice(i)}>{time}</button>)}</div>
+                <button key={time} aria-pressed={index===i} onClick={()=>setChoice({frame,index:i})}>{time}</button>)}</div>
             <a className="text-link" href={`/${language}/work/jerusalem/`}>{content[language].projects[1].caseLink}</a>
         </figcaption>
     </figure>;
