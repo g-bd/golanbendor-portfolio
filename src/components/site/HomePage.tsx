@@ -8,6 +8,7 @@ import { content, type StoryProject } from '@/data/siteContent';
 import replayFrames from '@/data/jerusalemPreview.json';
 import { editorialWords } from '@/data/editorialContent';
 import { asset, EMAIL, external, HOME_SECTIONS, logo, SCHOLAR, WHATSAPP } from '@/lib/site';
+import { Pipeline, Compare, Journey, Mode } from './Cinema';
 import Label from './Label';
 import AmbientVideo from './AmbientVideo';
 import ScrambleText from './ScrambleText';
@@ -51,6 +52,8 @@ export default function HomePage() {
     const [selectedProject, setSelectedProject] = useState<number | null>(null);
     const [copied, setCopied] = useState('');
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [compare,setCompare]=useState(false);
+    const [journey,setJourney]=useState(false);
     const stage = useRef<HTMLDivElement>(null);
     const mapLabels = langData.cordon_article.map;
 
@@ -60,6 +63,17 @@ export default function HomePage() {
         const update = () => {
             frame = 0;
             const y = window.scrollY;
+            const clamp=(v:number)=>Math.min(1,Math.max(0,v));
+            const hero=document.getElementById('intro');
+            hero?.style.setProperty('--exit',String(motion?clamp(y/(innerHeight*.52)):0));
+            const film=document.getElementById('question');
+            if(film){
+                const box=film.getBoundingClientRect();
+                const progress=motion && box.height>innerHeight?clamp(-box.top/(box.height-innerHeight)):0;
+                film.style.setProperty('--zoom',String(1+progress**3*9));
+                film.style.setProperty('--mask',String(1-clamp((progress-.28)*2.4)));
+                film.style.setProperty('--crop',String(clamp((progress-.74)*4)*22)+'%');
+            }
             document.documentElement.style.setProperty('--hero-parallax', `${Math.min(60, y * 0.12).toFixed(1)}px`);
             let current: string = 'intro';
             for (const id of HOME_SECTIONS) {
@@ -127,7 +141,9 @@ export default function HomePage() {
             const map = <StageMap labels={mapLabels.regions} total={total} count={mobile ? total : undefined} stationsLabel={p.metricLabel} inset={t.surveyInset} />;
             return mobile ? <div className="mobile-survey">{map}</div> : map;
         }
+        if (p.id === 'build' && journey) return <Journey/>;
         if (p.id === 'test') {
+            if(compare) return <Compare/>;
             return <ReplayPreview frame={!mobile && motion ? replayFrame : undefined} legend={t.replayLegend} />;
         }
         if (p.video) return <AmbientVideo name={p.video} poster={p.image} enabled={motion && active} />;
@@ -139,14 +155,15 @@ export default function HomePage() {
             <RoadRail sections={HOME_SECTIONS} labels={[t.chapters[0], ...t.nav]} active={activeSection} motion={motion} rtl={rtl} />
 
             {/* 00 — Hero */}
-            <section id="intro" className="hero">
+            <div className={motion?"opening":"still"}><section id="intro" className="hero">
                 <AmbientVideo name="hero-network-web.mp4" mobileName="hero-network-mobile-web.mp4" poster="hero-network-poster.jpg" enabled={motion} className="hero-network" priority />
                 <div className="hero-shade" />
+                {motion && <div className="portal"><AmbientVideo name="jerusalem-web.mp4" poster="jerusalem-web-poster.jpg" enabled={motion}/></div>}
                 <div className="shell hero-grid">
                     <div className="hero-copy">
                         <p className="eyebrow hero-role"><span className="status-dot" />{t.role}</p>
                         <p className="hero-name">{t.fullName}</p>
-                        <h1>{t.hero[0]}<br /><ScrambleText text={t.hero[1]} enabled={motion} rtl={rtl} /></h1>
+                        <h1><b>{t.hero[0]}</b><br /><ScrambleText text={t.hero[1]} enabled={motion} rtl={rtl} /></h1>
                         <p className="hero-intro"><span className="desktop-intro">{t.intro}</span><span className="mobile-intro">{t.mobileIntro}</span></p>
                         <p className="hero-agencies">{t.agencies}</p>
                         <div className="hero-actions">
@@ -167,7 +184,7 @@ export default function HomePage() {
                     <a href="#question" className="scroll-prompt"><span className="scroll-cue"><ArrowDown size={15} /></span>{t.scroll}</a>
                     <span className="hero-index eyebrow">00 — 06</span>
                 </div>
-            </section>
+            </section></div>
 
             {/* Trusted by */}
             <section className="trust shell" aria-label={t.trusted}>
@@ -180,12 +197,15 @@ export default function HomePage() {
             </section>
 
             {/* The question */}
-            <section id="question" className="question shell reveal">
+            <section id="question" className={motion?"cinema rolling":"cinema"}>
+                <div className="film">
+                <AmbientVideo name="jerusalem-web.mp4" poster="jerusalem-web-poster.jpg" enabled={motion}/>
+                <div className="question">
                 <div className="connector-stem" aria-hidden="true" />
                 <Label>{t.bridgeLabel}</Label>
-                <Headline lines={t.bridge} accent={[1]} />
+                <h2>{t.bridge[0]}<br/>{t.bridge[1]}</h2>
                 <p>{t.bridgeDesc}</p>
-                <div className="connector-stem end" aria-hidden="true" />
+                <div className="connector-stem end" aria-hidden="true" /></div></div>
             </section>
 
             {/* 01 — Work story */}
@@ -197,7 +217,7 @@ export default function HomePage() {
                             <div className="stage-top"><span className="eyebrow">{t.imageLabel}</span><span className="eyebrow stage-counter" dir="ltr"><span className="stage-digit" key={activeProject}>0{activeProject + 1}</span> / 03</span><span key={project.id} className="stage-signal" aria-hidden="true" /></div>
                             <div className="stage-images">
                                 {t.projects.map((p, i) => (
-                                    <div key={p.id} className={`stage-image ${i === activeProject ? 'active' : ''} ${i < activeProject ? 'passed' : ''}`} aria-hidden={i !== activeProject}>
+                                    <div key={p.id} className={`stage-image ${i === activeProject ? 'active' : ''} ${i < activeProject ? 'passed' : ''}`} inert={i !== activeProject} aria-hidden={i !== activeProject}>
                                         {projectVisual(p, i === activeProject)}
                                     </div>
                                 ))}
@@ -218,6 +238,7 @@ export default function HomePage() {
                                 <div className="mobile-project-image">
                                     {projectVisual(p, i === activeProject, true)}
                                 </div>
+                                {i>0 && <Mode brt={i===2} active={i===1?compare:journey} toggle={()=>i===1?setCompare(!compare):setJourney(!journey)}/>}
                                 <div className="project-facts">
                                     <div><strong dir="ltr"><CountUp value={p.metric} /></strong><span>{p.metricLabel}</span></div>
                                     <div><strong dir="ltr">{p.id === 'read' ? <CountUp value={p.second} /> : p.second}</strong><span>{p.secondLabel}</span></div>
@@ -248,6 +269,7 @@ export default function HomePage() {
             <section id="expertise" className="expertise section-pad">
                 <div className="shell">
                     <div className="section-heading reveal"><div><Label>{t.expertiseLabel}</Label><Headline lines={t.expertiseTitle} accent={[1]} /></div><p>{t.expertiseDesc}</p></div>
+                    <Pipeline/>
                     <div className="services reveal">
                         {t.services.map((service, i) => (
                             <article className={`service accent-${i === 0 ? 'cyan' : 'pink'}`} key={service.title}>
@@ -307,7 +329,7 @@ export default function HomePage() {
                 <AmbientVideo name="connect-bg-web.mp4" poster="connect-bg-poster.jpg" enabled={motion} className="contact-network" />
                 <div className="contact-shade" />
                 <div className="shell contact-copy reveal">
-                    <Label>{t.contactLabel}</Label>
+                    <img className="arrival" src="/logo_recolored.png" alt="" loading="lazy"/><Label>{t.contactLabel}</Label>
                     <Headline lines={t.contactTitle} accent={[1]} />
                     <p>{t.contactDesc}</p>
                     <div className="contact-actions">

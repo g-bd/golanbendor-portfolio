@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     : "Dr. Golan Ben-Dor | Urban Mobility Scientist & Transport Simulation Expert";
 
   const description = isHebrew
-    ? "הפרויקטים של ד״ר גולן בן-דור בתחבורה ובתהליכי עבודה עם AI. גלו את סקר ספירות התנועה הארצי, סימולציית MATSim בירושלים וניתוח מסדרון הקו הוורוד."
-    : "Explore Dr. Golan Ben-Dor’s work in transport simulation and AI workflows, from Israel’s national traffic survey to Jerusalem’s MATSim model and the Pink Line BRT.";
+    ? "הפרויקטים של ד״ר גולן בן-דור בתחבורה ובתהליכי עבודה עם AI. השוו בין שעות הבוקר והערב בסימולציית MATSim בירושלים וגלו את הסקר הארצי והקו הוורוד."
+    : "Compare morning and evening traffic in Jerusalem’s MATSim simulation. Explore Dr. Golan Ben-Dor’s national traffic survey, Pink Line BRT analysis and AI workflows.";
 
   return {
     title: {

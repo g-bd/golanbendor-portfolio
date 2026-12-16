@@ -60,7 +60,7 @@ export default function Events({ t, rtl, motion }: { t: ArchiveContent; rtl: boo
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
             <div className="row-heading"><div><Label>{t.eventsLabel}</Label><Headline lines={[t.eventsTitle]} /></div><p>{t.eventsDesc}</p></div>
             <div className={`event-feature ${running ? 'gallery-running' : ''}`}>
-                <div ref={frame} className="event-image" onPointerEnter={hover} onPointerLeave={() => setInteracting(false)}>
+                <div ref={frame} className="event-image" style={{backgroundImage: playing ? undefined : `url("${asset(small(selected.image))}")`}} onPointerEnter={hover} onPointerLeave={() => setInteracting(false)}>
                     {video && playing ? (
                         <>
                             <iframe key={video.youtubeId} src={talkEmbed(video)} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />

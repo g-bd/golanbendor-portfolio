@@ -38,7 +38,7 @@ export default function HomeStructuredData() {
             "name": "Dr. Golan Ben-Dor | ד״ר גולן בן-דור",
             "alternateName": ["Dr. Golan Ben-Dor Portfolio", "גולן בן דור", "גולן בן-דור", "ד\"ר בן-דור", "Dr. Ben-Dor"],
             "url": "https://drbendor.com",
-            "description": "Portfolio of Dr. Golan Ben-Dor, urban mobility scientist specializing in MATSim, agent-based modeling, and transport simulation. מדען ניידות עירונית.",
+            "description": "Dr. Golan Ben-Dor’s interactive transport simulations and AI workflows. סימולציות תחבורה אינטראקטיביות ותהליכי עבודה עם בינה מלאכותית של ד״ר גולן בן-דור.",
             "inLanguage": ["en", "he"],
             "author": {
               "@type": "Person",
