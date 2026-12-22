@@ -14,6 +14,7 @@ const SCENES = {
     beersheva: () => import('./scenes/tables').then(m => m.tablesScene),
     docs: () => import('./scenes/library').then(m => m.libraryScene),
     story: () => import('./scenes/story').then(m => m.storyScene),
+    papers: () => import('./scenes/papers').then(m => m.papersScene),
     portrait: () => import('./scenes/portrait').then(m => m.portraitScene),
     finale: () => import('./scenes/finale').then(m => m.finaleScene),
     carDown: () => import('./scenes/car').then(m => m.scrollCarScene('down')),

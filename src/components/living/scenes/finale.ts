@@ -17,6 +17,14 @@ const LEAF = [[220, 88], [292, 88], [243, 137], [226, 144], [180, 144], [148, 15
 const S = .55, X = (x: number) => (x - 163) * S, Z = (y: number) => (y - 205) * S, THICK = 3.2, AZIMUTH = -14, SIZE = 4.7;
 /** Scroll progress at which the car leaves the rail, joins the logo, and reaches the pin. */
 const WHEN = { page: { leave: .215, join: .45, arrive: .84 }, phone: { leave: .3, join: .47, arrive: .88 } };
+/** Lets a strip be cut where another road crosses it (aCut.x < 0) and painted as a dashed line (aCut.y counts the dashes, 0 = solid). */
+const cuttable = <T extends MeshStandardMaterial>(material: T) => {
+    material.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aCut; varying vec2 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = aCut;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vCut.x < 0.0 || (vCut.y > 0.0 && fract(vCut.y) > 0.41)) discard;');
+    };
+    return material;
+};
 const texture = async (name: string, colour = true) => { const t = await new TextureLoader().loadAsync(`/city/${name}.webp`); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; return t; };
 
 export async function finaleScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
@@ -26,9 +34,10 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const width = (u: number) => { const k = curve.getUtoTmapping(u, 0) * (TRACE.length - 1), i = Math.min(TRACE.length - 2, Math.floor(k)); return lerp(TRACE[i][2], TRACE[i + 1][2], k - i) * S; };
     const side = (u: number) => { const d = curve.getTangentAt(u); return new Vector3(-d.z, 0, d.x); };
     // The road as a solid strip: top and both sides.
-    const N = 260, vertices: number[] = [], colors: number[] = [], uvs: number[] = [], index: number[] = [], near = new Color('#4cc3e0'), far = new Color('#2b84b4'), tint = new Color();
+    const tintAt = (u: number, out: Color) => out.copy(near).lerp(far, smooth(.2, .62, u));
+    const N = 260, near = new Color('#4cc3e0'), far = new Color('#2b84b4'), vertices: number[] = [], colors: number[] = [], uvs: number[] = [], index: number[] = [], tint = new Color();
     for (let i = 0; i <= N; i++) {
-        const u = i / N, p = curve.getPointAt(u), n = side(u).multiplyScalar(width(u) / 2); tint.copy(near).lerp(far, smooth(.2, .62, u));
+        const u = i / N, p = curve.getPointAt(u), n = side(u).multiplyScalar(width(u) / 2); tintAt(u, tint);
         for (const [s, y] of [[-1, 0], [-1, THICK], [-1, THICK], [1, THICK], [1, THICK], [1, 0]]) { vertices.push(p.x + n.x * s, y, p.z + n.z * s); const shade = y ? 1 : .4; colors.push(tint.r * shade, tint.g * shade, tint.b * shade); uvs.push((p.x + n.x * s) / 34, (p.z + n.z * s) / 34 + y / 34); }
         if (i < N) for (const k of [0, 2, 4]) { const a = i * 6 + k, b = a + 6; index.push(a, a + 1, b, b, a + 1, b + 1); }
     }
@@ -51,15 +60,16 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             if (i < N) for (let k = 0; k < rows; k++) { const a = i * rows * 2 + k * 2, b = a + rows * 2; ix.push(a, a + 1, b, b, a + 1, b + 1); }
         }
         const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3)); g.setIndex(ix); g.computeVertexNormals();
-        const mesh = new Mesh(g, material); mesh.receiveShadow = true; scene.add(mesh); return { g, faces: rows * 6 };
+        const cut = new BufferAttribute(new Float32Array(v.length / 3 * 2).map((_, i) => i % 2 ? 0 : 99), 2); g.setAttribute('aCut', cut);
+        const mesh = new Mesh(g, material); mesh.receiveShadow = true; scene.add(mesh); return { g, mesh, cut, perRow: rows * 2, faces: rows * 6 };
     };
-    const kerbMaterial = new MeshStandardMaterial({ roughness: .7, side: 2, toneMapped: false }), edgeMaterial = new MeshStandardMaterial({ color: '#ffffff', roughness: .7, transparent: true, opacity: .8, side: 2, toneMapped: false });
+    const kerbMaterial = cuttable(new MeshStandardMaterial({ roughness: .7, side: 2, toneMapped: false })), edgeMaterial = cuttable(new MeshStandardMaterial({ color: '#ffffff', roughness: .7, transparent: true, opacity: .8, side: 2, toneMapped: false }));
     const wearMaterial = new MeshStandardMaterial({ color: '#04202e', roughness: .45, transparent: true, opacity: .16, depthWrite: false, side: 2, toneMapped: false });
-    const strips = [1, -1].flatMap(way => [
-        follow([[-1.25, THICK - .1], [-1.15, THICK + .95], [.1, THICK + .95], [.35, THICK + .5], [.35, 0]], kerbMaterial, way),
-        follow([[-3, THICK + .07], [-2.35, THICK + .07]], edgeMaterial, way),
-        follow([[-7.6, THICK + .05], [-5, THICK + .05]], wearMaterial, way),
-    ]);
+    const KERB: [number, number][] = [[-1.25, THICK - .1], [-1.15, THICK + .95], [.1, THICK + .95], [.35, THICK + .5], [.35, 0]], EDGE: [number, number][] = [[-3, THICK + .07], [-2.35, THICK + .07]];
+    const kerbs = [1, -1].map(way => follow(KERB, kerbMaterial, way)), edges = [1, -1].map(way => follow(EDGE, edgeMaterial, way));
+    // Across the mouth of the slip road the edge line goes on as dashes, as it does where a real ramp joins.
+    const merges = [1, -1].map(way => follow(EDGE, edgeMaterial, way));
+    const strips = [...kerbs, ...edges, ...merges, ...[1, -1].map(way => follow([[-7.6, THICK + .05], [-5, THICK + .05]], wearMaterial, way))];
     // Reflectors on both kerbs.
     const LAMPS = 72, lampMaterial = new MeshBasicMaterial({ toneMapped: false }), lamps = new InstancedMesh(new SphereGeometry(.4, 8, 6), lampMaterial, LAMPS); lamps.frustumCulled = false; scene.add(lamps);
     // The pin.
@@ -69,23 +79,40 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const ringMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), rings = [0, 1].map(() => { const r = new Mesh(new RingGeometry(.93, 1, 64), ringMaterial.clone()); r.rotation.x = -Math.PI / 2; scene.add(r); return r; });
     const goal = new Vector3(X(183), 0, Z(108)); rings.forEach(r => r.position.set(goal.x, THICK + .3, goal.z + 3));
     scene.add(it.car); it.beam.visible = false;
-    // The slip road.
-    const M = 110, slipShape = new BufferGeometry(), slipPoints = new BufferAttribute(new Float32Array((M + 1) * 6), 3), slipUv = new BufferAttribute(new Float32Array((M + 1) * 4), 2), slipColor = new BufferAttribute(new Float32Array((M + 1) * 8).fill(1), 4), slipIndex: number[] = [];
-    for (let i = 0; i < M; i++) slipIndex.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
-    slipShape.setAttribute('position', slipPoints); slipShape.setAttribute('uv', slipUv); slipShape.setAttribute('color', slipColor); slipShape.setIndex(slipIndex);
-    const slipMaterial = new MeshBasicMaterial({ map: laneDark, vertexColors: true, transparent: true, side: 2, toneMapped: false }), slip = new Mesh(slipShape, slipMaterial); slip.frustumCulled = false; scene.add(slip);
-    let ramp: CubicBezierCurve3 | null = null, rampKey = '', rampLength = 1, join = .3, size0 = SIZE, rail = false, home = true, host: Element | null = null;
-    const loop = curve.getLength(), gate = new Vector3(), above = new Vector3(), beside = new Vector3(), down = new Vector3(), rowAt = new Vector3(), rowWay = new Vector3();
-    // How far a point is from the logo's kerb (negative on the road), and the height of a road that climbs onto it there.
-    const samples = Array.from({ length: 140 }, (_, i) => ({ c: curve.getPointAt(i / 139), r: width(i / 139) / 2 }));
-    const beyond = (x: number, z: number) => samples.reduce((least, { c, r }) => Math.min(least, Math.hypot(x - c.x, z - c.z) - r), 1e6);
-    const climb = (gap: number) => gap > 0 ? (THICK + 1.15) * smooth(26, 1, gap) : lerp(THICK + 1.15, THICK, smooth(0, -6, gap));
+    // The slip road. It leaves the page as the rail's own flat texture and turns, on the way, into the
+    // logo's kind of road: solid, climbing, with raised kerbs, the same asphalt and the logo's colour.
+    // Where the two meet the kerbs and edge lines of both are cut open, so the surfaces run into each other.
+    const M = 170, buffer = (perRow: number, size: number) => new BufferAttribute(new Float32Array((M + 1) * perRow * size), size), bandIndex = (perRow: number) => { const ix: number[] = []; for (let i = 0; i < M; i++) for (let k = 0; k < perRow; k += 2) { const a = i * perRow + k, b = a + perRow; ix.push(a, a + 1, b, b, a + 1, b + 1); } return ix; };
+    const band = (perRow: number, material: MeshStandardMaterial | MeshBasicMaterial, more: Record<string, number> = {}) => {
+        const g = new BufferGeometry(), at = buffer(perRow, 3), extra = Object.fromEntries(Object.entries(more).map(([name, size]) => { const x = buffer(perRow, size); g.setAttribute(name, x); return [name, x]; }));
+        g.setAttribute('position', at); g.setIndex(bandIndex(perRow)); const mesh = new Mesh(g, material); mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh); return { g, at, extra, mesh, faces: perRow * 3 };
+    };
+    const flatMaterial = new MeshBasicMaterial({ map: laneDark, vertexColors: true, transparent: true, depthWrite: false, side: 2, toneMapped: false }), dashMaterial = cuttable(new MeshStandardMaterial({ color: '#ffffff', roughness: .6, side: 2, toneMapped: false }));
+    const bed = band(6, surface, { color: 3, uv: 2 }), ramps = [1, -1].map(() => band(8, kerbMaterial, { aCut: 2 })), lines = [1, -1].map(() => band(2, edgeMaterial, { aCut: 2 })), centre = band(2, dashMaterial, { aCut: 2 }), flat = band(2, flatMaterial, { color: 4, uv: 2 });
+    flat.mesh.renderOrder = .5; bed.mesh.castShadow = true; const slips = [bed, ...ramps, ...lines, centre, flat], studs = new InstancedMesh(new SphereGeometry(.4, 8, 6), lampMaterial, 40); studs.frustumCulled = false; scene.add(studs);
+    let ramp: CubicBezierCurve3 | null = null, rampKey = '', rampLength = 1, join = .3, size0 = SIZE, rail = false, home = true, host: Element | null = null, rise = 60, mouth: { x: number; z: number; r: number }[] = [];
+    const loop = curve.getLength(), gate = new Vector3(), above = new Vector3(), beside = new Vector3(), down = new Vector3(), rowAt = new Vector3(), rowWay = new Vector3(), grey = new Color(), mixed = new Color();
+    // How far a point is from the logo's edge (negative on the road), and the height of the slip road that far out.
+    const samples = Array.from({ length: 180 }, (_, i) => ({ c: curve.getPointAt(i / 179), r: width(i / 179) / 2, u: i / 179 }));
+    let nearest = 0, dark = true;
+    const beyond = (x: number, z: number) => { let least = 1e6; for (const { c, r, u } of samples) { const g = Math.sqrt((x - c.x) ** 2 + (z - c.z) ** 2) - r; if (g < least) { least = g; nearest = u; } } return least; };
+    const climb = (gap: number) => THICK * smooth(rise, 11, gap);
+    const outside = (x: number, z: number) => { let least = 1e6; for (const p of mouth) least = Math.min(least, Math.sqrt((x - p.x) ** 2 + (z - p.z) ** 2) - p.r); return least; };
+    // Opens the logo's kerb and edge line where the slip road comes in.
+    const open = () => {
+        const cut = (list: typeof kerbs, value: (gap: number) => number, dash = 0) => list.forEach(({ g, cut: attribute, perRow }) => {
+            const at = g.getAttribute('position');
+            for (let i = 0; i <= N; i++) for (let k = 0; k < perRow; k++) { const j = i * perRow + k; attribute.setXY(j, Math.abs(i / N - join) < .3 ? value(outside(at.getX(j), at.getZ(j))) : value(99), dash && 1 + i / N * loop / dash); }
+            attribute.needsUpdate = true;
+        });
+        cut(kerbs, gap => gap + .3); cut(edges, gap => gap + 2.35); cut(merges, gap => -gap - 2.6, 5.4);
+    };
     const lay = (rtl: boolean) => {
         const lane = document.querySelector('.road-line')?.getBoundingClientRect(), car = document.querySelector('.road-car')?.getBoundingClientRect(), box = (host ??= document.querySelector('.finale .scene'))?.getBoundingClientRect();
         if (!box) return;
         rail = !!lane && lane.width > 0 && !!car; home = !rail || Math.abs(car!.top + car!.height / 2 - lane!.bottom) < 7;
         const x = rail ? (lane!.left + lane!.width / 2 - box.left) / box.width * 2 - 1 : rtl ? -1.25 : 1.25, y = rail ? 1 - (lane!.bottom - box.top) / box.height * 2 : rtl ? -.62 : -.5;
-        const key = [x.toFixed(4), y.toFixed(4), camera.position.x.toFixed(2), camera.aspect.toFixed(3), box.height, rtl].join();
+        const key = [dark, x.toFixed(4), y.toFixed(4), camera.position.x.toFixed(2), camera.aspect.toFixed(3), box.height, rtl].join();
         if (key === rampKey || !ground(camera, x, y, gate) || !ground(camera, x, y + 60 / box.height, above) || !ground(camera, x + 40 / box.width, y, beside)) return;
         rampKey = key; join = rtl ? .6 : .49;
         // One sweep: out of the rail straight down the screen, into the logo in the logo's direction.
@@ -94,21 +121,30 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         ramp = new CubicBezierCurve3(gate.clone(), gate.clone().addScaledVector(down, rail ? clamp(reach * .38, 30, 60) : reach * .45), to.clone().addScaledVector(way, -reach * (rtl ? .55 : .6)).setY(0), to); ramp.arcLengthDivisions = 200; rampLength = ramp.getLength();
         const scale = box.height / (2 * camera.position.distanceTo(gate) * Math.tan(Math.PI / 12)); size0 = rail ? RAIL_SCALE / scale : SIZE;
         // It overlaps the rounded end of the rail by 24 px, with the paint in step.
-        const w0 = rail ? gate.distanceTo(beside) * 2 : 14, tile = rail ? 88 * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / 88 : 0, total = back + rampLength;
+        const w0 = rail ? gate.distanceTo(beside) * 2 : 14, tile = rail ? 88 * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / 88 : 0, total = back + rampLength; mouth = [];
+        rise = clamp(beyond(gate.x, gate.z) * .85, 20, 90); grey.set(dark ? '#4a5a66' : '#93a6b3');
         for (let i = 0; i <= M; i++) {
-            const along = i / M * total - back, k = clamp(along / rampLength), w = lerp(w0, Math.max(w0, 13), smooth(0, .7, k)) / 2;
+            const along = i / M * total - back, k = clamp(along / rampLength), w = lerp(w0, Math.max(w0, 17), smooth(.1, .8, k)) / 2, solid = rail ? smooth(.06, .34, k) : 1, fine = lerp(rail ? w0 / 18 : 1, 1, smooth(.1, .6, k));
             ramp.getPointAt(k, rowAt); ramp.getTangentAt(k, rowWay); if (along < 0) rowAt.addScaledVector(down, along);
-            const n = Math.hypot(rowWay.x, rowWay.z) || 1, nx = -rowWay.z / n * w, nz = rowWay.x / n * w;
-            const v = 1 - phase - along / tile; slipUv.setXY(i * 2, 0, v); slipUv.setXY(i * 2 + 1, 1, v);
-            for (const [j, s] of [[0, 1], [1, -1]]) {
-                const vx = rowAt.x + nx * s, vz = rowAt.z + nz * s, gap = beyond(vx, vz);
-                slipPoints.setXYZ(i * 2 + j, vx, climb(gap) + .02, vz); slipColor.setW(i * 2 + j, smooth(-4.5, -.5, gap));
-            }
+            const n = Math.hypot(rowWay.x, rowWay.z) || 1, nx = -rowWay.z / n, nz = rowWay.x / n, gap = beyond(rowAt.x, rowAt.z), y = climb(gap) - .02, run = 1 + (phase * 88 + along / tile * 88) / 22; tintAt(nearest, tint); mixed.copy(grey).lerp(tint, smooth(.3, .8, k));
+            if (k > .35 && i % 2 === 0) mouth.push({ x: rowAt.x, z: rowAt.z, r: w });
+            [[-1, 0], [-1, 1], [-1, 1], [1, 1], [1, 1], [1, 0]].forEach(([s, top], j) => { const x = rowAt.x + nx * w * s, z = rowAt.z + nz * w * s, shade = top ? 1 : .4; bed.at.setXYZ(i * 6 + j, x, top ? y : Math.min(0, y), z); bed.extra.color.setXYZ(i * 6 + j, mixed.r * shade, mixed.g * shade, mixed.b * shade); bed.extra.uv.setXY(i * 6 + j, x / 34, z / 34 + (top ? THICK / 34 : 0)); });
+            [1, -1].forEach((way, side) => {
+                const put = ({ at, extra }: ReturnType<typeof band>, j: number, out: number, height: number, slack: number) => { const x = rowAt.x + nx * (w + out * fine) * way, z = rowAt.z + nz * (w + out * fine) * way; at.setXYZ(j, x, height, z); extra.aCut.setXY(j, k < .3 ? 99 : beyond(x, z) + slack, 0); };
+                let j = i * 8; for (let q = 0; q < 4; q++) for (const [out, h] of [KERB[q], KERB[q + 1]]) put(ramps[side], j++, out, h === 0 ? Math.min(0, y) : y + (h - THICK) * solid, .3);
+                EDGE.forEach(([out], q) => put(lines[side], i * 2 + q, out, y + .09, 2.35));
+                const o = .55 * fine * way; centre.at.setXYZ(i * 2 + side, rowAt.x + nx * o, y + .1, rowAt.z + nz * o); centre.extra.aCut.setXY(i * 2 + side, gap - 3, run);
+                flat.at.setXYZ(i * 2 + side, rowAt.x + nx * w * way, y + .14, rowAt.z + nz * w * way); flat.extra.uv.setXY(i * 2 + side, side, 1 - phase - along / tile); flat.extra.color.setXYZW(i * 2 + side, 1, 1, 1, rail ? 1 - smooth(.05, .36, k) : 0);
+            });
         }
-        slipPoints.needsUpdate = slipUv.needsUpdate = slipColor.needsUpdate = true;
+        slips.forEach(({ g, at, extra }) => { at.needsUpdate = true; Object.values(extra).forEach(x => { x.needsUpdate = true; }); g.computeVertexNormals(); });
+        for (let i = 0; i < 40; i++) {
+            const row = Math.round(M * (.3 + Math.floor(i / 2) / 20 * .7)), j = row * 8 + 3, { at, extra } = ramps[i % 2]; m.makeTranslation(at.getX(j), extra.aCut.getX(j) > .6 ? at.getY(j) + .15 : -900, at.getZ(j)); studs.setMatrixAt(i, m);
+        }
+        studs.instanceMatrix.needsUpdate = true; open();
     };
     const heading = new Vector3(0, 0, 1), beam = new SpotLight('#dff6ff', 0, 120, .5, .7, .6); beam.target = new Mesh(); scene.add(beam, beam.target);
-    let shown = -1, lap = -1, asked = 0, dark = true, swing = 0;
+    let shown = -1, lap = -1, asked = 0, swing = 0;
     // Where the car is: 0 on the rail, 0…1 along the slip road, 1…2 along the logo. `face` is 0 forwards and π once it has turned round.
     let travel = 0, face = 0, returning = false, yaw = 0, before: Vector3 | null = null;
     const page = document.documentElement;
@@ -125,11 +161,11 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             if (lap >= 0) { lap += f.dt / 6; if (lap >= 1 || shown < .75) lap = -1; }
             const phone = innerWidth <= 900, when = phone ? WHEN.phone : WHEN.page, come = 1 - smooth(.02, when.leave, shown), landed = smooth(when.join + .05, when.arrive, shown); swing = f.motion ? Math.sin(f.t * .25) * 4 * landed : 0;
             orbit(camera, { x: 2, z: phone ? 4 : -2, y: 6, azimuth: AZIMUTH - come * 30 + swing + f.signal.spin * landed + (f.over ? f.px * 4 * landed : 0), polar: CAR_VIEW + come * 18, distance: phone ? 340 : 392, aspect: f.aspect, fit: phone ? .84 : 1.6, sx: phone ? 0 : (f.rtl ? -1 : 1) * (f.aspect < 1.5 ? .2 : .165), sy: phone ? .06 : .02 });
-            lay(f.rtl);
+            if (f.motion) lay(f.rtl);
             // The road draws itself, and the slip road reaches from the rail to meet it.
-            const drawn = smooth(.03, when.join - .06, shown), open = travel > 0 ? 1 : smooth(when.leave - .12, when.leave, shown);
+            const drawn = smooth(.03, when.join - .06, shown), reach = travel > 0 ? 1 : smooth(when.leave - .12, when.leave, shown);
             strip.setDrawRange(0, Math.floor(N * drawn) * 18); strips.forEach(({ g, faces: n }) => g.setDrawRange(0, Math.floor(N * drawn) * n)); dashes.count = Math.floor(17.99 * drawn); leafMaterial.opacity = smooth(.22, .38, shown); leaf.visible = leafMaterial.opacity > .01; leaf.castShadow = leafMaterial.opacity > .6;
-            slip.visible = f.motion && open > 0 && !!ramp; slipShape.setDrawRange(0, Math.floor(M * open) * 6);
+            const there = f.motion && reach > 0 && !!ramp; slips.forEach(({ g, mesh, faces: n }) => { mesh.visible = there; g.setDrawRange(0, Math.floor(M * reach) * n); }); studs.visible = there && reach > .99; merges.forEach(({ mesh }) => { mesh.visible = there; });
             // The scroll says where the car should be; it drives there, and slows while it turns round.
             const k1 = clamp((f.signal.progress - when.leave) / (when.join - when.leave)), k2 = clamp((f.signal.progress - when.join) / (when.arrive - when.join));
             const aim = travel === 0 && !home ? 0 : k1 ** 1.35 + 1 - (1 - k2) ** 1.5;
@@ -160,13 +196,14 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             rings.forEach((r, i) => { const k = f.motion ? (f.t * .45 + i * .5) % 1 : .6; r.scale.setScalar(6 + k * 24); (r.material as MeshBasicMaterial).opacity = here * (1 - k) * .8; });
             for (let i = 0; i < LAMPS; i++) {
                 const way = i % 2 ? 1 : -1, v = (Math.floor(i / 2) + .5) / (LAMPS / 2), w = width(v) / 2 - .5; at.copy(curve.getPointAt(v)).addScaledVector(side(v), w * way).setY(v < drawn ? THICK + 1.1 : -900);
+                if (mouth.length && Math.abs(v - join) < .3 && outside(at.x, at.z) < .6) at.y = -900;
                 lamps.setMatrixAt(i, m.makeTranslation(at.x, at.y, at.z));
             }
             lamps.instanceMatrix.needsUpdate = true;
         },
         theme(isDark) {
             dark = isDark; const c = palette(dark); it.theme(dark); rig.theme(dark); red.color.set('#ff0f52'); red.emissive = new Color('#ff0f52'); red.emissiveIntensity = dark ? .28 : .05;
-            surface.color.set(dark ? '#7fa9b8' : '#ffffff'); pale.color.set(dark ? '#2c8ea6' : '#4cc3e0'); leafMaterial.color.copy(pale.color); slipMaterial.map = dark ? laneDark : laneLight; kerbMaterial.color.set(dark ? '#5b93a6' : '#e3f1f5'); edgeMaterial.opacity = dark ? .55 : .85; lampMaterial.color.set(dark ? '#d8f8ff' : '#15809d'); rings.forEach(r => (r.material as MeshBasicMaterial).color.set(c.hot));
+            surface.color.set(dark ? '#7fa9b8' : '#ffffff'); pale.color.set(dark ? '#2c8ea6' : '#4cc3e0'); leafMaterial.color.copy(pale.color); flatMaterial.map = dark ? laneDark : laneLight; kerbMaterial.color.set(dark ? '#5b93a6' : '#e3f1f5'); edgeMaterial.opacity = dark ? .55 : .85; lampMaterial.color.set(dark ? '#d8f8ff' : '#15809d'); rings.forEach(r => (r.material as MeshBasicMaterial).color.set(c.hot));
         },
         dispose() { hand(''); it.dispose(); [asphalt, relief, laneDark, laneLight].forEach(t => t.dispose()); free(scene); },
     };

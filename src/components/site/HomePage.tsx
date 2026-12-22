@@ -13,6 +13,7 @@ import CityWorld from '@/components/living/CityWorld';
 import DayTimeline, { DayReadout, RoadTip } from '@/components/living/DayTimeline';
 import DayFilm from '@/components/living/DayFilm';
 import AiStory from '@/components/living/AiStory';
+import Papers from '@/components/living/Papers';
 import Library from '@/components/living/Library';
 import Person from '@/components/living/Person';
 import Finale from '@/components/living/Finale';
@@ -53,7 +54,16 @@ export default function HomePage() {
                 if (top !== undefined && top <= window.innerHeight * 0.4) current = id;
             }
             setActiveSection(current);
-            document.getElementById('intro')?.style.setProperty('--exit', motion ? Math.min(1, window.scrollY / (window.innerHeight * .7)).toFixed(3) : '0');
+            const intro = document.getElementById('intro'), question = document.getElementById('question');
+            // Phones play the opening as three beats in one place (living.css): the portrait, the simulation, the question.
+            if (motion && window.innerWidth <= 900 && intro && question) {
+                const part = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+                const vh = window.innerHeight, y = window.scrollY / vh, box = question.getBoundingClientRect(), top = box.top / vh, end = box.bottom / vh - 1;
+                const sim = part(y, .7, .92) * part(top, .26, .48), ask = part(top, .1, -.05) * part(end, -.34, -.02);
+                intro.style.setProperty('--lift', Math.min(1.1, Math.max(0, y)).toFixed(4)); intro.style.setProperty('--sim', sim.toFixed(3)); question.style.setProperty('--ask', ask.toFixed(3));
+                intro.dataset.beat = y < .95 ? 'portrait' : sim > .02 ? 'simulation' : 'done'; question.dataset.on = String(ask > .02);
+            }
+            intro?.style.setProperty('--exit', motion ? Math.min(1, window.scrollY / (window.innerHeight * .7)).toFixed(3) : '0');
         };
         const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
         update();
@@ -84,7 +94,8 @@ export default function HomePage() {
             <RoadTip />
             <RoadRail sections={HOME_SECTIONS} labels={[t.chapters[0], ...t.nav]} active={activeSection} motion={motion} rtl={rtl} />
 
-            <section id="intro" className="overture">
+            <section id="intro" className={motion ? 'overture live' : 'overture'}>
+                <div className="overture-pin">
                 <div className="overture-still" role="img" aria-label={l.stillAlt} />
                 <div className="overture-copy">
                     <p className="overture-person"><span><strong>{t.fullName}</strong>{l.role}</span></p>
@@ -97,6 +108,7 @@ export default function HomePage() {
                     <DayReadout />
                     <p className="overture-source">{l.source}</p>
                     <DayTimeline motion={motion} />
+                </div>
                 </div>
             </section>
 
@@ -182,15 +194,7 @@ export default function HomePage() {
 
                 <section id="research" className="shell chapter">
                     <div className="lead"><h2>{t.researchTitle}</h2><a className="text-link" href={`/${language}/research/`}>{editorialWords[language].research}<ArrowUpRight size={18} /></a></div>
-                    <div className="shelf">
-                        {t.papers.map((paper, i) => (
-                            <a className="shelf-item reveal" key={paper.doi} href={`https://doi.org/${paper.doi}`} {...external}>
-                                <span dir="ltr">{paper.year}</span>
-                                <div><h3>{paper.title}</h3><p>{paper.desc}</p><p className="journal" dir="ltr">{paper.journal}</p></div>
-                                <img src={asset(`paper ${i + 1}.webp`)} alt="" loading="lazy" />
-                            </a>
-                        ))}
-                    </div>
+                    <Papers papers={t.papers} />
                 </section>
 
                 <GlobalStory />

@@ -48,6 +48,8 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             let phase = -1, target = 0, visible = 1, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;
             let pointer: { x: number; y: number } | null = null, moved = false, px = 0, py = 0;
             let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0, heroShift = .16;
+            // Phones: how far the opening has turned from the portrait to the simulation, where the question's map fits, and how the map rides with its chapter's window.
+            let reveal = 0, ask = { sy: .2, far: 1 }, ride = ACTS.map(() => 0);
 
             const resize = () => { engine.resize(window.innerWidth, el.clientHeight, quality); measure(); wake(); };
             // Each act holds while its section is being read, and travels between them.
@@ -59,6 +61,17 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                     if (i === 1) return [top - vh * .1, Math.max(top, bottom - vh * 1.02)];
                     const a = top - vh * .3; return [a, i === 4 ? Infinity : Math.max(a, bottom - vh * .78)];
                 });
+                const small = phone(), pin = document.querySelector<HTMLElement>('.overture-pin'), played = small && motion && !!pin && getComputedStyle(pin).position === 'sticky';
+                if (played) { hold[0][1] = spans[1].top - vh * .42; hold[1][0] = spans[1].top - vh * .1; }
+                if (small) {
+                    // Each map scrolls away with its own window, and the next one is swapped in while neither is on screen.
+                    const tops = ACTS.map(({ id }, i) => i < 2 ? 0 : (document.querySelector(`#${id} .act-window`)?.getBoundingClientRect().top ?? 0) / vh);
+                    ride = tops.map((top, i) => i < 2 ? 0 : clamp(i === 2 ? Math.min(0, top) : top, -1.4, 1.4));
+                    for (const i of [2, 3]) { hold[i][1] = y + tops[i] * vh + vh * .64; hold[i + 1][0] = hold[i][1] + vh * .3; }
+                    const words = document.querySelector('.question-pin .day-readout')?.getBoundingClientRect(), page = document.querySelector('.question-pin')?.getBoundingClientRect();
+                    if (words && page) { const used = clamp((words.bottom - page.top) / vh, .3, .75); ask = { sy: used / 2 - .01, far: Math.max(1, .54 / (1 - used)) }; }
+                }
+                reveal = played ? ease(clamp((y / vh - .08) / .6)) : 0;
                 target = 0;
                 for (let i = 0; i < hold.length; i++) {
                     if (y >= hold[i][0]) target = i;
@@ -68,7 +81,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 dayScroll = clamp((y - spans[1].top) / Math.max(1, spans[1].bottom - spans[1].top - vh));
                 visible = 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45));
                 const figure = document.querySelector('.overture-portrait')?.getBoundingClientRect();
-                if (figure) heroShift = (figure.top + figure.height * .62) / vh - .5;
+                if (figure) heroShift = played ? (document.querySelector<HTMLElement>('.overture-portrait')!.offsetTop + figure.height * .55) / vh - .5 : (figure.top + figure.height * .62) / vh - .5;
                 el.style.opacity = visible.toFixed(3);
                 el.style.visibility = visible > 0 ? 'visible' : 'hidden';
                 // While the canvas is hidden nobody sees it travel, so arrive in place.
@@ -80,12 +93,18 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 const mirror = rtl && !small ? -1 : 1;
                 // The hero keeps the city beside the portrait, on the right in both languages.
                 const side = (act: Act) => act.id === 'intro' ? (rtl ? .2 : .13) : act.sx * mirror;
+                // Phones: where each act's map sits, and how far away it is.
+                // A phone on its side has no room below the words, so the map stands beside them.
+                const lying = small && window.innerHeight < 500, dir = rtl ? -1 : 1;
+                const aside = (act: number) => !lying ? 0 : act === 0 ? lerp(.26, .14 * dir, reveal) : act === 1 ? .26 * dir : 0;
+                const place = (act: number) => lying && act < 2 ? (act ? .06 : lerp(.08, .04, reveal)) : act === 0 ? lerp(heroShift, .035, reveal) : act === 1 ? ask.sy : ACTS[act].phone.sy + ride[act];
+                const far = (act: number) => lying ? ACTS[act].phone.distance * [.74, .56, .7, .74, .7][act] : ACTS[act].phone.distance * (act === 0 ? lerp(1, .98, reveal) : act === 1 ? ask.far : 1);
                 const wide = small ? 1 : clamp(1.6 / (window.innerWidth / window.innerHeight), .92, 1.35);
                 const sway = motion ? Math.sin(clockTime * .09) * 3.2 : 0, k = 1 - e * .6;
                 return {
                     from: a.place, to: b.place, mix: t,
-                    azimuth: lerp(a.azimuth, b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar, b.polar, e) + py * 2.5 * k,
-                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: small ? pick('sx') : lerp(side(a), side(b), e), sy: small && i === 0 ? lerp(heroShift, b.phone.sy, e) : pick('sy'),
+                    azimuth: lerp(a.azimuth + (i === 0 ? reveal * 46 : 0), b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar - (i === 0 ? reveal * 9 : 0), b.polar, e) + py * 2.5 * k,
+                    distance: (small ? lerp(far(i), far(i + 1), e) : pick('distance')) * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: small ? lerp(aside(i), aside(i + 1), e) : lerp(side(a), side(b), e), sy: !small ? pick('sy') : i >= 2 && t > 0 ? place(i + 1) : lerp(place(i), place(i + 1), e),
                     height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
                 };
             };

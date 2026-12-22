@@ -8,6 +8,7 @@ export interface LivingContent {
     acts: { place: string; note: string }[]; times: string; expertise: string;
     report: { title: string; steps: { name: string; line: string }[]; note: string };
     library: { title: string; text: string; ask: string; note: string };
+    papers: { scenes: [string, string, string]; read: string; note: string };
     projects: Record<'google' | 'counts' | 'beersheva', { text: string; hint: string }>; again: string;
     day: { title: string; text: string; alt: string; note: string };
     talks: { title: string; text: string; map: string; km: string; from: string; note: string };
@@ -37,6 +38,7 @@ export const living: Record<Language, LivingContent> = {
                 { name: 'Report', line: 'And the day becomes a curve you can plan with.' },
             ],
         },
+        papers: { scenes: ['A charge ring rises around the centre, and traffic inside it falls.', 'The network splits into clusters that run side by side.', 'Fewer people are simulated, and each stands for more of the city.'], read: 'Read the paper', note: 'The network and its 08:00 traffic come from my Jerusalem model. The changes illustrate each method; they are not results from the papers.' },
         library: { title: 'Every answer shows its page.', text: 'A knowledge base I built over the Ministry of Transport’s planning guidelines. Each tower is a document, and each sheet is one of its 5,971 pages. Ask a question, and the answer arrives with the pages it came from.', ask: 'Show an answer', note: 'Tower heights are the real page counts. The pages that light up are an example.' },
         projects: {
             google: { text: 'Every street checked against a real driving route. In the Tel Aviv area, 4,145 links matched and 114 were rejected.', hint: 'Move across the map to run the check.' },
@@ -70,6 +72,7 @@ export const living: Record<Language, LivingContent> = {
                 { name: 'דיווח', line: 'והיום הופך לעקומה שאפשר לתכנן איתה.' },
             ],
         },
+        papers: { scenes: ['טבעת אגרה עולה סביב המרכז, והתנועה בתוכה יורדת.', 'הרשת מתחלקת לאשכולות שרצים במקביל.', 'מדמים פחות אנשים, וכל אחד מייצג חלק גדול יותר מהעיר.'], read: 'למאמר', note: 'הרשת והתנועה בשעה 08:00 לקוחות ממודל ירושלים שלי. השינויים ממחישים את השיטה של כל מאמר, ואינם תוצאות מתוכו.' },
         library: { title: 'כל תשובה מראה את העמוד שלה.', text: 'מאגר ידע שבניתי על הנחיות התכנון של משרד התחבורה. כל מגדל הוא מסמך, וכל דף הוא אחד מ־5,971 העמודים. שואלים שאלה, והתשובה מגיעה עם העמודים שמהם נלקחה.', ask: 'הצגת תשובה', note: 'גובה המגדלים הוא מספר העמודים האמיתי. העמודים שנדלקים הם דוגמה.' },
         projects: {
             google: { text: 'כל רחוב נבדק מול מסלול נסיעה אמיתי. באזור תל אביב הותאמו 4,145 מקטעים ו־114 נדחו.', hint: 'הזיזו את העכבר על המפה כדי להריץ את הבדיקה.' },

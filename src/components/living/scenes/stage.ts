@@ -78,8 +78,10 @@ function size(entry: Entry) {
     const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 50000 ? 1.5 : quality);
-    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
-    frame.aspect = w / h; frame.height = canvas.height; entry.dirty = true;
+    const x = Math.round(w * ratio), y = Math.round(h * ratio); frame.aspect = w / h; frame.height = y; entry.dirty = true;
+    if (canvas.width === x && canvas.height === y) return;
+    // Resizing empties a canvas, so it is drawn again before the browser can show it blank.
+    canvas.width = x; canvas.height = y; frame.dt = 0; draw(entry);
 }
 
 /** Runs a scene in `canvas`. Throws when WebGL is unavailable, so the caller can keep its still image. */
@@ -90,6 +92,9 @@ export async function mount(canvas: HTMLCanvasElement, factory: SceneFactory, op
     const scene = await factory({ dark: options.dark, environment: room });
     scene.theme(options.dark);
     const entry: Entry = { canvas, context, scene, visible: false, dirty: true, started: 0, frame: { t: options.motion ? 0 : 60, dt: 0, aspect: 1, height: 1, px: 0, py: 0, over: false, motion: options.motion, rtl: options.rtl, signal: options.signal } };
+    // Compile first, off the main thread where possible, so the page does not stall on the first frame.
+    gl().toneMapping = scene.film ? ACESFilmicToneMapping : NoToneMapping;
+    await gl().compileAsync(scene.scene, scene.camera).catch(() => {});
     entries.add(entry); size(entry); draw(entry); options.onReady();
     const seen = new IntersectionObserver(([e]) => { entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } }, { rootMargin: '60px' });
     const resized = new ResizeObserver(() => { size(entry); wake(); });

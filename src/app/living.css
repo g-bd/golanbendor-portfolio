@@ -68,6 +68,7 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
 /* The shade behind the words and the clock. It runs on past the section and fades out there and as the
    page moves, so the city below never meets a hard edge. */
 .overture::before { content: ''; position: absolute; inset: 0 0 -45svh; z-index: -1; pointer-events: none; opacity: calc(1 - var(--exit, 0)); background: linear-gradient(to right, var(--bg) 14%, color-mix(in srgb, var(--bg) 72%, transparent) 44%, transparent 64%) top / 100% 100svh no-repeat, linear-gradient(to top, transparent, var(--bg) 44svh 48svh, transparent 76svh); mask-image: linear-gradient(to top, transparent, #000 44svh); }
+.overture-pin { display: contents; }
 .overture-copy { align-self: center; max-width: 860px; opacity: calc(1 - var(--exit, 0)); transform: translateY(calc(var(--exit, 0) * -50px)); pointer-events: none; }
 [dir=rtl] .overture-copy { margin-inline-start: 45vw; }
 .overture-copy > * { pointer-events: auto; width: fit-content; }
@@ -183,15 +184,6 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
 .day-film-copy p { font-size: 18px; line-height: 1.6; margin-top: 18px; max-width: var(--measure); }
 .day-film-copy p.fine { font-size: 13px; }
 
-.shelf-item { display: grid; grid-template-columns: 7rem 1fr 190px; gap: 30px; align-items: center; padding: 30px 0; border-top: 1px solid var(--line); }
-.shelf-item:last-child { border-bottom: 1px solid var(--line); }
-.shelf-item > span { font-size: 18px; color: var(--muted); align-self: start; padding-top: 5px; font-variant-numeric: tabular-nums; }
-.shelf-item h3 { font-size: clamp(25px, 2.7vw, 44px); line-height: 1.12; transition: color .25s; }
-.shelf-item:hover h3 { color: var(--cyan); }
-.shelf-item p { font-size: 17px; margin-top: 9px; }
-.shelf-item .journal { font-size: 15px; color: var(--muted); margin-top: 3px; }
-[dir=rtl] .shelf-item .journal { text-align: right; }
-.shelf-item img { width: 190px; height: 126px; object-fit: cover; object-position: top; border-radius: 3px; }
 
 .talks { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(230px, 1fr); gap: clamp(24px, 4vw, 70px); align-items: center; margin-bottom: 90px; }
 .talks-map { margin: 0; }
@@ -255,7 +247,7 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
   .question-pin > p.question-hint:not(#_) { display: none; }
   .question-pin h2 { font-size: clamp(33px, 9.4vw, 60px); }
   .question-pin > p:not(.day-readout) { margin-top: 14px; font-size: 16px; }
-  .question-pin, [dir=rtl] .question-pin { justify-content: start; background: linear-gradient(var(--bg) 40%, transparent 60%); }
+  .question-pin, [dir=rtl] .question-pin { justify-content: start; background: linear-gradient(transparent, var(--bg) 12% 42%, transparent 60%); }
   .question-pin { padding-top: 104px; }
   .day-readout.large { margin-top: 20px; }
   .day-readout.large b { font-size: 60px; }
@@ -272,9 +264,6 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
   .partners ul { grid-template-columns: repeat(2, 1fr); }
   .day-film-frame { height: 74vw; mask-image: linear-gradient(transparent, #000 16% 78%, transparent); }
   .portfolio .day-film-copy { margin-top: 0; }
-  .shelf-item { grid-template-columns: 1fr 92px; gap: 6px 18px; align-items: start; }
-  .shelf-item > span { grid-column: 1 / -1; padding: 0; }
-  .shelf-item img { width: 92px; height: 116px; }
   .talks-map { margin-inline: calc(var(--gutter) * -1); }
   .talks-city text { font-size: 21px; } .talks-ring text { font-size: 17px; }
   .talks-copy ul { columns: 2; column-gap: 26px; } .talks-copy li { break-inside: avoid; }
@@ -375,7 +364,8 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
 .car-still { position: absolute; left: 50%; top: 50%; max-width: none; width: 150px; height: 300px; translate: -50% -50%; }
 .car-3d[data-way=across] .car-still { width: 74px; height: 32px; translate: -50% -73%; }
 [dir=rtl] .car-3d[data-way=across] .car-still { scale: -1 1; }
-.car-3d .scene canvas { transition: opacity .2s; }
+/* The still leaves in the same frame in which the model arrives. */
+.car-3d .scene canvas { transition: none; }
 .portfolio .header-car { inset-inline-start: clamp(42px, calc(var(--scroll-progress) * 100%), calc(100% - 42px)); }
 /* In the finale the car has left the rail and is driving the logo. */
 /* While it crosses the lane's end, the finale is drawn above the rail. */
@@ -443,6 +433,42 @@ html[data-handoff] [dir=rtl] .header-car .car-3d { translate: -110px 0; }
   .finale .overture-actions { margin-top: 18px; } .finale .email-line { margin-top: 6px; }
   .finale-again { bottom: 16px; }
 }
+/* Phones: the opening is one shot in three beats, all in the same place (HomePage sets the numbers from the scroll).
+   1. the portrait, with the city behind him; 2. he scrolls away while the city stays, turns and has the screen, with its clock;
+   3. it lies down into a map under the question. Nothing scrolls across anything else. */
+@media (max-width: 900px) {
+  html:not([data-city=none]) .overture.live { display: block; height: 275svh; min-height: 0; padding: 0; }
+  html:not([data-city=none]) .overture.live::before { display: none; }
+  html:not([data-city=none]) .overture.live .overture-pin { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; padding: 84px var(--gutter) 0; overflow: clip; }
+  html:not([data-city=none]) .overture.live .overture-pin::before { content: ''; position: absolute; inset: 0; z-index: -1; translate: 0 calc(var(--lift, 0) * -100svh); background: linear-gradient(var(--bg) 30%, color-mix(in srgb, var(--bg) 60%, transparent) 46%, transparent 60%); }
+  html:not([data-city=none]) .overture.live .overture-copy { flex: none; opacity: 1; transform: translateY(calc(var(--lift, 0) * -100svh)); }
+  html:not([data-city=none]) .overture.live .overture-portrait { flex: 1 1 0; min-height: 0; height: auto; width: min(94vw, 460px); margin: 10px 0 84px; transform: translateY(calc(var(--lift, 0) * -100svh)); mask-image: linear-gradient(#000 62%, transparent 99%); }
+  html:not([data-city=none]) .overture.live .overture-day { position: absolute; z-index: 1; inset: 84px var(--gutter) 20px; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px; opacity: 1; pointer-events: none; }
+  html:not([data-city=none]) .overture.live .day-timeline { margin-top: auto; pointer-events: auto; opacity: calc(var(--rest, 1) + var(--sim, 0)); }
+  html:not([data-city=none]) .overture.live .day-readout { flex-wrap: wrap; align-items: end; gap: 4px 16px; opacity: var(--sim, 0); translate: 0 calc((1 - var(--sim, 0)) * 18px); }
+  html:not([data-city=none]) .overture.live .day-readout b { font-size: 60px; font-weight: 300; letter-spacing: -.05em; }
+  html:not([data-city=none]) .overture.live .day-readout span { font-size: 14px; padding-bottom: .6em; max-width: 11.5rem; }
+  html:not([data-city=none]) .overture.live .overture-source { display: block; justify-self: auto; text-align: start; max-width: 21rem; opacity: var(--sim, 0); }
+  html:not([data-city=none]) .overture.live .overture-day::before { content: ''; position: absolute; z-index: -1; inset: auto calc(var(--gutter) * -1) -20px; height: 150px; background: linear-gradient(to top, var(--bg) 58%, transparent); opacity: calc((var(--rest, 1) + var(--sim, 0)) * .9); }
+  .question-pin .day-readout.large { gap: 12px; } .question-pin .day-readout.large b { font-size: clamp(46px, 13vw, 60px); min-width: 2.55em; } .question-pin .day-readout.large span { font-size: 13px; max-width: 12.5rem; padding-bottom: .5em; }
+  .overture.live[data-beat=simulation] { --rest: 0; }
+  html:not([data-city=none]) .overture.live[data-beat=done] { --rest: 0; }
+  html:not([data-city=none]) .overture.live:not([data-beat=portrait]) :is(.overture-copy, .overture-portrait) { visibility: hidden; }
+  html:not([data-city=none]) .overture.live[data-beat=done] .overture-day { visibility: hidden; }
+  html:not([data-city=none]) .overture.live + .question-act { margin-top: -100svh; height: 220svh; pointer-events: none; }
+  html:not([data-city=none]) .overture.live + .question-act .question-pin { background: none; opacity: var(--ask, 0); translate: 0 calc((1 - var(--ask, 0)) * 22px); padding-top: 92px; }
+  html:not([data-city=none]) .overture.live + .question-act[data-on=false] .question-pin { visibility: hidden; }
+}
+/* Short phones: the clock waits for its own beat, so the portrait keeps its room. */
+@media (max-width: 900px) and (max-height: 720px) {
+  .overture.live { --rest: 0; }
+  html:not([data-city=none]) .overture.live .overture-source { display: none; }
+  html:not([data-city=none]) .overture.live .overture-pin { padding-top: 74px; }
+  html:not([data-city=none]) .overture.live .overture-portrait { margin-bottom: 0; }
+  html:not([data-city=none]) .overture.live :is(.overture-intro) { font-size: 16px; line-height: 1.45; margin-top: 10px; }
+  html:not([data-city=none]) .overture.live .overture-actions { margin-top: 14px; }
+  html:not([data-city=none]) .overture.live h1 { font-size: clamp(42px, 13.4vw, 76px); }
+}
 .reduce-motion :is(.overture-portrait img, .ai-line) { animation: none; }
 /* Without WebGL the pinned scenes collapse to their text. */
 [data-city=none] :is(.ai-story, .finale) { height: auto; }
@@ -451,3 +477,70 @@ html[data-handoff] [dir=rtl] .header-car .car-3d { translate: -110px 0; }
 [data-city=none] .finale-pin::after { display: none; }
 [data-city=none] .finale-copy { opacity: 1 !important; translate: none; }
 [data-city=none] .person-figure > img { opacity: 1; }
+
+/* ---- Research: the papers beside one 3D city that acts out the one being read ---- */
+.papers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(28px, 4vw, 80px); }
+.papers-stage { grid-area: 1 / 2; position: sticky; top: 12svh; height: 76svh; }
+.papers-stage .scene { height: calc(100% - 40px); margin-inline: -40px calc(var(--gutter) * -.4); mask-image: linear-gradient(to right, transparent, #000 9% 91%, transparent); }
+.papers-stage .scene-still { object-fit: contain; }
+.papers-note { position: absolute; inset-inline: 0; bottom: 6px; text-align: center; font-size: 17px; color: var(--text); text-wrap: balance; pointer-events: none; text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg); animation: paper-note .6s ease both; }
+@keyframes paper-note { from { opacity: 0; transform: translateY(8px); } }
+.papers-list { grid-area: 1 / 1; padding: 8svh 0; }
+.papers-item { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 50svh; padding-inline-start: 28px; opacity: .38; transition: opacity .45s; }
+.papers-item::before { content: ''; position: absolute; inset-block: 12%; inset-inline-start: 0; width: 2px; background: var(--line); }
+.papers-item::after { content: ''; position: absolute; inset-block: 12%; inset-inline-start: 0; width: 2px; background: var(--cyan); transform: scaleY(0); transform-origin: top; transition: transform .7s cubic-bezier(.16, 1, .3, 1); }
+.papers-item[data-on=true], .papers-item:focus-visible { opacity: 1; }
+.papers-item[data-on=true]::after { transform: none; }
+.papers-year { font-size: 17px; color: var(--muted); font-variant-numeric: tabular-nums; width: fit-content; }
+.papers-item h3 { font-size: clamp(32px, 3.5vw, 62px); line-height: 1.05; letter-spacing: -.035em; margin-top: 10px; text-wrap: balance; }
+.papers-item > p { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.5; margin-top: 16px; max-width: 30rem; }
+.papers-source { display: flex; align-items: center; gap: 18px; margin-top: 24px; font-size: 15px; }
+.papers-source img { width: 84px; height: 104px; object-fit: cover; object-position: top; border-radius: 2px; box-shadow: 0 10px 24px -8px #000a; transform: perspective(500px) rotateY(-16deg) rotateX(4deg); transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+[dir=rtl] .papers-source img { transform: perspective(500px) rotateY(16deg) rotateX(4deg); }
+.papers-item:hover .papers-source img { transform: none; }
+.papers-source i { display: block; font-style: normal; color: var(--muted); }
+.papers-source b { display: inline-flex; align-items: center; gap: 8px; margin-top: 7px; font-weight: 500; color: var(--cyan); }
+[dir=rtl] .papers-source b svg { transform: scaleX(-1); }
+.papers-list > .fine { max-width: 30rem; padding-inline-start: 28px; }
+.reduce-motion .papers-note { animation: none; }
+@media (max-width: 900px) {
+  .papers { display: block; }
+  .papers-stage { top: 60px; z-index: 2; height: 46svh; margin-inline: calc(var(--gutter) * -1); background: linear-gradient(var(--bg) 88%, transparent); }
+  .papers-stage .scene { height: calc(100% - 52px); margin: 0; }
+  .papers-note { bottom: auto; top: calc(100% - 56px); padding-inline: var(--gutter); font-size: 15px; }
+  .papers-list { padding: 44px 0 12svh; }
+  .papers-item { min-height: 50svh; justify-content: start; padding-top: 24px; }
+  .papers-item::before, .papers-item::after { inset-block: 28px 40px; }
+}
+
+/* Low, wide windows: the hero's words shrink with the height, and always keep clear of the clock. */
+@media (min-width: 901px) {
+  .overture { row-gap: clamp(26px, 4.4svh, 44px); }
+}
+@media (min-width: 901px) and (max-height: 720px) {
+  .overture { padding-top: 76px; padding-bottom: 16px; }
+  .overture h1 { font-size: clamp(46px, min(7.4vw, 13svh), 100px); }
+  .overture-copy .button { min-height: 44px; padding-block: 10px; }
+}
+@media (min-width: 901px) and (max-height: 600px) {
+  .overture-person { font-size: 14px; margin-bottom: 8px; } .overture-person strong { font-size: 16px; }
+  .overture-intro { font-size: 15px; line-height: 1.45; margin-top: 10px; }
+  .overture-actions { margin-top: 12px; }
+  .day-track svg { height: 30px; } .day-needle { height: 35px; }
+}
+/* Phones held sideways: the words and the portrait stand side by side. */
+@media (max-width: 900px) and (max-height: 500px) {
+  html:not([data-city=none]) .overture.live .overture-pin { padding-top: 70px; justify-content: center; }
+  html:not([data-city=none]) .overture.live .overture-pin::before { background: linear-gradient(to right, var(--bg) 30%, transparent 62%); }
+  html:not([data-city=none]) .overture.live .overture-copy { align-self: start; width: 54%; margin: 0; }
+  [dir=rtl] .overture.live .overture-copy { align-self: end !important; }
+  html:not([data-city=none]) .overture.live .overture-portrait { position: absolute; flex: none; inset: auto 4% 0 auto; width: 40%; height: 82%; margin: 0; }
+  html:not([data-city=none]) .overture.live h1 { font-size: 46px; }
+  .overture-person { margin-bottom: 10px; font-size: 14px; }
+  html:not([data-city=none]) .overture.live .overture-intro { font-size: 15px; }
+  .question-pin h2 { font-size: 30px; max-width: 48vw; }
+  .question-pin > p:not(.day-readout) { max-width: 46vw; font-size: 15px; margin-top: 10px; }
+  html:not([data-city=none]) .overture.live + .question-act .question-pin { padding-top: 78px; padding-bottom: 12px; }
+  .question-pin .day-readout.large { margin-top: 14px; }
+  .papers-stage { position: relative; top: 0; height: 80svh; }
+}
