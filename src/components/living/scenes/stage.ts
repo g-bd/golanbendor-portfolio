@@ -77,7 +77,7 @@ function wake() { if (!loop && !document.hidden) { last = 0; loop = requestAnima
 function size(entry: Entry) {
     const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 40000 ? 1.5 : quality);
+    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 50000 ? 1.5 : quality);
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
     frame.aspect = w / h; frame.height = canvas.height; entry.dirty = true;
 }

@@ -5,11 +5,11 @@ import { editorialMetadata } from '@/lib/editorialMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params; const w = editorialWords[lang === 'he' ? 'he' : 'en'];
-  return { ...editorialMetadata(lang, 'notes', w.notes, w.intro), openGraph: { ...editorialMetadata(lang, 'notes', w.notes, w.intro).openGraph, type: 'website' as const } };
+  return { ...editorialMetadata(lang, 'notes', w.notes, w.about), openGraph: { ...editorialMetadata(lang, 'notes', w.notes, w.about).openGraph, type: 'website' as const } };
 }
 export default async function Notes({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params; const language = lang === 'he' ? 'he' : 'en'; const w = editorialWords[language];
-  const schema = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: w.notes, description: w.intro, url: `https://drbendor.com/${language}/notes/`, inLanguage: language, mainEntity: { '@type': 'ItemList', itemListElement: fieldNotes.map((note, i) => ({ '@type': 'ListItem', position: i + 1, name: note.copy[language].title, url: `https://drbendor.com/${language}/notes/${note.slug}/` })) } };
+  const schema = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: w.notes, description: w.about, url: `https://drbendor.com/${language}/notes/`, inLanguage: language, mainEntity: { '@type': 'ItemList', itemListElement: fieldNotes.map((note, i) => ({ '@type': 'ListItem', position: i + 1, name: note.copy[language].title, url: `https://drbendor.com/${language}/notes/${note.slug}/` })) } };
   return <article className="editorial-page shell">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
     <nav className="breadcrumbs" aria-label={language === 'he' ? 'מיקום באתר' : 'Breadcrumb'}><a href={`/${language}/`}>{pageWords[language].home}</a><span>/</span><span aria-current="page">{w.notes}</span></nav>

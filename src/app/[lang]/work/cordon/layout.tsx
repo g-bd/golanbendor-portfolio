@@ -15,11 +15,11 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
   const title = isHebrew
     ? "סקר ספירות חיץ וחגורה הארצי 2026 | תיקוף מודלים משותף"
-    : "Israel's 2026 National Cordon & Screenline Survey | Joint Model Validation";
+    : "Israel's 2026 National Cordon & Screenline Traffic Survey";
 
   const description = isHebrew
     ? "הובלת המתודולוגיה ותיאום מיקום תחנות הספירה בסקר החיץ והחגורה הארצי הראשון — 28 קווים, 355 תחנות, בתיאום בין נתיבי ישראל, נתיבי איילון וצוות תכנית אב לתחבורה ירושלים."
-    : "Orchestrating the methodology and station placement of Israel's first full-national cordon & screenline traffic count survey — 28 lines, 355 stations, coordinated across Netivei Israel, Netivei Ayalon and JTMT.";
+    : "Methodology and station placement for Israel's first full-national cordon & screenline traffic survey: 28 lines and 355 stations, coordinated across three agencies.";
 
   const keywords = isHebrew
     ? ["ספירות חיץ וחגורה", "ספירות תנועה", "תיקוף מודלים", "משרד התחבורה", "נתיבי ישראל", "נתיבי איילון", "גולן בן-דור", "GIS"]

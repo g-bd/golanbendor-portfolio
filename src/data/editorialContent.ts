@@ -3,8 +3,8 @@ import type { Language } from './translations';
 type Section = { title: string; text: string };
 type Story = { title: string; intro: string; sections: Section[] };
 export const editorialWords = {
-  en: { notes: 'Field notes', intro: 'Short explanations of the methods behind the work.', read: 'Read the overview', context: 'In plain language', related: 'Explore the project', research: 'All research', sources: 'Sources & further reading' },
-  he: { notes: 'מבט מהשטח', intro: 'הסברים קצרים על השיטות שמאחורי העבודה.', read: 'לסקירת המחקר', context: 'במילים פשוטות', related: 'לפרויקט המלא', research: 'לכל המחקרים', sources: 'מקורות וקריאה נוספת' },
+  en: { notes: 'Field notes', intro: 'Short explanations of the methods behind the work.', read: 'Read the overview', context: 'In plain language', related: 'Explore the project', about: 'Field notes by Dr. Golan Ben-Dor: what MATSim models, where to count traffic, and how to build validation into an AI-assisted workflow.', research: 'All research', sources: 'Sources & further reading' },
+  he: { notes: 'מבט מהשטח', intro: 'הסברים קצרים על השיטות שמאחורי העבודה.', read: 'לסקירת המחקר', context: 'במילים פשוטות', related: 'לפרויקט המלא', about: 'מבט מהשטח מאת ד״ר גולן בן־דור: מה MATSim מדמה, איפה כדאי לספור תנועה, ואיך מכניסים בקרה לתהליכי עבודה עם AI.', research: 'לכל המחקרים', sources: 'מקורות וקריאה נוספת' },
 };
 
 export const researchStories: { slug: string; doi: string; project?: string; copy: Record<Language, Story> }[] = [

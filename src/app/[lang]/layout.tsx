@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
   const title = isHebrew
     ? "ד״ר גולן בן-דור | מדען ניידות עירונית ומומחה סימולציית תחבורה"
-    : "Dr. Golan Ben-Dor | Urban Mobility Scientist & Transport Simulation Expert";
+    : "Dr. Golan Ben-Dor | Urban Mobility & Transport Simulation";
 
   const description = isHebrew
     ? "הפרויקטים של ד״ר גולן בן-דור בתחבורה ובתהליכי עבודה עם AI. השוו בין שעות הבוקר והערב בסימולציית MATSim בירושלים וגלו את הסקר הארצי והקו הוורוד."

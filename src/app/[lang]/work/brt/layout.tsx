@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
   const description = isHebrew
     ? "סימולציה מבוססת סוכנים של פרוזדור ה-BRT של הקו הוורוד בשיתוף Replan ונתיבי איילון. ניתוח ביקושים ומעבר בין אמצעי תחבורה ברמת הפרוזדור — לפני כל החלטת תשתית."
-    : "Agent-based simulation of the Pink Line BRT corridor with Replan and Netivei Ayalon. Corridor-level demand and modal shift analysis, run in-house — before any infrastructure decision is made.";
+    : "Agent-based simulation of the Pink Line BRT corridor with Replan and Netivei Ayalon: demand and modal shift, tested before any infrastructure decision.";
 
   const keywords = isHebrew
     ? ["BRT", "הקו הוורוד", "סימולציה מבוססת סוכנים", "נתיבי איילון", "Replan", "גולן בן-דור", "מעבר בין אמצעי תחבורה", "תחבורה ציבורית"]

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { researchStories } from '@/data/editorialContent';
 import { publicationByDoi } from '@/data/pagesContent';
-import { editorialMetadata } from '@/lib/editorialMetadata';
+import { editorialMetadata, summary } from '@/lib/editorialMetadata';
 import EditorialArticle from '@/components/pages/EditorialArticle';
 
 export const dynamicParams = false;
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const record = researchStories.find(item => item.slug === slug);
   if (!record) notFound();
   const story = record.copy[lang === 'he' ? 'he' : 'en'];
-  return editorialMetadata(lang, `research/${slug}`, story.title, story.intro);
+  return editorialMetadata(lang, `research/${slug}`, story.title, summary(story));
 }
 export default async function ResearchDetail({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params;

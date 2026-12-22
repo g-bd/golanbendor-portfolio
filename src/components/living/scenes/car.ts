@@ -6,7 +6,8 @@ import { clamp, free, lerp, lights } from './kit';
 
 /** The angle from above at which the rail and the finale both look at the car, so it can pass from one to the other. */
 export const CAR_VIEW = 44;
-/** Pixels per metre at which the rail draws the car (its canvas is 132 px tall). */
+/** Pixels per metre at which the rail draws the car. Its canvas is taller than the car needs, so the headlights fade out inside it. */
+const RAIL_HEIGHT = 300;
 export const RAIL_SCALE = 132 / (2 * 26 * Math.tan(8 * Math.PI / 180));
 const AXLE = 1.43, TRACK = .83, WHEEL = .35;
 type Parts = { model: Group; map: Texture; orm: Texture };
@@ -20,8 +21,14 @@ function glow(kind: 'shadow' | 'beam') {
     const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = 128; c.height = 256;
     if (kind === 'shadow') { g.filter = 'blur(13px)'; g.fillStyle = '#000'; g.beginPath(); g.roundRect(26, 26, 76, 204, 26); g.fill(); g.fill(); }
     else {
-        g.filter = 'blur(7px)';
-        for (const x of [44, 84]) { const l = g.createLinearGradient(0, 8, 0, 240); l.addColorStop(0, '#ffff'); l.addColorStop(.35, '#fff7'); l.addColorStop(1, '#fff0'); g.fillStyle = l; g.beginPath(); g.moveTo(x - 9, 8); g.lineTo(x + 9, 8); g.lineTo(x + 34, 244); g.lineTo(x - 34, 244); g.fill(); }
+        // Two overlapping cones that reach zero well before every edge.
+        const image = g.createImageData(128, 256);
+        for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) {
+            const far = y / 255, cone = (at: number) => Math.exp(-1 * (((x - 63.5) / 64 - at * (1 + far * .5)) / (.085 + far * .3)) ** 2);
+            const edge = clamp((1 - Math.abs(x - 63.5) / 64) * 4), value = (cone(-.27) + cone(.27)) * (1 - far) ** 1.7 * clamp(y / 10) * edge * edge * .85;
+            image.data.set([255, 255, 255, Math.min(255, value * 255)], (y * 128 + x) * 4);
+        }
+        g.putImageData(image, 0, 0);
     }
     return new CanvasTexture(c);
 }
@@ -51,15 +58,15 @@ export async function buildCar(environment: Texture) {
             wheel.position.set(0, 0, 0); spin.add(wheel); pivot.add(spin); pivot.position.set(x, WHEEL, z); car.add(pivot); wheels.push(spin); if (z > 0) steer.push(pivot);
         }
     });
-    const shadow = new Mesh(new PlaneGeometry(3.15, 6.1), new MeshBasicMaterial({ map: glow('shadow'), transparent: true, depthWrite: false, toneMapped: false })), beam = new Mesh(new PlaneGeometry(3.6, 4.2), new MeshBasicMaterial({ map: glow('beam'), transparent: true, depthWrite: false, toneMapped: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .015; beam.rotation.x = -Math.PI / 2; beam.position.set(0, .03, 4.3); shadow.renderOrder = 1; beam.renderOrder = 2;
+    const shadow = new Mesh(new PlaneGeometry(3.15, 6.1), new MeshBasicMaterial({ map: glow('shadow'), transparent: true, depthWrite: false, toneMapped: false })), beam = new Mesh(new PlaneGeometry(5.4, 6.6), new MeshBasicMaterial({ map: glow('beam'), transparent: true, depthWrite: false, toneMapped: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .015; beam.rotation.x = -Math.PI / 2; beam.position.set(0, .03, 5.3); shadow.renderOrder = 1; beam.renderOrder = 2;
     car.add(shadow, beam, body);
     return {
         car, body, beam,
         roll(metres: number) { wheels.forEach(w => { w.rotation.x += metres / WHEEL; }); },
         steer(angle: number) { steer.forEach(p => { p.rotation.y = angle; }); },
         brake(on: number) { brake.value = 1.1 + on * 5; },
-        lights(on: number) { lamps.value = .9 + on * 2.6; beam.material.opacity = on * beam.userData.power; },
+        lights(on: number, pool = on) { lamps.value = .9 + on * 2.6; beam.material.opacity = pool * beam.userData.power; },
         theme(dark: boolean) {
             paint.value.set(dark ? '#13a9c6' : '#c4102f'); mirror.color.copy(paint.value); skin.envMapIntensity = mirror.envMapIntensity = dark ? 1.15 : 1.25;
             (shadow.material as MeshBasicMaterial).opacity = dark ? .85 : .5; beam.userData.power = dark ? .5 : .0; beam.material.blending = dark ? AdditiveBlending : NormalBlending; beam.material.color.set(dark ? '#cfeeff' : '#ffffff');
@@ -88,7 +95,7 @@ export const scrollCarScene = (way: 'down' | 'across') => async ({ environment }
             it.body.rotation.x = -pitch * .035; it.body.rotation.z = clamp(turning * 1.6, -.07, .07) * side; it.body.position.y = f.motion ? Math.sin(f.t * 31) * .006 * Math.abs(speed) : 0;
             it.steer(wheel * side); it.roll(Math.abs(speed) * f.dt * 13 + Math.abs(turning) * 1.2); it.brake(clamp(-pitch * 1.6)); it.lights(clamp(.35 + Math.abs(speed) * 1.5));
             const angle = (way === 'down' ? CAR_VIEW : 76) * Math.PI / 180, distance = way === 'down' ? 26 : 21;
-            camera.position.set(0, Math.cos(angle) * distance, Math.sin(angle) * distance); camera.aspect = f.aspect; camera.fov = way === 'down' ? 16 : 7.4; camera.lookAt(0, way === 'down' ? .4 : .62, 0); camera.updateProjectionMatrix();
+            camera.position.set(0, Math.cos(angle) * distance, Math.sin(angle) * distance); camera.aspect = f.aspect; camera.fov = way === 'down' ? 2 * Math.atan(RAIL_HEIGHT / RAIL_SCALE / 52) * 180 / Math.PI : 7.4; camera.lookAt(0, way === 'down' ? .4 : .62, 0); camera.updateProjectionMatrix();
             it.beam.visible = dark && way === 'down';
         },
         theme(isDark) { dark = isDark; it.theme(dark); rig.theme(dark); rig.key.intensity = dark ? 2.2 : 2.6; },

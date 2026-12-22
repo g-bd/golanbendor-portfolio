@@ -232,7 +232,7 @@ export default function HomeStructuredData() {
             "url": `https://drbendor.com/${language}/`,
             "inLanguage": language,
             "dateCreated": "2025-11-01T00:00:00.000Z",
-            "dateModified": "2026-09-07T00:00:00.000Z",
+            "dateModified": "2026-12-22T00:00:00.000Z",
             "mainEntity": { "@id": "https://drbendor.com/#person" }
           })
         }}

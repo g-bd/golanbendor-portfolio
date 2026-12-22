@@ -54,7 +54,7 @@ export const speakingCopy: Record<Language, SpeakingCopy> = {
 export const researchCopy: Record<Language, ResearchCopy> = {
   en: {
     metaTitle: 'Research & Publications',
-    metaDescription: 'Peer-reviewed publications by Dr. Golan Ben-Dor on agent-based transport simulation: congestion pricing in Jerusalem, a large-scale parallel MATSim framework and population downscaling — plus the PhD and master’s theses.',
+    metaDescription: 'Peer-reviewed research by Dr. Golan Ben-Dor on agent-based transport simulation: congestion pricing, large-scale MATSim and population downscaling, plus both theses.',
     eyebrow: 'RESEARCH', title: 'Research',
     intro: 'Peer-reviewed work on agent-based transport simulation: how to evaluate policy under uncertainty, how to run models at scale, and how much of a population a simulation really needs.',
     papersLabel: 'PUBLICATIONS', papersTitle: 'Publications', papersDesc: 'Three journal articles, 2021–2024.',

@@ -15,7 +15,8 @@ export default function RoadRail({ sections, labels, active, motion, rtl }: { se
         let frame = 0, target = 0, current = 0, velocity = 0;
         let idle: ReturnType<typeof setTimeout> | undefined;
         const measure = () => {
-            const points = sections.map(id => Math.max(0, (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY - 105));
+            // The last stop comes early: the car must be at the end of the lane while the logo's road is still arriving.
+            const points = sections.map((id, i) => Math.max(0, (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY - (i === sections.length - 1 ? window.innerHeight * .64 : 105)));
             const y = window.scrollY;
             let position = 0;
             for (let i = 0; i < points.length - 1; i++) {
@@ -26,7 +27,8 @@ export default function RoadRail({ sections, labels, active, motion, rtl }: { se
         const paint = (value: number) => road.current?.style.setProperty('--road-progress', `${value.toFixed(3)}%`);
         const tick = () => {
             frame = 0;
-            const delta = target - current;
+            // While the finale is driving the car, this one waits where they swapped.
+            const delta = (document.documentElement.dataset.handoff ? 100 : target) - current;
             if (!motion) { current = target; paint(current); return; }
             const step = delta * 0.14;
             const speed = Math.abs(step);
@@ -44,15 +46,15 @@ export default function RoadRail({ sections, labels, active, motion, rtl }: { se
                 car.current.dataset.state = speed > 0.05 && !slowing ? 'driving' : speed > 0.004 ? 'braking' : car.current.dataset.state === 'idle' ? 'idle' : 'braking';
             }
             if (Math.abs(delta) > 0.01) { frame = requestAnimationFrame(tick); return; }
-            current = target; paint(current);
+            current += delta; paint(current);
             velocity = 0; driveCar(car.current, 0, 0);
             clearTimeout(idle);
             idle = setTimeout(() => { if (car.current) car.current.dataset.state = 'idle'; }, 450);
         };
         const onScroll = () => { clearTimeout(idle); measure(); if (!frame) frame = requestAnimationFrame(tick); };
         measure(); current = target; paint(current);
-        window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', onScroll);
-        return () => { cancelAnimationFrame(frame); clearTimeout(idle); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+        window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', onScroll); window.addEventListener('road:release', onScroll);
+        return () => { cancelAnimationFrame(frame); clearTimeout(idle); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); window.removeEventListener('road:release', onScroll); };
     }, [sections, motion, rtl]);
 
     const scrub = (event: React.PointerEvent<HTMLDivElement>) => {

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { fieldNotes } from '@/data/editorialContent';
-import { editorialMetadata } from '@/lib/editorialMetadata';
+import { editorialMetadata, summary } from '@/lib/editorialMetadata';
 import EditorialArticle from '@/components/pages/EditorialArticle';
 
 export const dynamicParams = false;
@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, slug } = await params; const record = fieldNotes.find(item => item.slug === slug);
   if (!record) notFound();
   const story = record.copy[lang === 'he' ? 'he' : 'en'];
-  return editorialMetadata(lang, `notes/${slug}`, story.title, story.intro);
+  return editorialMetadata(lang, `notes/${slug}`, story.title, summary(story));
 }
 export default async function NoteDetail({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params; const record = fieldNotes.find(item => item.slug === slug);

@@ -12,7 +12,7 @@ import type { Morphs, Place, Replay, View } from './cityEngine';
 
 interface Act { id: string; place: Place; azimuth: number; polar: number; distance: number; tx: number; tz: number; sx: number; sy: number; height: number; phone: { distance: number; sx?: number; sy: number } }
 const ACTS: Act[] = [
-    { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: -.2, sy: -.05, height: 34, phone: { distance: 640, sy: .16 } },
+    { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: .2, sy: -.05, height: 34, phone: { distance: 640, sy: .16 } },
     { id: 'question', place: 0, azimuth: 0, polar: 9, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
     { id: 'read', place: 1, azimuth: -5, polar: 25, distance: 520, tx: 0, tz: 0, sx: .21, sy: .02, height: 7, phone: { distance: 900, sy: -.18 } },
     { id: 'test', place: 0, azimuth: 34, polar: 54, distance: 370, tx: 18, tz: 14, sx: .2, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
@@ -78,12 +78,14 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 const i = Math.min(3, Math.floor(phase)), t = clamp(phase - i), e = ease(t), a = ACTS[i], b = ACTS[i + 1], small = phone();
                 const pick = (key: 'distance' | 'sx' | 'sy') => lerp(small ? a.phone[key] ?? 0 : a[key], small ? b.phone[key] ?? 0 : b[key], e);
                 const mirror = rtl && !small ? -1 : 1;
+                // The hero keeps the city beside the portrait, on the right in both languages.
+                const side = (act: Act) => act.id === 'intro' ? (rtl ? .2 : .13) : act.sx * mirror;
                 const wide = small ? 1 : clamp(1.6 / (window.innerWidth / window.innerHeight), .92, 1.35);
                 const sway = motion ? Math.sin(clockTime * .09) * 3.2 : 0, k = 1 - e * .6;
                 return {
                     from: a.place, to: b.place, mix: t,
                     azimuth: lerp(a.azimuth, b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar, b.polar, e) + py * 2.5 * k,
-                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: pick('sx') * mirror, sy: small && i === 0 ? lerp(heroShift, b.phone.sy, e) : pick('sy'),
+                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: small ? pick('sx') : lerp(side(a), side(b), e), sy: small && i === 0 ? lerp(heroShift, b.phone.sy, e) : pick('sy'),
                     height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
                 };
             };
