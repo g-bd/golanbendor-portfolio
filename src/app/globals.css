@@ -58,8 +58,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .icon-button { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 .icon-button:hover { color: var(--cyan); }
 .status-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); flex-shrink: 0; }
-.skip-link { position: fixed; z-index: 200; inset-inline-start: 20px; top: 10px; padding: 12px 20px; background: var(--cyan); color: var(--bg); transform: translateY(-150%); }
-.skip-link:focus { transform: none; }
+.skip-link { position: fixed; z-index: 200; inset-inline-start: 20px; top: 10px; padding: 12px 20px; background: var(--cyan); color: var(--bg); opacity: 0; transform: translateY(calc(-100% - 80px)); }
+.skip-link:focus { opacity: 1; transform: none; }
 
 /* One continuous background; content lives above it. */
 .grid-overlay { position: fixed; inset: 0; z-index: -2; pointer-events: none; background-image: linear-gradient(#ffffff02 1px, transparent 1px), linear-gradient(90deg, #ffffff02 1px, transparent 1px); background-size: 64px 64px; }
