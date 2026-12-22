@@ -8,7 +8,7 @@ import { clamp, free, lerp, lights } from './kit';
 export const CAR_VIEW = 44;
 /** Pixels per metre at which the rail draws the car. Its canvas is taller than the car needs, so the headlights fade out inside it. */
 const RAIL_HEIGHT = 300;
-export const RAIL_SCALE = 132 / (2 * 26 * Math.tan(8 * Math.PI / 180));
+export const RAIL_SCALE = 119 / (2 * 26 * Math.tan(8 * Math.PI / 180));
 const AXLE = 1.43, TRACK = .83, WHEEL = .35;
 type Parts = { model: Group; map: Texture; orm: Texture };
 let parts: Promise<Parts> | null = null;

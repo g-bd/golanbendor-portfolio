@@ -40,7 +40,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .road-nav > a.passed { border-color: transparent; }
 .road-nav > a.active::after { display: none; }
 .road-tooltip { font-size: 13px; }
-.road-car { width: 34px; height: 65px; inset-inline: auto; inset-inline-start: -4px; }
+.road-car { width: 34px; height: 65px; inset-inline: 0; }
 .car-render { filter: drop-shadow(0 1.5px 1.5px #0007); }
 .car-headlight, .car-brake { opacity: 0; }
 .road-nav { inset-inline-end: 16px; }
@@ -65,6 +65,8 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
 .overture-still { position: absolute; inset: 0; z-index: -2; background: url(/city/peak-dark.webp) 60% 40% / cover; transition: opacity 1.1s ease; mask-image: linear-gradient(#000 70%, transparent); }
 [data-theme=light] .overture-still { background-image: url(/city/peak-light.webp); }
 [data-city=ready] .overture-still { opacity: 0; }
+/* The live city opens before dawn and fills up. The rush-hour picture would flash first, so it is only for visits without the live city. */
+@media (scripting: enabled) { html:not([data-city=none]) .overture.live .overture-still { background-image: none; } }
 /* The shade behind the words and the clock. It runs on past the section and fades out there and as the
    page moves, so the city below never meets a hard edge. */
 .overture::before { content: ''; position: absolute; inset: 0 0 -45svh; z-index: -1; pointer-events: none; opacity: calc(1 - var(--exit, 0)); background: linear-gradient(to right, var(--bg) 14%, color-mix(in srgb, var(--bg) 72%, transparent) 44%, transparent 64%) top / 100% 100svh no-repeat, linear-gradient(to top, transparent, var(--bg) 44svh 48svh, transparent 76svh); mask-image: linear-gradient(to top, transparent, #000 44svh); }
@@ -480,17 +482,17 @@ html .portfolio .event-filmstrip button:is(:hover, .selected) { transform: none 
 .portfolio .person .career-intro h3 { max-width: none; }
 
 /* The scroll car: a wider asphalt lane, and a car that fits inside it */
-.portfolio .road-line { width: 40px; }
-.portfolio .road-line::before { inset: 0; border: 0; border-radius: 20px; background: url(/city/road-dark.webp) center top / 40px 88px repeat-y; box-shadow: 0 6px 16px -4px #000a, inset 0 14px 12px -10px #0009; }
+.portfolio .road-line { width: 46px; }
+.portfolio .road-line::before { inset: 0; border: 0; border-radius: 23px; background: url(/city/road-dark.webp) center top / 46px 101.2px repeat-y; box-shadow: 0 6px 16px -4px #000a, inset 0 14px 12px -10px #0009; }
 [data-theme=light] .portfolio .road-line::before { background-image: url(/city/road-light.webp); box-shadow: 0 6px 16px -5px #1f3a4a66, inset 0 14px 12px -11px #0b1f2b88; }
 /* The centre line lights up behind the car. */
-.portfolio .road-line::after { inset: 0; border: 0; border-radius: 0; opacity: .9; background: repeating-linear-gradient(to bottom, var(--car-accent) 0 9px, transparent 9px 22px) center top / 2px 100% no-repeat; }
+.portfolio .road-line::after { inset: 0; border: 0; border-radius: 0; opacity: .9; background: repeating-linear-gradient(to bottom, var(--car-accent) 0 10.35px, transparent 10.35px 25.3px) center top / 2px 100% no-repeat; }
 .portfolio .road-nav { width: 78px; }
-.portfolio .road-car { width: 40px; }
+.portfolio .road-car { width: 46px; }
 .car-3d { position: absolute; inset: 0; display: block; }
 .car-3d .scene { position: absolute; left: 50%; top: 50%; width: 150px; height: 300px; translate: -50% -50%; }
 .car-3d[data-way=across] .scene { width: 74px; height: 32px; translate: -50% -73%; }
-.car-still { position: absolute; left: 50%; top: 50%; max-width: none; width: 150px; height: 300px; translate: -50% -50%; }
+.car-still { position: absolute; left: 50%; top: 50%; max-width: none; width: 135px; height: 270px; translate: -50% -50%; }
 .car-3d[data-way=across] .car-still { width: 74px; height: 32px; translate: -50% -73%; }
 [dir=rtl] .car-3d[data-way=across] .car-still { scale: -1 1; }
 /* The still leaves in the same frame in which the model arrives. */

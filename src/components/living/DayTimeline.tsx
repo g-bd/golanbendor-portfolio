@@ -7,6 +7,8 @@ import { DAY_TOTALS } from '@/data/cityDay';
 import { living } from '@/data/livingContent';
 import { city, clock } from './cityStore';
 
+/** The quarter hour the page opens on, 04:30, as in cityStore. */
+const OPENING = 18;
 const MAX = Math.max(...DAY_TOTALS);
 const curve = DAY_TOTALS.map((n, i) => `${i ? 'L' : 'M'}${((i + .5) / 96 * 960).toFixed(1)} ${(58 - n / MAX * 54).toFixed(1)}`).join('');
 
@@ -24,8 +26,8 @@ export function DayReadout({ className = '' }: { className?: string }) {
     }, []);
     return (
         <p className={`day-readout ${className}`} aria-hidden="true">
-            <b ref={time} dir="ltr">07:45</b>
-            <span><strong ref={total} dir="ltr">{MAX.toLocaleString('en-US')}</strong> {living[language].clockUnit}</span>
+            <b ref={time} dir="ltr">{clock(OPENING)}</b>
+            <span><strong ref={total} dir="ltr">{DAY_TOTALS[OPENING].toLocaleString('en-US')}</strong> {living[language].clockUnit}</span>
         </p>
     );
 }
@@ -48,7 +50,7 @@ export default function DayTimeline({ motion }: { motion: boolean }) {
     }, []);
     const play = (on: boolean) => { city.playing = on; setPlaying(on); if (on) input.current?.blur(); };
     return (
-        <div ref={root} className="day-timeline" dir="ltr">
+        <div ref={root} className="day-timeline" dir="ltr" style={{ ['--now' as string]: OPENING / 96 }}>
             {motion && <button className="day-play" onClick={() => play(!playing)} aria-label={playing ? t.pause : t.play}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>}
             <div className="day-track">
                 <svg viewBox="0 0 960 60" preserveAspectRatio="none" aria-hidden="true">
@@ -56,7 +58,7 @@ export default function DayTimeline({ motion }: { motion: boolean }) {
                     <path className="day-line" d={curve} />
                 </svg>
                 <i className="day-needle" aria-hidden="true" />
-                <input ref={input} type="range" min="0" max="95" step="1" defaultValue="31" aria-label={t.timeline}
+                <input ref={input} type="range" min="0" max="95" step="1" defaultValue={OPENING} aria-label={t.timeline}
                     onChange={event => { play(false); city.time = Number(event.target.value) + .001; city.emit(); window.dispatchEvent(new Event('city:redraw')); }} />
                 <div className="day-hours" aria-hidden="true">{['00', '06', '12', '18', '24'].map(h => <span key={h}>{h}:00</span>)}</div>
             </div>

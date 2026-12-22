@@ -116,8 +116,9 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         if (!box) return;
         rail = !!lane && lane.width > 0 && !!car; home = !rail || Math.abs(car!.top + car!.height / 2 - lane!.bottom) < 7;
         const x = rail ? (lane!.left + lane!.width / 2 - box.left) / box.width * 2 - 1 : rtl ? -1.25 : 1.25, y = rail ? 1 - (lane!.bottom - box.top) / box.height * 2 : rtl ? -.62 : -.5;
+        const span = rail ? lane!.width : 40, paint = span * 2.2;   // the lane's width and the length of one tile of its texture, in px
         const key = [dark, x.toFixed(4), y.toFixed(4), camera.position.x.toFixed(2), camera.aspect.toFixed(3), box.height, rtl].join();
-        if (key === rampKey || !ground(camera, x, y, gate) || !ground(camera, x, y + 60 / box.height, above) || !ground(camera, x + 40 / box.width, y, beside)) return;
+        if (key === rampKey || !ground(camera, x, y, gate) || !ground(camera, x, y + 60 / box.height, above) || !ground(camera, x + span / box.width, y, beside)) return;
         rampKey = key; join = rtl ? .6 : .49;
         // One sweep: out of the rail straight down the screen, into the logo in the logo's direction.
         const to = curve.getPointAt(join).setY(0), way = curve.getTangentAt(join), reach = gate.distanceTo(to), inward = rtl ? 1 : -1, perPixel = gate.distanceTo(above) / 30;
@@ -125,7 +126,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         ramp = new CubicBezierCurve3(gate.clone(), gate.clone().addScaledVector(down, rail ? clamp(reach * .38, 30, 60) : reach * .45), to.clone().addScaledVector(way, -reach * (rtl ? .55 : .6)).setY(0), to); ramp.arcLengthDivisions = 200; rampLength = ramp.getLength();
         const scale = box.height / (2 * camera.position.distanceTo(gate) * Math.tan(Math.PI / 12)); size0 = rail ? RAIL_SCALE / scale : SIZE;
         // It overlaps the rounded end of the rail by 24 px, with the paint in step.
-        const w0 = rail ? gate.distanceTo(beside) * 1.97 : 14, tile = rail ? 88 * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / 88 : 0, total = back + rampLength; mouth = [];
+        const w0 = rail ? gate.distanceTo(beside) * 1.97 : 14, tile = rail ? paint * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / paint : 0, total = back + rampLength; mouth = [];
         rise = clamp(beyond(gate.x, gate.z) * .85, 20, 90); grey.set(dark ? '#4a5a66' : '#93a6b3');
         for (let i = 0; i <= M; i++) {
             const along = i / M * total - back, k = clamp(along / rampLength), w = lerp(w0, Math.max(w0, 17), smooth(.1, .8, k)) / 2, solid = rail ? smooth(.06, .34, k) : 1, fine = lerp(rail ? w0 / 18 : 1, 1, smooth(.1, .6, k));
