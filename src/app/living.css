@@ -572,37 +572,32 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
   .finale-again { bottom: 16px; }
 }
 /* Phones: the opening is one shot in three beats, all in the same place (HomePage sets the numbers from the scroll).
-   1. the portrait, with the city behind him; 2. he scrolls away while the city stays, turns and has the screen, with its clock;
+   1. the portrait on a clean screen; 2. the city comes up from below him with its clock, and stays;
    3. it lies down into a map under the question. Nothing scrolls across anything else. */
 @media (max-width: 900px) {
-  html:not([data-city=none]) .overture.live { display: block; height: 275svh; min-height: 0; padding: 0; }
+  html:not([data-city=none]) .overture.live { display: block; height: 295svh; min-height: 0; padding: 0; }
   html:not([data-city=none]) .overture.live::before { display: none; }
   html:not([data-city=none]) .overture.live .overture-pin { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; padding: 84px var(--gutter) 0; overflow: clip; }
-  html:not([data-city=none]) .overture.live .overture-pin::before { content: ''; position: absolute; inset: 0; z-index: -1; translate: 0 calc(var(--lift, 0) * -100svh); background: linear-gradient(var(--bg) 30%, color-mix(in srgb, var(--bg) 60%, transparent) 46%, transparent 60%); }
   html:not([data-city=none]) .overture.live .overture-copy { flex: none; opacity: 1; transform: translateY(calc(var(--lift, 0) * -100svh)); }
-  html:not([data-city=none]) .overture.live .overture-portrait { flex: 1 1 0; min-height: 0; height: auto; width: min(94vw, 460px); margin: 10px 0 84px; transform: translateY(calc(var(--lift, 0) * -100svh)); mask-image: linear-gradient(#000 62%, transparent 99%); }
-  html:not([data-city=none]) .overture.live .overture-day { position: absolute; z-index: 1; inset: 84px var(--gutter) 20px; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px; opacity: 1; pointer-events: none; }
-  html:not([data-city=none]) .overture.live .day-timeline { margin-top: auto; pointer-events: auto; opacity: calc(var(--rest, 1) + var(--sim, 0)); }
-  html:not([data-city=none]) .overture.live .day-readout { flex-wrap: wrap; align-items: end; gap: 4px 16px; opacity: var(--sim, 0); translate: 0 calc((1 - var(--sim, 0)) * 18px); }
+  html:not([data-city=none]) .overture.live .overture-portrait { flex: 1 1 0; min-height: 0; height: auto; width: min(100vw, 500px); margin: 14px 0 0; transform: translateY(calc(var(--lift, 0) * -100svh)); mask-image: linear-gradient(#000 62%, transparent 99%); }
+  html:not([data-city=none]) .overture.live .overture-day { position: absolute; z-index: 1; inset: 84px var(--gutter) 20px; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 10px; opacity: 1; pointer-events: none; transform: translateY(calc((1 - min(1, var(--lift, 0))) * 100svh)); }
+  html:not([data-city=none]) .overture.live .day-timeline { margin-top: auto; pointer-events: auto; opacity: var(--sim, 1); }
+  html:not([data-city=none]) .overture.live .day-readout { flex-wrap: wrap; align-items: end; gap: 4px 16px; opacity: var(--sim, 1); }
   html:not([data-city=none]) .overture.live .day-readout b { font-size: 60px; font-weight: 300; letter-spacing: -.05em; }
   html:not([data-city=none]) .overture.live .day-readout span { font-size: 14px; padding-bottom: .6em; max-width: 11.5rem; }
-  html:not([data-city=none]) .overture.live .overture-source { display: block; justify-self: auto; text-align: start; max-width: 21rem; opacity: var(--sim, 0); }
-  html:not([data-city=none]) .overture.live .overture-day::before { content: ''; position: absolute; z-index: -1; inset: auto calc(var(--gutter) * -1) -20px; height: 150px; background: linear-gradient(to top, var(--bg) 58%, transparent); opacity: calc((var(--rest, 1) + var(--sim, 0)) * .9); }
+  html:not([data-city=none]) .overture.live .overture-source { display: block; justify-self: auto; text-align: start; max-width: 21rem; opacity: var(--sim, 1); }
+  html:not([data-city=none]) .overture.live .overture-day::before { content: ''; position: absolute; z-index: -1; inset: auto calc(var(--gutter) * -1) -20px; height: 150px; background: linear-gradient(to top, var(--bg) 58%, transparent); opacity: calc(var(--sim, 1) * .9); }
   .question-pin .day-readout.large { gap: 12px; } .question-pin .day-readout.large b { font-size: clamp(46px, 13vw, 60px); min-width: 2.55em; } .question-pin .day-readout.large span { font-size: 13px; max-width: 12.5rem; padding-bottom: .5em; }
-  .overture.live[data-beat=simulation] { --rest: 0; }
-  html:not([data-city=none]) .overture.live[data-beat=done] { --rest: 0; }
   html:not([data-city=none]) .overture.live:not([data-beat=portrait]) :is(.overture-copy, .overture-portrait) { visibility: hidden; }
   html:not([data-city=none]) .overture.live[data-beat=done] .overture-day { visibility: hidden; }
   html:not([data-city=none]) .overture.live + .question-act { margin-top: -100svh; height: 220svh; pointer-events: none; }
   html:not([data-city=none]) .overture.live + .question-act .question-pin { background: none; opacity: var(--ask, 0); translate: 0 calc((1 - var(--ask, 0)) * 22px); padding-top: 92px; }
   html:not([data-city=none]) .overture.live + .question-act[data-on=false] .question-pin { visibility: hidden; }
 }
-/* Short phones: the clock waits for its own beat, so the portrait keeps its room. */
+/* Short phones. */
 @media (max-width: 900px) and (max-height: 720px) {
-  .overture.live { --rest: 0; }
   html:not([data-city=none]) .overture.live .overture-source { display: none; }
   html:not([data-city=none]) .overture.live .overture-pin { padding-top: 74px; }
-  html:not([data-city=none]) .overture.live .overture-portrait { margin-bottom: 0; }
   html:not([data-city=none]) .overture.live :is(.overture-intro) { font-size: 16px; line-height: 1.45; margin-top: 10px; }
   html:not([data-city=none]) .overture.live .overture-actions { margin-top: 14px; }
   html:not([data-city=none]) .overture.live h1 { font-size: clamp(42px, 13.4vw, 76px); }
@@ -669,7 +664,6 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 /* Phones held sideways: the words and the portrait stand side by side. */
 @media (max-width: 900px) and (max-height: 500px) {
   html:not([data-city=none]) .overture.live .overture-pin { padding-top: 70px; justify-content: center; }
-  html:not([data-city=none]) .overture.live .overture-pin::before { background: linear-gradient(to right, var(--bg) 30%, transparent 62%); }
   html:not([data-city=none]) .overture.live .overture-copy { align-self: start; width: 54%; margin: 0; }
   [dir=rtl] .overture.live .overture-copy { align-self: end !important; }
   html:not([data-city=none]) .overture.live .overture-portrait { position: absolute; flex: none; inset: auto 4% 0 auto; width: 40%; height: 82%; margin: 0; }

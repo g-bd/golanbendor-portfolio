@@ -62,9 +62,9 @@ export default function HomePage() {
             if (motion && window.innerWidth <= 900 && intro && question) {
                 const part = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
                 const vh = window.innerHeight, y = window.scrollY / vh, box = question.getBoundingClientRect(), top = box.top / vh, end = box.bottom / vh - 1;
-                const sim = part(y, .7, .92) * part(top, .26, .48), ask = part(top, .1, -.05) * part(end, -.34, -.02);
+                const sim = part(top, .26, .48), ask = part(top, .1, -.05) * part(end, -.34, -.02);
                 intro.style.setProperty('--lift', Math.min(1.1, Math.max(0, y)).toFixed(4)); intro.style.setProperty('--sim', sim.toFixed(3)); question.style.setProperty('--ask', ask.toFixed(3));
-                intro.dataset.beat = y < .95 ? 'portrait' : sim > .02 ? 'simulation' : 'done'; question.dataset.on = String(ask > .02);
+                intro.dataset.beat = y < 1 ? 'portrait' : sim > .02 ? 'simulation' : 'done'; question.dataset.on = String(ask > .02);
             }
             intro?.style.setProperty('--exit', motion ? Math.min(1, window.scrollY / (window.innerHeight * .7)).toFixed(3) : '0');
         };
