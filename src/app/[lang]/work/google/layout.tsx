@@ -50,16 +50,16 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/google-thumbnail.jpg',
+          url: 'https://drbendor.com/city/projects/google-share.jpg',
           width: 1200,
           height: 630,
           alt: isHebrew
-            ? 'מפת בסיס דיגיטלית של רשת הכבישים — פרויקט משרד התחבורה'
-            : 'Digital road network basemap — Ministry of Transport project',
+            ? 'הדמיה תלת־ממדית של בדיקת רשת הכבישים בתל אביב מול מסלולי נסיעה'
+            : '3D render of the Tel Aviv road network checked against driving routes',
         },
       ],
       publishedTime: '2026-06-10T00:00:00.000Z',
-      modifiedTime: '2026-06-10T00:00:00.000Z',
+      modifiedTime: '2026-12-22T00:00:00.000Z',
       authors: ['Dr. Golan Ben-Dor'],
       tags: isHebrew
         ? ['מפת בסיס', 'רשת כבישים', 'משרד התחבורה', 'AI', 'תחבורה']

@@ -1,0 +1,81 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { useMotion } from '@/context/MotionContext';
+import { useTheme } from '@/context/ThemeContext';
+import type { SceneFactory, Signal } from './scenes/stage';
+
+// Every small 3D scene on the site. Code and data load only as the scene approaches the
+// screen; until then, and without WebGL, the Blender still of the same scene is shown.
+const SCENES = {
+    google: () => import('./scenes/networks').then(m => m.googleScene),
+    counts: () => import('./scenes/networks').then(m => m.countsScene),
+    beersheva: () => import('./scenes/tables').then(m => m.tablesScene),
+    docs: () => import('./scenes/library').then(m => m.libraryScene),
+    story: () => import('./scenes/story').then(m => m.storyScene),
+    portrait: () => import('./scenes/portrait').then(m => m.portraitScene),
+    finale: () => import('./scenes/finale').then(m => m.finaleScene),
+    carDown: () => import('./scenes/car').then(m => m.scrollCarScene('down')),
+    carAcross: () => import('./scenes/car').then(m => m.scrollCarScene('across')),
+} satisfies Record<string, () => Promise<SceneFactory>>;
+export type SceneName = keyof typeof SCENES;
+type Mounted = Awaited<ReturnType<typeof import('./scenes/stage')['mount']>>;
+
+export default function SceneCanvas({ name, signal, still, drag = false, className = '', onReady }: { name: SceneName; signal?: Signal; still?: string; drag?: boolean; className?: string; onReady?: () => void }) {
+    const { motion } = useMotion();
+    const { theme } = useTheme();
+    const { direction } = useLanguage();
+    const canvas = useRef<HTMLCanvasElement>(null), mounted = useRef<Mounted | null>(null), themeRef = useRef(theme), ready = useRef(onReady);
+    const [own] = useState<Signal>(() => ({ progress: 0, spin: 0, action: 0 }));
+    const [live, setLive] = useState(false);
+    const shared = signal ?? own, rtl = direction === 'rtl';
+    useEffect(() => { ready.current = onReady; }, [onReady]);
+    useEffect(() => { themeRef.current = theme; mounted.current?.theme(theme === 'dark'); }, [theme]);
+
+    useEffect(() => {
+        const el = canvas.current;
+        if (!el) return;
+        let gone = false;
+        const near = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            near.disconnect();
+            Promise.all([import('./scenes/stage'), SCENES[name]()]).then(async ([stage, factory]) => {
+                if (gone) return;
+                const made = await stage.mount(el, factory, { dark: themeRef.current === 'dark', motion, rtl, signal: shared, onReady: () => {} });
+                if (gone) { made.remove(); return; }
+                mounted.current = made; made.theme(themeRef.current === 'dark'); setLive(true); ready.current?.();
+            }).catch(() => { /* No WebGL, or offline: the still stays. */ });
+        }, { rootMargin: '900px' });
+        near.observe(el);
+        const redraw = () => mounted.current?.redraw();
+        el.addEventListener('scene:redraw', redraw);
+
+        // Pointer position for every scene; a horizontal drag turns the ones that allow it.
+        const host = el.parentElement ?? el;
+        let from = 0, dragging = false;
+        const move = (event: PointerEvent) => {
+            const frame = mounted.current?.frame; if (!frame) return;
+            const box = el.getBoundingClientRect();
+            if (event.pointerType === 'mouse' || dragging) { frame.px = (event.clientX - box.left) / box.width * 2 - 1; frame.py = 1 - (event.clientY - box.top) / box.height * 2; frame.over = !dragging; }
+            if (dragging) { shared.spin += (event.clientX - from) * -.35; from = event.clientX; redraw(); }
+        };
+        const leave = () => { if (mounted.current) mounted.current.frame.over = false; };
+        const down = (event: PointerEvent) => { if (!drag || event.button || (event.target as Element).closest('a, button')) return; dragging = true; from = event.clientX; host.setPointerCapture(event.pointerId); };
+        const up = () => { dragging = false; };
+        host.addEventListener('pointermove', move); host.addEventListener('pointerleave', leave); host.addEventListener('pointerdown', down);
+        host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+        return () => {
+            gone = true; near.disconnect(); mounted.current?.remove(); mounted.current = null; setLive(false); el.removeEventListener('scene:redraw', redraw);
+            host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); host.removeEventListener('pointerdown', down);
+            host.removeEventListener('pointerup', up); host.removeEventListener('pointercancel', up);
+        };
+    }, [name, motion, rtl, drag, shared]);
+
+    return (
+        <div className={`scene ${className}`} data-live={live} data-drag={drag || undefined}>
+            {still && ['dark', 'light'].map(t => <img key={t} className={`scene-still theme-only-${t}`} src={`/city/projects/${still}-${t}.webp`} srcSet={`/city/projects/${still}-${t}-sm.webp 800w, /city/projects/${still}-${t}.webp 1600w`} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" />)}
+            <canvas ref={canvas} aria-hidden="true" />
+        </div>
+    );
+}

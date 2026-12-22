@@ -8,7 +8,7 @@ import { useMotion } from '@/context/MotionContext';
 import { useTheme } from '@/context/ThemeContext';
 import { content } from '@/data/siteContent';
 import { HOME_SECTIONS } from '@/lib/site';
-import CarIcon from './CarIcon';
+import Car3D from '@/components/living/Car3D';
 
 export const isHomePath = (pathname: string | null) => /^\/(en|he)\/?$/.test(pathname || '');
 
@@ -84,7 +84,7 @@ export default function SiteHeader() {
                     </button>
                 </div>
             </div>
-            {motion && <span className="header-car" aria-hidden="true"><CarIcon gradientId="header-car-beam" /></span>}
+            {motion && <span className="header-car" aria-hidden="true"><Car3D id="header-car-beam" way="across" /></span>}
         </header>
     );
 }

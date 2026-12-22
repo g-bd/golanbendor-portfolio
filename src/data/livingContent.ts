@@ -6,7 +6,9 @@ export interface LivingContent {
     source: string; stillAlt: string;
     questionHint: string; partners: string;
     acts: { place: string; note: string }[]; times: string; expertise: string;
-    report: { title: string; intro: string; steps: { name: string; hand: string; ai: string }[]; hand: string; ai: string; note: string; chart: string };
+    report: { title: string; steps: { name: string; line: string }[]; note: string };
+    library: { title: string; text: string; ask: string; note: string };
+    projects: Record<'google' | 'counts' | 'beersheva', { text: string; hint: string }>; again: string;
     day: { title: string; text: string; alt: string; note: string };
     talks: { title: string; text: string; map: string; km: string; from: string; note: string };
 }
@@ -26,16 +28,22 @@ export const living: Record<Language, LivingContent> = {
         ],
         times: 'See the network at', expertise: 'What I do',
         report: {
-            title: 'From survey forms to a planning report', intro: 'What an AI-assisted workflow changes, shown with 96 real numbers: every quarter hour of the Jerusalem day.',
-            hand: 'By hand', ai: 'With AI', note: 'Illustration. The forms and the three flagged values are examples; the 96 numbers are the simulation’s own totals.', chart: 'Ninety-six values moving from scattered forms to a finished daily traffic chart',
+            title: 'From survey forms to a planning report', note: 'Illustration built on 96 real totals from the Jerusalem simulation. The forms and the three flagged values are examples.',
             steps: [
-                { name: 'Collect', hand: 'Open each field sheet.', ai: 'Index the source files.' },
-                { name: 'Extract', hand: 'Copy counts into a table.', ai: 'Read counts and retain source references.' },
-                { name: 'Organize', hand: 'Group records by station and hour.', ai: 'Match station names and standardize times.' },
-                { name: 'Validate', hand: 'Check totals against the originals.', ai: 'Flag discrepancies for human review.' },
-                { name: 'Report', hand: 'Build the charts and write the summary.', ai: 'Draft charts and a report for approval.' },
+                { name: 'Collect', line: 'It starts as a pile of field forms.' },
+                { name: 'Extract', line: 'AI reads every number and remembers which page it came from.' },
+                { name: 'Organize', line: 'Stations and hours fall into one table.' },
+                { name: 'Validate', line: 'Odd values stand out. A person decides.' },
+                { name: 'Report', line: 'And the day becomes a curve you can plan with.' },
             ],
         },
+        library: { title: 'Every answer shows its page.', text: 'A knowledge base I built over the Ministry of Transport’s planning guidelines. Each tower is a document, and each sheet is one of its 5,971 pages. Ask a question, and the answer arrives with the pages it came from.', ask: 'Show an answer', note: 'Tower heights are the real page counts. The pages that light up are an example.' },
+        projects: {
+            google: { text: 'Every street checked against a real driving route. In the Tel Aviv area, 4,145 links matched and 114 were rejected.', hint: 'Move across the map to run the check.' },
+            counts: { text: 'The higher the wall, the more shortest routes depend on that road. Pins mark the roads chosen for counting around Haifa.', hint: 'Drag to turn it.' },
+            beersheva: { text: '22 report tables, rebuilt from raw model output and laid over the official ones. Whatever doesn’t match stays in the air.', hint: 'Drag to turn it. The flagged cells are an example.' },
+        },
+        again: 'Drive it again',
         day: { title: 'A day in the city, as an object.', text: 'Every wall is a road. Its height is the traffic on it. At 07:45 the whole city stands up.', alt: 'Architectural model of Jerusalem’s roads rising and falling with traffic over 24 hours', note: 'Rendered from the same simulation: both directions of each road combined, unexpanded counts.' },
         talks: { title: 'Every line starts in Tel Aviv.', text: 'Conferences, workshops and research visits, at their true direction from home.', map: 'Map of conference and research cities centred on Tel Aviv', km: 'km', from: 'from Tel Aviv', note: 'Azimuthal map centred on Tel Aviv. Distances are compressed toward the edge so Europe stays readable.' },
     },
@@ -53,16 +61,22 @@ export const living: Record<Language, LivingContent> = {
         ],
         times: 'הרשת בשעה', expertise: 'מה אני עושה',
         report: {
-            title: 'מטופסי הסקר לדוח תכנון', intro: 'מה משתנה בתהליך עבודה בסיוע AI, דרך 96 מספרים אמיתיים: כל רבע שעה ביממה הירושלמית.',
-            hand: 'ידני', ai: 'בסיוע AI', note: 'המחשה. הטפסים ושלושת הערכים המסומנים הם דוגמה; 96 המספרים הם הסיכומים של הסימולציה עצמה.', chart: 'תשעים ושישה ערכים שעוברים מטפסים מפוזרים לתרשים תנועה יומי',
+            title: 'מטופסי הסקר לדוח תכנון', note: 'המחשה שבנויה על 96 סיכומים אמיתיים מסימולציית ירושלים. הטפסים ושלושת הערכים המסומנים הם דוגמה.',
             steps: [
-                { name: 'איסוף', hand: 'פותחים כל טופס שטח.', ai: 'יוצרים אינדקס של קובצי המקור.' },
-                { name: 'חילוץ', hand: 'מעתיקים את הספירות לטבלה.', ai: 'מחלצים ספירות ושומרים הפניה למקור.' },
-                { name: 'ארגון', hand: 'מקבצים לפי תחנה ושעה.', ai: 'מתאימים שמות תחנות ומאחדים שעות.' },
-                { name: 'בקרה', hand: 'משווים את הסכומים לטפסי המקור.', ai: 'מסמנים חריגות לבדיקה אנושית.' },
-                { name: 'דיווח', hand: 'מכינים תרשימים וכותבים סיכום.', ai: 'מכינים טיוטת דוח ותרשימים לאישור.' },
+                { name: 'איסוף', line: 'הכול מתחיל בערימה של טופסי שטח.' },
+                { name: 'חילוץ', line: 'ה־AI קורא כל מספר וזוכר מאיזה עמוד הוא הגיע.' },
+                { name: 'ארגון', line: 'תחנות ושעות מסתדרות בטבלה אחת.' },
+                { name: 'בקרה', line: 'ערכים חריגים בולטים. אדם מחליט.' },
+                { name: 'דיווח', line: 'והיום הופך לעקומה שאפשר לתכנן איתה.' },
             ],
         },
+        library: { title: 'כל תשובה מראה את העמוד שלה.', text: 'מאגר ידע שבניתי על הנחיות התכנון של משרד התחבורה. כל מגדל הוא מסמך, וכל דף הוא אחד מ־5,971 העמודים. שואלים שאלה, והתשובה מגיעה עם העמודים שמהם נלקחה.', ask: 'הצגת תשובה', note: 'גובה המגדלים הוא מספר העמודים האמיתי. העמודים שנדלקים הם דוגמה.' },
+        projects: {
+            google: { text: 'כל רחוב נבדק מול מסלול נסיעה אמיתי. באזור תל אביב הותאמו 4,145 מקטעים ו־114 נדחו.', hint: 'הזיזו את העכבר על המפה כדי להריץ את הבדיקה.' },
+            counts: { text: 'ככל שהקיר גבוה יותר, כך יותר מסלולים קצרים תלויים בדרך הזאת. הסיכות מסמנות את הדרכים שנבחרו לספירה סביב חיפה.', hint: 'גררו כדי לסובב.' },
+            beersheva: { text: '22 טבלאות דוח שוחזרו מפלט גולמי של המודל והונחו על הטבלאות הרשמיות. מה שלא תואם נשאר באוויר.', hint: 'גררו כדי לסובב. התאים המסומנים הם דוגמה.' },
+        },
+        again: 'עוד סיבוב',
         day: { title: 'יום אחד בעיר, כחפץ.', text: 'כל קיר הוא דרך. הגובה הוא התנועה שעליה. ב־07:45 כל העיר נעמדת.', alt: 'מודל אדריכלי של דרכי ירושלים שעולה ויורד עם התנועה לאורך 24 שעות', note: 'עובד מאותה סימולציה: שני כיווני הנסיעה מאוחדים, ספירות לא מנופחות.' },
         talks: { title: 'כל קו מתחיל בתל אביב.', text: 'כנסים, סדנאות וביקורי מחקר, בכיוון האמיתי שלהם מהבית.', map: 'מפת ערי הכנסים והמחקר, שמרכזה תל אביב', km: 'ק״מ', from: 'מתל אביב', note: 'מפה אזימוטלית שמרכזה תל אביב. המרחקים נדחסים לקראת השוליים כדי שאירופה תישאר קריאה.' },
     },

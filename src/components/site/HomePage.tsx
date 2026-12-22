@@ -7,18 +7,21 @@ import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
 import { living } from '@/data/livingContent';
 import { editorialWords } from '@/data/editorialContent';
-import { asset, EMAIL, external, HOME_SECTIONS, logo, SCHOLAR, WHATSAPP } from '@/lib/site';
+import { asset, EMAIL, external, HOME_SECTIONS, logo, WHATSAPP } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import CityWorld from '@/components/living/CityWorld';
 import DayTimeline, { DayReadout, RoadTip } from '@/components/living/DayTimeline';
 import DayFilm from '@/components/living/DayFilm';
-import PaperToReport from '@/components/living/PaperToReport';
+import AiStory from '@/components/living/AiStory';
+import Library from '@/components/living/Library';
+import Person from '@/components/living/Person';
+import Finale from '@/components/living/Finale';
+import SceneCanvas from '@/components/living/SceneCanvas';
 import { city, clock } from '@/components/living/cityStore';
 import AmbientVideo from './AmbientVideo';
 import RoadRail from './RoadRail';
 import CaseDialog from './CaseDialog';
 import CountUp from './CountUp';
-import { Career } from './AboutBlocks';
 import GlobalStory from './GlobalStory';
 import MediaStory from './MediaStory';
 
@@ -26,8 +29,8 @@ const LOGOS = ['mot.png', 'ayalon.svg', 'netivei_israel.jpg', 'jtmt.jpg', 'cbs.j
 const TIMES = [32, 52, 72];
 
 // The home page is one continuous shot. A fixed WebGL city (CityWorld) sits behind the
-// hero, the question and the three project acts, and returns for the contact section; the
-// sections here only provide the text and the scroll length that drives it.
+// hero, the question and the three project acts; those sections only provide the text and the
+// scroll length that drives it. Later scenes are separate SceneCanvas instances.
 export default function HomePage() {
     const { language, direction } = useLanguage();
     const { motion } = useMotion();
@@ -84,11 +87,12 @@ export default function HomePage() {
             <section id="intro" className="overture">
                 <div className="overture-still" role="img" aria-label={l.stillAlt} />
                 <div className="overture-copy">
-                    <p className="overture-person"><img src="/city/face.webp" alt="" width={60} height={60} fetchPriority="high" /><span><strong>{t.fullName}</strong>{l.role}</span></p>
+                    <p className="overture-person"><span><strong>{t.fullName}</strong>{l.role}</span></p>
                     <h1><span>{l.hero[0]}</span> <span>{l.hero[1]}</span></h1>
                     <p className="overture-intro">{t.intro}</p>
                     <div className="overture-actions"><a className="button" href="#work">{t.explore}<ArrowDown size={17} /></a><a className="text-link" href="#contact">{t.talk}</a></div>
                 </div>
+                <div className="overture-portrait"><img src="/golan-portrait.webp" srcSet="/golan-portrait-mobile.webp 480w, /golan-portrait.webp 867w" sizes="(max-width: 900px) 70vw, 36vw" alt={t.fullName} width={867} height={1300} fetchPriority="high" /></div>
                 <div className="overture-day">
                     <DayReadout />
                     <p className="overture-source">{l.source}</p>
@@ -133,13 +137,20 @@ export default function HomePage() {
             <div className="after-city">
                 <section className="shell more" aria-labelledby="more-title">
                     <div className="lead"><h2 id="more-title">{language === 'he' ? 'עוד פרויקטים' : 'More projects'}</h2><a className="text-link" href={`/${language}/work/`}>{t.more}<ArrowUpRight size={17} /></a></div>
-                    <div className="more-grid">
-                        {t.other.map(p => (
-                            <a className="more-item reveal" key={p.path} href={`/${language}/work/${p.path}/`} onClick={markViewTransition}>
-                                <div><img src={asset(p.image.replace('.jpg', '-sm.jpg'))} srcSet={`${asset(p.image.replace('.jpg', '-sm.jpg'))} 800w, ${asset(p.image)} 1400w`} sizes="(max-width: 760px) 100vw, 620px" alt="" loading="lazy" /></div>
-                                <h3>{p.title}<ArrowUpRight size={20} /></h3>
-                            </a>
-                        ))}
+                    <div className="scenes">
+                        {t.other.map(p => {
+                            const key = p.path as 'google' | 'counts' | 'beersheva';
+                            return (
+                                <article className="scene-card" key={key}>
+                                    <SceneCanvas name={key} still={key} drag />
+                                    <div>
+                                        <h3><a href={`/${language}/work/${key}/`} onClick={markViewTransition}>{p.title}<ArrowUpRight size={22} /></a></h3>
+                                        <p>{l.projects[key].text}</p>
+                                        <p className="fine">{l.projects[key].hint}</p>
+                                    </div>
+                                </article>
+                            );
+                        })}
                     </div>
                     <div className="partners">
                         <p>{l.partners}</p>
@@ -159,23 +170,12 @@ export default function HomePage() {
                             </article>
                         ))}
                     </div>
-                    <PaperToReport motion={motion} />
                 </section>
+                <AiStory motion={motion} />
+                <div className="shell"><Library motion={motion} /></div>
 
                 <section id="about" className="shell chapter">
-                    <div className="person">
-                        <div className="person-photo"><picture><source media="(max-width: 760px)" srcSet="/golan-portrait-mobile.webp" /><img src="/golan-portrait.webp" alt={t.fullName} width={867} height={1300} loading="lazy" /></picture></div>
-                        <div className="person-copy">
-                            <h2>{t.aboutTitle[0]} <span>{t.aboutTitle[1]}</span></h2>
-                            <p>{t.aboutText}</p><p>{t.aboutText2}</p>
-                            <ul>{t.proof.map(item => <li key={item}>{item}</li>)}</ul>
-                            <div className="act-links">
-                                <a className="text-link" href={asset(rtl ? 'Golan_Resume_HE.pdf' : 'Golan_Resume.pdf')} {...external}>{t.resume}<ArrowUpRight size={18} /></a>
-                                <a className="text-link secondary" href={SCHOLAR} {...external}>{t.scholar}<ArrowUpRight size={18} /></a>
-                            </div>
-                        </div>
-                    </div>
-                    <Career lang={language} />
+                    <Person motion={motion} />
                 </section>
 
                 <DayFilm motion={motion} />
@@ -197,21 +197,19 @@ export default function HomePage() {
                 <MediaStory />
             </div>
 
-            <section id="contact" className="closing">
-                <div className="closing-copy">
-                    <h2>{t.contactTitle[0]} {t.contactTitle[1]}</h2>
-                    <p>{t.contactDesc}</p>
-                    <div className="overture-actions">
-                        <a className="button" href={`mailto:${EMAIL}`}>{t.email}<ArrowUpRight size={18} /></a>
-                        <a className="text-link" href={WHATSAPP} {...external}>{t.whatsapp}</a>
-                    </div>
-                    <div className="email-line">
-                        <a href={`mailto:${EMAIL}`} dir="ltr">{EMAIL}</a>
-                        <button className="icon-button" onClick={copyEmail} aria-label={t.copy}>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
-                        <span className="copy-status" role="status">{copied}</span>
-                    </div>
+            <Finale motion={motion}>
+                <h2>{t.contactTitle[0]} {t.contactTitle[1]}</h2>
+                <p>{t.contactDesc}</p>
+                <div className="overture-actions">
+                    <a className="button" href={`mailto:${EMAIL}`}>{t.email}<ArrowUpRight size={18} /></a>
+                    <a className="button quiet" href={WHATSAPP} {...external}>{t.whatsapp}</a>
                 </div>
-            </section>
+                <div className="email-line">
+                    <a href={`mailto:${EMAIL}`} dir="ltr">{EMAIL}</a>
+                    <button className="icon-button" onClick={copyEmail} aria-label={t.copy}>{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+                    <span className="copy-status" role="status">{copied}</span>
+                </div>
+            </Finale>
 
             <CaseDialog project={selectedProject === null ? null : t.projects[selectedProject]} t={t} language={language} onClose={() => setSelectedProject(null)} />
         </>

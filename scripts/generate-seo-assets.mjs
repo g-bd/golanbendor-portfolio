@@ -38,50 +38,11 @@ async function generateFavicons() {
   console.log('Created favicon.ico');
 }
 
-async function generateOGImage() {
-  const profilePath = path.join(publicDir, 'profile1.jpg');
-  const outputPath = path.join(publicDir, 'og-image.jpg');
-
-  // Create a 1200x630 dark background with profile image positioned nicely
-  const bgColor = { r: 10, g: 10, b: 18 }; // #0a0a12
-
-  // First, resize profile to fit height of 630, maintaining aspect ratio
-  const profileResized = await sharp(profilePath)
-    .resize({ height: 630, withoutEnlargement: true })
-    .toBuffer();
-
-  const profileMeta = await sharp(profileResized).metadata();
-
-  // Create the composite OG image
-  // Position profile on the right side
-  const profileLeft = Math.max(1200 - profileMeta.width - 50, 600);
-
-  await sharp({
-    create: {
-      width: 1200,
-      height: 630,
-      channels: 3,
-      background: bgColor
-    }
-  })
-  .composite([
-    {
-      input: profileResized,
-      left: profileLeft,
-      top: 0
-    }
-  ])
-  .jpeg({ quality: 90 })
-  .toFile(outputPath);
-
-  console.log('Created og-image.jpg (1200x630)');
-}
-
+// og-image.jpg is a 1200x630 capture of the home page hero, not generated here.
 async function main() {
   try {
     console.log('Generating SEO assets...\n');
     await generateFavicons();
-    await generateOGImage();
     console.log('\nAll SEO assets generated successfully!');
   } catch (error) {
     console.error('Error generating assets:', error);

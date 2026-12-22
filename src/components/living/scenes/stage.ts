@@ -1,0 +1,92 @@
+// One WebGL context for every small 3D scene on the page. Each visible scene is rendered in
+// turn on a shared offscreen canvas and copied into its own 2D canvas, so scenes scroll
+// perfectly with the page and phones never hold more than two contexts (this and the city).
+import { Camera, PCFShadowMap, PMREMGenerator, Scene, Texture, WebGLRenderer } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+/** Shared between React and a scene: scroll progress, drag rotation, and a counter that triggers its action. */
+export interface Signal { progress: number; spin: number; action: number }
+export const signal = (): Signal => ({ progress: 0, spin: 0, action: 0 });
+export interface Frame { t: number; dt: number; aspect: number; height: number; px: number; py: number; over: boolean; motion: boolean; rtl: boolean; signal: Signal }
+export interface StageScene {
+    scene: Scene; camera: Camera;
+    update(frame: Frame): void;
+    theme(dark: boolean): void;
+    dispose(): void;
+    /** Return false to skip frames while nothing moves. */
+    awake?(frame: Frame): boolean;
+}
+export type SceneFactory = (options: { dark: boolean; environment: () => Texture }) => Promise<StageScene> | StageScene;
+
+interface Entry { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; scene: StageScene; frame: Frame; visible: boolean; dirty: boolean; started: number }
+const entries = new Set<Entry>();
+let renderer: WebGLRenderer | null = null, environment: Texture | null = null, loop = 0, last = 0, quality = 1, slow = 0, width = 1, height = 1;
+
+function gl() {
+    if (!renderer) {
+        renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
+        renderer.setClearColor(0, 0);
+    }
+    return renderer;
+}
+function room() {
+    if (!environment) { const pmrem = new PMREMGenerator(gl()); environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; pmrem.dispose(); }
+    return environment;
+}
+function draw(entry: Entry) {
+    const r = gl(), { canvas, context, scene, frame } = entry;
+    const w = canvas.width, h = canvas.height;
+    if (w < 2 || h < 2) return;
+    if (w > width || h > height) { width = Math.max(w, width); height = Math.max(h, height); r.setPixelRatio(1); r.setSize(width, height, false); }
+    r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true);
+    scene.update(frame);
+    r.render(scene.scene, scene.camera);
+    context.clearRect(0, 0, w, h);
+    context.drawImage(r.domElement, 0, height - h, w, h, 0, 0, w, h);
+}
+function tick(now: number) {
+    loop = 0;
+    const raw = last ? now - last : 16, dt = Math.min(.05, raw / 1000); last = now;
+    let live = false;
+    for (const entry of entries) {
+        if (!entry.visible) continue;
+        const { frame, scene } = entry;
+        if (frame.motion) { live = true; frame.dt = dt; frame.t += dt; }
+        if (!entry.dirty && (!frame.motion || scene.awake?.(frame) === false)) continue;
+        entry.dirty = false; draw(entry);
+    }
+    if (live && raw < 200) {
+        slow = slow * .96 + raw * .04;   // trade resolution for smoothness on slower graphics hardware
+        if (slow > 26 && quality > .55) { quality -= .15; slow = 16; entries.forEach(size); }
+    }
+    if (live && !document.hidden) loop = requestAnimationFrame(tick);
+}
+function wake() { if (!loop && !document.hidden) { last = 0; loop = requestAnimationFrame(tick); } }
+function size(entry: Entry) {
+    const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 40000 ? 1 : quality);
+    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+    frame.aspect = w / h; frame.height = canvas.height; entry.dirty = true;
+}
+
+/** Runs a scene in `canvas`. Throws when WebGL is unavailable, so the caller can keep its still image. */
+export async function mount(canvas: HTMLCanvasElement, factory: SceneFactory, options: { dark: boolean; motion: boolean; rtl: boolean; signal: Signal; onReady: () => void }) {
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('2d');
+    gl();
+    const scene = await factory({ dark: options.dark, environment: room });
+    scene.theme(options.dark);
+    const entry: Entry = { canvas, context, scene, visible: false, dirty: true, started: 0, frame: { t: options.motion ? 0 : 60, dt: 0, aspect: 1, height: 1, px: 0, py: 0, over: false, motion: options.motion, rtl: options.rtl, signal: options.signal } };
+    entries.add(entry); size(entry); draw(entry); options.onReady();
+    const seen = new IntersectionObserver(([e]) => { entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } }, { rootMargin: '60px' });
+    const resized = new ResizeObserver(() => { size(entry); wake(); });
+    seen.observe(canvas); resized.observe(canvas); document.addEventListener('visibilitychange', wake);
+    return {
+        frame: entry.frame,
+        redraw: () => { entry.dirty = true; wake(); },
+        theme: (dark: boolean) => { scene.theme(dark); entry.dirty = true; wake(); },
+        remove: () => { seen.disconnect(); resized.disconnect(); document.removeEventListener('visibilitychange', wake); entries.delete(entry); scene.dispose(); },
+    };
+}

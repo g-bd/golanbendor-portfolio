@@ -51,8 +51,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       images: [
         {
           url: 'https://drbendor.com/cordon-thumbnail.jpg',
-          width: 1600,
-          height: 900,
+          width: 1400,
+          height: 788,
           alt: isHebrew
             ? 'מפת סקר ספירות חיץ וחגורה ארצי 2026'
             : 'Map of the 2026 national cordon & screenline survey',

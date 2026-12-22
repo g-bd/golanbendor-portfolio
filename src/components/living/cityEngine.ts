@@ -3,7 +3,7 @@
 // re-form into the national survey and the Tel Aviv network (three positions per instance).
 // Loaded on demand from CityWorld; nothing here touches React.
 import {
-    AdditiveBlending, BufferAttribute, BufferGeometry, Color, ColorManagement, DataTexture, DoubleSide, GLSL3, InstancedBufferAttribute,
+    AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, GLSL3, InstancedBufferAttribute,
     InstancedBufferGeometry, Mesh, NearestFilter, NormalBlending, PerspectiveCamera, Points, RedFormat, Scene, ShaderMaterial, UnsignedByteType,
     Vector2, Vector3, WebGLRenderer,
 } from 'three';
@@ -26,6 +26,8 @@ const THEMES = {
     light: { bg: '#e8eef0', ramp: ['#b3c6ce', '#6fa6b8', '#1c7f9c', '#e2704f', '#c00f3e'], pin: '#0b1f2b', additive: false },
 };
 const TEX = 1024;
+/** These shaders write display values directly, so colours skip the linear conversion. */
+const display = (hex: string) => new Color(hex).convertLinearToSRGB();
 
 const COMMON = /* glsl */`
 attribute vec4 aJ; attribute vec4 aN; attribute vec4 aT; attribute vec2 aLevel; attribute float aId;
@@ -153,7 +155,6 @@ void main() {
 `;
 
 export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Morphs) {
-    ColorManagement.enabled = false;   // the palette is authored in display colours
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     const scene = new Scene();
     const camera = new PerspectiveCamera(30, 1, 5, 2400);
@@ -213,8 +214,8 @@ export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Mo
         setTheme(theme: 'dark' | 'light') {
             const t = THEMES[theme];
             renderer.setClearColor(new Color(t.bg), 1);
-            t.ramp.forEach((c, i) => shared.uRamp.value[i].set(c));
-            shared.uPin.value.set(t.pin); shared.uBg.value.set(t.bg); shared.uLight.value = t.additive ? 0 : 1;
+            t.ramp.forEach((c, i) => shared.uRamp.value[i].copy(display(c)));
+            shared.uPin.value.copy(display(t.pin)); shared.uBg.value.copy(display(t.bg)); shared.uLight.value = t.additive ? 0 : 1;
             glow.material.blending = t.additive ? AdditiveBlending : NormalBlending; glow.material.needsUpdate = true;
         },
         render(v: View) {

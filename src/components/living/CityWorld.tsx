@@ -6,7 +6,7 @@ import { city } from './cityStore';
 import type { Morphs, Place, Replay, View } from './cityEngine';
 
 // One fixed canvas behind the whole home page. Scroll position becomes a single number,
-// `phase` (0 = hero, 1 = question, ... 5 = contact); it is eased, and the camera, the
+// `phase` (0 = hero, 1 = question, ... 4 = Tel Aviv); it is eased, and the camera, the
 // geometry and the light are all functions of it, so any jump stays continuous.
 // Without WebGL, or before it is ready, the rendered still in the hero remains.
 
@@ -17,7 +17,6 @@ const ACTS: Act[] = [
     { id: 'read', place: 1, azimuth: -5, polar: 25, distance: 520, tx: 0, tz: 0, sx: .21, sy: .02, height: 7, phone: { distance: 900, sy: -.18 } },
     { id: 'test', place: 0, azimuth: 34, polar: 54, distance: 370, tx: 18, tz: 14, sx: .2, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
     { id: 'build', place: 2, azimuth: -16, polar: 40, distance: 470, tx: 0, tz: 6, sx: .2, sy: .0, height: 9, phone: { distance: 860, sy: -.17 } },
-    { id: 'contact', place: 0, azimuth: 62, polar: 73, distance: 300, tx: 16, tz: 20, sx: 0, sy: .2, height: 30, phone: { distance: 470, sy: .24 } },
 ];
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -48,7 +47,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             const phone = () => window.innerWidth <= 900;
             let phase = -1, target = 0, visible = 1, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;
             let pointer: { x: number; y: number } | null = null, moved = false, px = 0, py = 0;
-            let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0;
+            let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0, heroShift = .16;
 
             const resize = () => { engine.resize(window.innerWidth, el.clientHeight, quality); measure(); wake(); };
             // Each act holds while its section is being read, and travels between them.
@@ -57,9 +56,8 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 const spans = ACTS.map(({ id }) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? { top: r.top + y, bottom: r.bottom + y } : { top: 0, bottom: 0 }; });
                 const hold = spans.map(({ top, bottom }, i): [number, number] => {
                     if (i === 0) return [0, vh * .12];
-                    if (i === 5) return [top - vh * .5, Infinity];
                     if (i === 1) return [top - vh * .1, Math.max(top, bottom - vh * 1.02)];
-                    const a = top - vh * .3; return [a, Math.max(a, bottom - vh * .78)];
+                    const a = top - vh * .3; return [a, i === 4 ? Infinity : Math.max(a, bottom - vh * .78)];
                 });
                 target = 0;
                 for (let i = 0; i < hold.length; i++) {
@@ -68,16 +66,16 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 }
                 if (!motion) target = Math.round(target);
                 dayScroll = clamp((y - spans[1].top) / Math.max(1, spans[1].bottom - spans[1].top - vh));
-                const leave = 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45)), arrive = clamp((y - (spans[5].top - vh * .85)) / (vh * .45));
-                visible = Math.max(leave, arrive);
+                visible = 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45));
+                const figure = document.querySelector('.overture-portrait')?.getBoundingClientRect();
+                if (figure) heroShift = (figure.top + figure.height * .62) / vh - .5;
                 el.style.opacity = visible.toFixed(3);
                 el.style.visibility = visible > 0 ? 'visible' : 'hidden';
                 // While the canvas is hidden nobody sees it travel, so arrive in place.
-                if (visible === 0) phase = arrive > leave || y > spans[4].bottom ? 5 : 4;
-                if (arrive > 0) target = 5;
+                if (visible === 0) phase = 4;
             };
             const compose = (): View => {
-                const i = Math.min(4, Math.floor(phase)), t = clamp(phase - i), e = ease(t), a = ACTS[i], b = ACTS[i + 1], small = phone();
+                const i = Math.min(3, Math.floor(phase)), t = clamp(phase - i), e = ease(t), a = ACTS[i], b = ACTS[i + 1], small = phone();
                 const pick = (key: 'distance' | 'sx' | 'sy') => lerp(small ? a.phone[key] ?? 0 : a[key], small ? b.phone[key] ?? 0 : b[key], e);
                 const mirror = rtl && !small ? -1 : 1;
                 const wide = small ? 1 : clamp(1.6 / (window.innerWidth / window.innerHeight), .92, 1.35);
@@ -85,7 +83,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 return {
                     from: a.place, to: b.place, mix: t,
                     azimuth: lerp(a.azimuth, b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar, b.polar, e) + py * 2.5 * k,
-                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: pick('sx') * mirror, sy: pick('sy'),
+                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: pick('sx') * mirror, sy: small && i === 0 ? lerp(heroShift, b.phone.sy, e) : pick('sy'),
                     height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
                 };
             };
@@ -105,7 +103,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 engine.render(compose());
                 labels.current?.querySelectorAll('p').forEach((label, i) => { label.dataset.on = String(Math.abs(phase - 2 - i) < .22 && visible > .6); });
                 if (moved || hover >= 0) {
-                    const jerusalem = Math.abs(phase - act) < .08 && ACTS[act].place === 0 && act !== 5;
+                    const jerusalem = Math.abs(phase - act) < .08 && ACTS[act].place === 0;
                     if (moved) hover = pointer ? engine.pick(pointer.x, pointer.y, jerusalem) : engine.pick(0, 0, false);
                     const bin = Math.floor(city.time) % 96;
                     city.probe(hover >= 0 && jerusalem && pointer ? { ...pointer, bin, count: replay.links[hover].bins[bin] } : null);
@@ -120,7 +118,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             const onScroll = () => { measure(); wake(); };
             const onPointer = (event: PointerEvent) => {
                 if (event.pointerType !== 'mouse') return;
-                const free = !(event.target as Element).closest?.('a, button, input, video, .site-header, .road-nav, .act-copy, dialog');
+                const free = !(event.target as Element).closest?.('a, button, input, video, .site-header, .road-nav, .act-copy, .after-city, .finale, dialog');
                 pointer = { x: event.clientX, y: event.clientY }; moved = true;
                 if (!free) { hover = engine.pick(0, 0, false); city.probe(null); moved = false; }
                 wake();

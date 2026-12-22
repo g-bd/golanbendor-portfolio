@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import CarIcon, { driveCar, turnCar } from './CarIcon';
+import Car3D from '@/components/living/Car3D';
+import { driveCar, turnCar } from './CarIcon';
 
 // Vertical road beside the home page: seven stations, one car. The car follows
 // native scroll (never captures wheel events); dragging the road scrubs the page.
@@ -74,7 +75,7 @@ export default function RoadRail({ sections, labels, active, motion, rtl }: { se
                 onPointerCancel={() => { dragging.current = false; }} onLostPointerCapture={() => { dragging.current = false; }}>
                 {motion && (
                     <span ref={car} className="road-car" data-state="idle">
-                        <CarIcon gradientId="car-beam-gradient" />
+                        <Car3D id="car-beam-gradient" way="down" />
                     </span>
                 )}
             </div>

@@ -51,8 +51,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       images: [
         {
           url: 'https://drbendor.com/brt-thumbnail.jpg',
-          width: 1200,
-          height: 630,
+          width: 1224,
+          height: 832,
           alt: isHebrew
             ? 'סימולציית פרוזדור BRT — הקו הוורוד'
             : 'BRT corridor simulation — Pink Line',

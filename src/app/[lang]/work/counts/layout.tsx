@@ -50,16 +50,16 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/counts-thumbnail.jpg',
+          url: 'https://drbendor.com/city/projects/counts-share.jpg',
           width: 1200,
           height: 630,
           alt: isHebrew
-            ? 'מפת נקודות ספירת תנועה — מטרופולין תל אביב'
-            : 'Traffic count locations map — Tel Aviv metropolitan area',
+            ? 'הדמיה תלת־ממדית של מרכזיות הדרכים סביב חיפה ומיקומי הספירה שנבחרו'
+            : '3D render of road centrality around Haifa with the selected count locations',
         },
       ],
       publishedTime: '2026-07-03T00:00:00.000Z',
-      modifiedTime: '2026-07-03T00:00:00.000Z',
+      modifiedTime: '2026-12-22T00:00:00.000Z',
       authors: ['Dr. Golan Ben-Dor'],
       tags: isHebrew
         ? ['ספירות תנועה', 'אימות מודל', 'מדע רשתות', 'משרד התחבורה']

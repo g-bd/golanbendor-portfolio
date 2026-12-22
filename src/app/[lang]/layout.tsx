@@ -48,9 +48,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/og-image.jpg?v=2',
+          url: 'https://drbendor.com/og-image.jpg?v=3',
           width: 1200,
-          height: 1200,
+          height: 630,
           alt: isHebrew
             ? 'ד״ר גולן בן-דור - מדען ניידות עירונית'
             : 'Dr. Golan Ben-Dor - Urban Mobility Scientist',
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       card: 'summary_large_image',
       title: isHebrew ? 'ד״ר גולן בן-דור' : 'Dr. Golan Ben-Dor',
       description,
-      images: ['https://drbendor.com/og-image.jpg?v=2'],
+      images: ['https://drbendor.com/og-image.jpg?v=3'],
     },
   };
 }

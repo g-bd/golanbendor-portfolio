@@ -50,16 +50,16 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/beer-sheva-thumbnail.jpg',
+          url: 'https://drbendor.com/city/projects/beersheva-share.jpg',
           width: 1200,
           height: 630,
           alt: isHebrew
-            ? 'מערכת אימות מודל תחבורה — באר שבע'
-            : 'Transport model validation system — Beer Sheva',
+            ? 'הדמיה תלת־ממדית של טבלאות דוח שמונחות על הטבלאות הרשמיות'
+            : '3D render of rebuilt report tables laid over the official ones',
         },
       ],
       publishedTime: '2026-06-10T00:00:00.000Z',
-      modifiedTime: '2026-06-10T00:00:00.000Z',
+      modifiedTime: '2026-12-22T00:00:00.000Z',
       authors: ['Dr. Golan Ben-Dor'],
       tags: isHebrew
         ? ['אימות מודל', 'באר שבע', 'תחבורה', 'AI', 'Streamlit']

@@ -13,6 +13,7 @@ import Breadcrumb from './Breadcrumb';
 import Visual from './Visual';
 import MethodStory from './MethodStory';
 import ChapterNavigation from './ChapterNavigation';
+import SceneCanvas from '@/components/living/SceneCanvas';
 import StageMap from '@/components/site/StageMap';
 import { caseEvidence, evidenceLabels } from '@/data/caseEvidence';
 
@@ -76,8 +77,8 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                         <p>{a.hero_text}</p>
                         <a href="#overview" className="text-link">{w.scroll}<ArrowDown size={18} /></a>
                     </div>
-                    <div className={`case-hero-media ${isMap ? 'map-cover' : ''}`}>
-                        <Visual source={source} alt={a.title} />
+                    <div className={`case-hero-media ${slug === 'cordon' ? 'map-cover' : ''}`}>
+                        {slug === 'google' || slug === 'counts' || slug === 'beersheva' ? <SceneCanvas name={slug} still={slug} drag /> : <Visual source={source} alt={a.title} />}
                         <span className="case-image-label eyebrow">{w.chapter} / {pad(projectOrder.indexOf(slug) + 1)}</span>
                     </div>
                 </div>

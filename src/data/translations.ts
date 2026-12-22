@@ -230,6 +230,7 @@ export const translations = {
             exceptions_items: [
                 "Decorative background videos (conference footage, simulation clips) do not include captions",
                 "The three-dimensional city on the home page is visual only. Its time of day can be set with a keyboard slider that announces the time and the total, but the count on an individual road appears only with a mouse. The Jerusalem case study offers a road selector and an hourly table",
+                "The other three-dimensional scenes (project previews, the AI steps, the document library and the closing road) are visual only. What each one shows is written beside it, the AI steps can be chosen with buttons, and pausing motion stops them all",
                 "Interview, podcast and lecture videos (played on request) have no caption track; their original audio is in Hebrew and each is summarized in text beside the player",
                 "Some animated text transitions (hero section) do not have screen-reader equivalents — the static text is always present in the DOM",
                 "The ISTRC 2026 conference poster is presented as an image; its full text content is not separately available as an accessible text transcript",
@@ -955,6 +956,7 @@ export const translations = {
             exceptions_items: [
                 "סרטוני רקע דקורטיביים (צילומי כנסים, קטעי סימולציה) אינם כוללים כתוביות",
                 "העיר התלת־ממדית בעמוד הבית היא חזותית בלבד. את השעה אפשר לקבוע במחוון הנגיש למקלדת, שמקריא את השעה ואת הסיכום, אך הספירה במקטע דרך בודד מופיעה רק בהצבעה בעכבר. בעמוד הפרויקט של ירושלים יש בורר מקטעים וטבלה שעתית",
+                "שאר הסצנות התלת־ממדיות (תצוגות הפרויקטים, שלבי ה־AI, ספריית המסמכים והכביש שבסוף העמוד) הן חזותיות בלבד. מה שכל אחת מציגה כתוב לידה, את שלבי ה־AI אפשר לבחור בכפתורים, והשהיית האנימציה עוצרת את כולן",
                 "סרטוני הראיונות, הפודקאסט וההרצאות (המופעלים לפי בחירה) אינם כוללים רצועת כתוביות; השמע המקורי בעברית ולצד הנגן מופיע תקציר טקסטואלי של כל סרטון",
                 "חלק מאנימציות הטקסט בסעיף הגיבור אינן כוללות מקבילה לקוראי מסך — הטקסט הסטטי קיים תמיד ב-DOM",
                 "פוסטר הכנס ISTRC 2026 מוצג כתמונה; תוכנו המלא אינו זמין בנפרד כתמליל טקסט נגיש",
