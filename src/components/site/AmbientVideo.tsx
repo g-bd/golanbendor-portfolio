@@ -22,7 +22,7 @@ export default function AmbientVideo({ name, mobileName, poster, enabled, classN
                 });
             } else video.pause();
         };
-        const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+        const observer = new IntersectionObserver(entries => { const entry = entries[entries.length - 1]; visible = entry.isIntersecting; sync(); });
         observer.observe(video); document.addEventListener('visibilitychange', sync);
         if (!enabled) video.pause();
         return () => { cancelAnimationFrame(frame); observer.disconnect(); video.pause(); document.removeEventListener('visibilitychange', sync); };

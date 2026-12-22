@@ -36,7 +36,7 @@ export default function Events({ t, rtl, motion }: { t: ArchiveContent; rtl: boo
             clearTimeout(timer);
             if (visible && !document.hidden) timer = setTimeout(() => setIndex(value => (value + 1) % t.events.length), delay);
         };
-        const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: 0.1 });
+        const observer = new IntersectionObserver(entries => { const entry = entries[entries.length - 1]; visible = entry.isIntersecting; sync(); }, { threshold: 0.1 });
         observer.observe(node);
         document.addEventListener('visibilitychange', sync);
         return () => { clearTimeout(timer); observer.disconnect(); document.removeEventListener('visibilitychange', sync); };
@@ -53,46 +53,63 @@ export default function Events({ t, rtl, motion }: { t: ArchiveContent; rtl: boo
         if (box && box.top < header) frame.current?.scrollIntoView({ block: 'start', behavior: motion ? 'smooth' : 'instant' });
     };
     const change = (delta: number) => show((index + delta + t.events.length) % t.events.length);
+    const swipe = useRef<number | null>(null);
+    const release = (event: React.PointerEvent) => {
+        const from = swipe.current; swipe.current = null;
+        if (from !== null && event.pointerType !== 'mouse' && Math.abs(event.clientX - from) > 42) change((event.clientX < from) !== rtl ? 1 : -1);
+    };
     const firstTalk = t.conferences[0];
     return (
         <div id="events" className="events-section" ref={gallery}
             onFocus={event => { const target = event.target as HTMLElement; if (target.matches(':focus-visible') && !target.closest('.gallery-toggle')) setFocused(true); }}
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
             <div className="row-heading"><div><Label>{t.eventsLabel}</Label><Headline lines={[t.eventsTitle]} /></div><p>{t.eventsDesc}</p></div>
-            <div className={`event-feature ${running ? 'gallery-running' : ''}`}>
-                <div ref={frame} className="event-image" style={{backgroundImage: playing ? undefined : `url("${asset(small(selected.image))}")`}} onPointerEnter={hover} onPointerLeave={() => setInteracting(false)}>
-                    {video && playing ? (
-                        <>
-                            <iframe key={video.youtubeId} src={talkEmbed(video)} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                            <button className="talk-close" onClick={() => setPlaying(false)}><X size={13} />{t.close}</button>
-                        </>
-                    ) : video ? (
-                        <TalkPreview key={video.youtubeId} video={video} image={selected.image} label={t.playSound} motion={motion} onPlay={() => setPlaying(true)} />
-                    ) : (
-                        <img key={selected.image} src={asset(selected.image)} alt={`${selected.title} — ${selected.desc}`} loading="lazy" />
-                    )}
-                </div>
-                <div className="event-caption">
-                    <p className="eyebrow">{video ? video.event : selected.tag}</p>
+            <div ref={frame} className="hall" onPointerEnter={hover} onPointerLeave={() => setInteracting(false)} onPointerDown={event => { swipe.current = event.clientX; }} onPointerUp={release} onPointerCancel={() => { swipe.current = null; }}>
+                {t.events.map((event, i) => {
+                    const n = t.events.length, away = ((i - index + n + n / 2) % n) - n / 2, far = Math.abs(away);
+                    if (far > 2) return null;
+                    const talk = t.conferences.find(item => item.slide === i), wide = (item: number) => Math.min(2.2, t.events[item].ratio), still = talk ? talk.preview?.poster ?? talk.poster : event.image;
+                    const place = { '--ratio': wide(i), '--middle': wide(index), '--way': Math.sign(away) * (rtl ? -1 : 1), '--far': far } as React.CSSProperties;
+                    return (
+                        <div className="hall-photo" key={event.image} data-far={far} style={place}>
+                            {far > 0 ? (
+                                <button tabIndex={-1} aria-hidden="true" onClick={() => show(i)}><img src={asset(far > 1 ? small(event.image) : still)} alt="" loading="lazy" draggable={false} /></button>
+                            ) : talk && playing ? (
+                                <>
+                                    <iframe key={talk.youtubeId} src={talkEmbed(talk)} title={talk.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+                                    <button className="talk-close" onClick={() => setPlaying(false)}><X size={13} />{t.close}</button>
+                                </>
+                            ) : talk ? (
+                                <TalkPreview video={talk} image={still} label={t.playSound} motion={motion} onPlay={() => setPlaying(true)} />
+                            ) : (
+                                <img src={asset(event.image)} alt={`${event.title} — ${event.desc}`} loading="lazy" draggable={false} />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="hall-caption">
+                <div key={index} className="hall-words">
                     <h3>{video ? video.title : selected.title}</h3>
                     <p>{video ? video.desc : selected.desc}</p>
-                    <div className="event-controls" onPointerEnter={hover} onPointerLeave={() => setInteracting(false)}>
-                        <button className="round-control" onClick={() => change(-1)} aria-label={t.previous}>{rtl ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}</button>
-                        <span className="eyebrow" dir="ltr">{String(index + 1).padStart(2, '0')} / {String(t.events.length).padStart(2, '0')}</span>
-                        <button className="round-control" onClick={() => change(1)} aria-label={t.next}>{rtl ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}</button>
-                        <button className="icon-button gallery-toggle" disabled={!motion} onClick={() => { setPaused(value => !value); setFocused(false); }} aria-pressed={paused} aria-label={paused ? t.resumePhotos : t.pausePhotos}>
-                            {paused || !motion ? <Play size={16} /> : <Pause size={16} />}
-                        </button>
-                    </div>
+                </div>
+                <div className="hall-actions" onPointerEnter={hover} onPointerLeave={() => setInteracting(false)}>
                     {playing
                         ? <button className="text-link conference-link" onClick={() => setPlaying(false)}>{t.close}<X size={15} /></button>
                         : video
                             ? <button className="text-link conference-link" onClick={() => setPlaying(true)}>{t.playSound}<ArrowUpRight size={17} /></button>
                             : firstTalk && <button className="text-link conference-link" onClick={() => show(firstTalk.slide, true)}>{t.watchConference}<ArrowUpRight size={17} /></button>}
+                    <div className="event-controls">
+                        <button className="round-control" onClick={() => change(-1)} aria-label={t.previous}>{rtl ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}</button>
+                        <button className="round-control" onClick={() => change(1)} aria-label={t.next}>{rtl ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}</button>
+                        <button className="icon-button gallery-toggle" disabled={!motion} onClick={() => { setPaused(value => !value); setFocused(false); }} aria-pressed={paused} aria-label={paused ? t.resumePhotos : t.pausePhotos}>
+                            {paused || !motion ? <Play size={16} /> : <Pause size={16} />}
+                        </button>
+                    </div>
                 </div>
             </div>
             <p className="sr-only">{running ? t.galleryRunning : t.galleryPaused}</p>
-            <div className="event-filmstrip">
+            <div className="event-filmstrip" data-running={running} style={{ ['--delay' as string]: `${delay}ms` }}>
                 {t.events.map((event, i) => {
                     const talk = t.conferences.find(item => item.slide === i);
                     return (

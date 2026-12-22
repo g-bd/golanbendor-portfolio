@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronUp, Maximize2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, X } from 'lucide-react';
 import { useMotion } from '@/context/MotionContext';
 import { ArchiveContent, NewsItem } from '@/data/siteContent';
 import { Language } from '@/data/translations';
@@ -9,9 +9,6 @@ import { asset, external } from '@/lib/site';
 import Label from './Label';
 import Headline from './Headline';
 
-// Card preview of a clipping ("article news 2.jpg" -> "article news 2-sm.jpg", ≤480px wide; the long
-// clipping's preview is top-cropped since the cards show it with object-fit: cover / top). The dialog uses the full file.
-const preview = (image: string) => image.replace(/\.jpe?g$/i, '-sm.jpg');
 const publisher = (color: string) => ({ ['--publisher' as string]: color } as React.CSSProperties);
 const formatDate = (iso: string | undefined, lang: Language) => {
     if (!iso) return null;
@@ -84,54 +81,58 @@ function ClippingDialog({ items, index, origin, t, rtl, onIndex, onClose }: { it
     );
 }
 
-// Press coverage as a front page: one lead story (swappable) presented like a
-// newspaper front, the others as smaller front pages. Any clipping opens full-size.
+// The coverage as clippings on a desk: the open story's page lies on top, the others wait
+// behind it. Choosing a story, in the list or on the desk, brings its page to the front;
+// the front page opens full size.
 export default function PressDossier({ t, lang = 'en' }: { t: ArchiveContent; lang?: Language }) {
+    const { motion } = useMotion();
     const [featured, setFeatured] = useState(0);
     const [open, setOpen] = useState<number | null>(null);
     const [origin, setOrigin] = useState<DOMRect | null>(null);
-    const rtl = lang === 'he';
-    const lead = t.news[featured];
-    const briefs = t.news.map((item, i) => ({ item, i })).filter(({ i }) => i !== featured);
-    const openClipping = (i: number, event: React.MouseEvent<HTMLButtonElement>) => { setOrigin(event.currentTarget.getBoundingClientRect()); setOpen(i); };
+    const desk = useRef<HTMLDivElement>(null);
+    const rtl = lang === 'he', n = t.news.length;
+    const touch = (i: number, event: React.MouseEvent<HTMLButtonElement>) => {
+        if (i !== featured) { setFeatured(i); return; }
+        setOrigin(event.currentTarget.getBoundingClientRect()); setOpen(i);
+    };
+    const tilt = (event: React.PointerEvent<HTMLDivElement>) => {
+        if (!motion || event.pointerType !== 'mouse') return;
+        const box = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty('--tx', ((event.clientX - box.left) / box.width - .5).toFixed(3));
+        event.currentTarget.style.setProperty('--ty', ((event.clientY - box.top) / box.height - .5).toFixed(3));
+    };
+    const rest = () => { desk.current?.style.removeProperty('--tx'); desk.current?.style.removeProperty('--ty'); };
     return (
         <div id="press" className="news-section reveal">
             <div className="row-heading"><div><Label>{t.newsLabel}</Label><Headline lines={[t.newsTitle]} /></div><p>{t.pressNote}</p></div>
-            <div className="press-dossier">
-                <article className="coverage-lead" key={lead.link} style={publisher(lead.color)}>
-                    <div className="coverage-copy">
-                        <div className="publisher-row"><p className="publisher-name">{lead.source}</p>{lead.date && <span className="dateline">{formatDate(lead.date, lang)}</span>}</div>
-                        <h3 className="pull-quote">{lead.title}</h3>
-                        <p className="coverage-summary">{lead.summary}</p>
-                        <a className="text-link" href={lead.link} {...external}>{t.readArticle}<ArrowUpRight size={17} /></a>
-                        <div className="coverage-dots publisher-tabs" role="group" aria-label={t.newsLabel}>
-                            {t.news.map((item, i) => <button key={item.link} aria-pressed={i === featured} className={i === featured ? 'active' : ''} style={publisher(item.color)} onClick={() => setFeatured(i)}>{item.source}</button>)}
-                        </div>
-                    </div>
-                    <button className="paper-card" data-long={lead.long || undefined} onClick={event => openClipping(featured, event)} aria-label={`${t.enlarge}: ${lead.source}`}>
-                        <img src={asset(preview(lead.image))} alt="" loading="lazy" /><span><Maximize2 size={15} /></span>
-                        {lead.long && <small className="paper-preview-note">{t.longClipping}</small>}
-                    </button>
-                </article>
-                {briefs.map(({ item, i }) => (
-                    <article className="coverage-brief" key={item.link} style={publisher(item.color)}>
-                        <div className="coverage-copy">
-                            <div className="publisher-row"><p className="publisher-name">{item.source}</p>{item.date && <span className="dateline">{formatDate(item.date, lang)}</span>}</div>
-                            <h3>{item.title}</h3>
-                            <p className="coverage-summary">{item.summary}</p>
-                            <div className="brief-actions">
-                                <a className="text-link" href={item.link} {...external}>{t.readArticle}<ArrowUpRight size={15} /></a>
-                                <button className="promote" onClick={() => setFeatured(i)}><ChevronUp size={13} />{t.featureArticle}</button>
-                            </div>
-                        </div>
-                        <button className="paper-card" data-long={item.long || undefined} onClick={event => openClipping(i, event)} aria-label={`${t.enlarge}: ${item.source}`}>
-                            <img src={asset(preview(item.image))} alt="" loading="lazy" /><span><Maximize2 size={14} /></span>
-                            {item.long && <small className="paper-preview-note">{t.longClipping}</small>}
-                        </button>
-                    </article>
-                ))}
+            <div className="press-desk">
+                <div className="press-list">
+                    {t.news.map((item, i) => (
+                        <article key={item.link} data-on={i === featured} style={publisher(item.color)}>
+                            <h3><button aria-expanded={i === featured} aria-controls={`press-${i}`} onClick={() => setFeatured(i)}>
+                                <span className="press-source"><b>{item.source}</b>{item.date && <span>{formatDate(item.date, lang)}</span>}</span>
+                                <span className="press-title">{item.title}</span>
+                            </button></h3>
+                            <div className="press-more" id={`press-${i}`}><div>
+                                <p>{item.summary}</p>
+                                <a className="text-link" href={item.link} {...external}>{t.readArticle}<ArrowUpRight size={17} /></a>
+                            </div></div>
+                        </article>
+                    ))}
+                </div>
+                <div className="press-stage" ref={desk} onPointerMove={tilt} onPointerLeave={rest}>
+                    {t.news.map((item, i) => {
+                        const rank = (i - featured + n) % n;
+                        return (
+                            <button key={item.link} className="press-sheet" data-rank={rank} style={{ ['--ratio' as string]: item.ratio }} onClick={event => touch(i, event)} aria-label={`${rank ? t.featureArticle : t.enlarge}: ${item.source}`}>
+                                <img src={asset(item.image.replace(/\.jpe?g$/i, '-md.webp'))} alt="" loading="lazy" draggable={false} />
+                                <span aria-hidden="true"><Maximize2 size={16} /></span>
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
-            <ClippingDialog items={t.news} index={open} origin={origin} t={t} rtl={rtl} onIndex={setOpen} onClose={() => setOpen(null)} />
+            <ClippingDialog items={t.news} index={open} origin={origin} t={t} rtl={rtl} onIndex={i => { setOpen(i); setFeatured(i); }} onClose={() => setOpen(null)} />
         </div>
     );
 }

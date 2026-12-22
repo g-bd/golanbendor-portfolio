@@ -21,7 +21,7 @@ export default function DayFilm({ motion }: { motion: boolean }) {
             if (time.current && el.duration) time.current.textContent = clock(16 + el.currentTime / el.duration * 96);
             frame = requestAnimationFrame(paint);
         };
-        const observer = new IntersectionObserver(([entry]) => {
+        const observer = new IntersectionObserver(entries => { const entry = entries[entries.length - 1];
             cancelAnimationFrame(frame);
             if (entry.isIntersecting) { el.play().catch(() => {}); frame = requestAnimationFrame(paint); } else el.pause();
         }, { threshold: .2 });

@@ -15,7 +15,7 @@ export function Career({ lang }: { lang: Language }) {
             <div className="career-intro"><Label>{t.careerLabel}</Label><h3>{t.careerTitle}</h3></div>
             <div className="career-list">
                 {t.career.map(([year, role, org]) => (
-                    <article className="career-role" key={role}><span className="eyebrow">{year}</span><div><h4>{role}</h4><p>{org}</p></div></article>
+                    <article className="career-role" key={role} data-now={!/\d/.test(year) || undefined}><span className="eyebrow"><bdi dir={/\d/.test(year) ? 'ltr' : undefined}>{year}</bdi></span><div><h4>{role}</h4><p>{org}</p></div></article>
                 ))}
             </div>
             <div className="toolkit"><p className="eyebrow">{t.toolkit}</p><div>{TOOLS.map(tool => <span key={tool} dir="ltr">{tool}</span>)}</div></div>

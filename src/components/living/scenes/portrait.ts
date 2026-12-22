@@ -38,7 +38,7 @@ export async function portraitScene(): Promise<StageScene> {
         position.push((x + .5) * step - W / 2, H / 2 - (y + .5) * step, 0); pixel.push(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
         const pick = noise(++n) * run; let lo = 0, hi = lengths.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (lengths[mid] < pick) lo = mid + 1; else hi = mid; }
         const { a, b, bins } = replay.links[lo], u = noise(n + .5), level = Math.sqrt(bins[31] / replay.peak);
-        road.push(((a[0] + (b[0] - a[0]) * u) - 86) * .62, -46 + noise(n + .8) * level ** 3 * 26, ((a[1] + (b[1] - a[1]) * u) - 115) * .62); seed.push(noise(n + .2)); flow.push(level);
+        road.push(((a[0] + (b[0] - a[0]) * u) - 86) * .47, -46 + noise(n + .8) * level ** 3 * 26, ((a[1] + (b[1] - a[1]) * u) - 115) * .47); seed.push(noise(n + .2)); flow.push(level);
     }
     const shape = new BufferGeometry(); ([['position', position, 3], ['aRoad', road, 3], ['aPixel', pixel, 3], ['aSeed', seed, 1], ['aFlow', flow, 1]] as const).forEach(([name, values, size]) => shape.setAttribute(name, new BufferAttribute(new Float32Array(values), size)));
     const material = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending, uniforms: { uP: { value: 0 }, uTime: { value: 0 }, uSize: { value: 1 }, uCyan: { value: display('#fff') }, uDim: { value: display('#fff') }, uPointer: { value: new Vector3() } } });

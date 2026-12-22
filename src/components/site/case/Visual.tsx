@@ -23,7 +23,7 @@ export default function Visual({ source, alt, controls = false }: { source: Visu
         if (!el) return;
         let visible = false;
         const sync = () => { if (visible && motion && !document.hidden) el.play().catch(() => {}); else el.pause(); };
-        const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+        const observer = new IntersectionObserver(entries => { const entry = entries[entries.length - 1]; visible = entry.isIntersecting; sync(); });
         observer.observe(el);
         document.addEventListener('visibilitychange', sync);
         return () => { observer.disconnect(); document.removeEventListener('visibilitychange', sync); el.pause(); };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Captions } from 'lucide-react';
+import { Captions, Play } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { archive } from '@/data/siteContent';
@@ -64,6 +64,7 @@ export default function MediaStory() {
         <section id="media" className="media-story shell">
             <div className="section-heading reveal"><div><Label>{t.mediaLabel}</Label><Headline lines={t.mediaTitle} accent={[1]} /></div><p>{t.mediaDesc}</p></div>
             <div className={`media-studio refined-studio cinema-studio reveal ${playbackActive ? 'playback-active' : ''}`}>
+                <div className="screen-glow" aria-hidden="true"><img key={current.poster} src={asset(current.poster)} alt="" loading="lazy" /></div>
                 <div ref={stage} className={`studio-feature ${portrait ? 'portrait-source' : 'landscape-source'}`}>
                     {playing ? (
                         <div className="studio-screen is-playing">
@@ -76,33 +77,23 @@ export default function MediaStory() {
                             <span className="studio-frames" aria-hidden="true">
                                 {current.frames.map((f, k) => <img key={f} src={asset(f)} alt="" className={motion && frame === k + 1 ? 'active' : ''} loading="lazy" />)}
                             </span>
-                            <span className="studio-tag-chip">{current.tag}</span>
-                            <span className="studio-poster-bar">
-                                <span className="broadcast"><span className="status-dot" />{current.source}<span dir="ltr">· {current.duration}</span></span>
-                                <span className="broadcast-cta">{t.play}<ArrowUpRight size={15} /></span>
-                            </span>
+                            <span className="screen-play" aria-hidden="true"><Play size={26} fill="currentColor" strokeWidth={0} /></span>
                         </button>
                     )}
                     <div className="studio-caption">
-                        <h3>{current.title}</h3>
-                        <p>{current.desc}</p>
-                        <small className="video-language"><Captions size={13} />{t.captionsNote}</small>
+                        <div><h3>{current.title}</h3><p>{current.desc}</p></div>
+                        <small className="video-language">{current.source}<span dir="ltr">{current.duration}</span><span><Captions size={14} />{t.captionsNote}</span></small>
                     </div>
                 </div>
                 <div className="studio-playlist" aria-label={t.chooseVideo}>
-                    <p className="eyebrow playlist-label">{t.chooseVideo}<span dir="ltr">01—0{t.media.length}</span></p>
+                    <p className="eyebrow playlist-label">{t.chooseVideo}</p>
                     {t.media.map((item, i) => (
                         <button ref={node => { rows.current[i] = node; }} className={`playlist-item ${featured === i ? 'selected' : ''}`} key={item.video} aria-pressed={featured === i} aria-label={`${t.play}: ${item.title}`}
                             onPointerEnter={event => { if (event.pointerType === 'mouse' && !playing) preview(i); }} onFocus={() => { if (!playing) preview(i); }} onClick={() => play(i)} onKeyDown={event => keySelect(event, i)}>
-                            <span className="playlist-index" aria-hidden="true">0{i + 1}</span>
-                            <span className="playlist-thumb"><img src={asset(item.poster)} alt="" loading="lazy" /></span>
+                            <span className="playlist-thumb"><img src={asset(item.poster)} alt="" loading="lazy" /><span dir="ltr">{item.duration}</span></span>
                             <span className="playlist-copy">
                                 <span className="playlist-title">{item.title}</span>
-                                <span className="playlist-desc">{item.desc}</span>
-                                <span className="playlist-meta">
-                                    <span>{item.source}</span><i /><span dir="ltr">{item.duration}</span>
-                                    {featured === i && <><i /><span className="selected-label"><span className="equalizer" aria-hidden="true"><i /><i /><i /></span>{playing && playbackActive ? t.nowPlaying : t.selectedVideo}</span></>}
-                                </span>
+                                <span className="playlist-meta">{item.source}{playing && playbackActive && featured === i && <span className="selected-label"><span className="equalizer" aria-hidden="true"><i /><i /><i /></span>{t.nowPlaying}</span>}</span>
                             </span>
                         </button>
                     ))}

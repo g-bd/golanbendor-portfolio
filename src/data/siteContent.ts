@@ -161,18 +161,20 @@ export const content: Record<Language, HomeContent> = {
 
 // ---- Archive: career, theses, global reach, events, media, press ----
 const eventImages = ['key note 5.jpg', 'key note 1.jpg', 'key note 7.jpeg', 'key note 8.jpeg', 'key note 2.jpg', 'key note 3.jpg', 'key note 4.jpg', 'key note 6.jpg', 'key note 9.jpg', 'key note 10.jpg'];
+const eventRatios = [1387 / 919, 1400 / 631, 1400 / 631, 16 / 9, 1400 / 445, 1290 / 1274, 16 / 9, 1126 / 1400, 1400 / 647, 4 / 3];
 const newsLinks = ['https://www.calcalist.co.il/local_news/article/ry11iv5cz0', 'https://www.themarker.com/dynamo/cars/2020-02-19/ty-article/.premium/0000017f-e0f6-d38f-a57f-e6f6deb60000', 'https://www.mako.co.il/nexter-internet/developments/Article-e34ae227f71af51006.htm'];
-// Full-size clippings (lightbox). The cards derive a `-sm.jpg` preview from each name (see PressDossier).
+// Full-size clippings (lightbox). The cards derive a `-sm.jpg` preview from each name and a sharper `-md.webp` (see PressDossier).
 const newsImages = ['article news.jpg', 'article news 2.jpg', 'article news 3.jpg'];
+const newsRatios = [828 / 725, 1200 / 1546, 892 / 1159];
 const newsColors = ['#d32f3e', '#31835e', '#247baf'];
 const mediaFiles = ['article tv.mp4', 'podcast video.mp4', 'Golan Course 1.mp4', 'Golan Course 2.mp4'];
 const mediaPosters = ['interview-poster.jpg', 'podcast-portrait-poster.jpg', 'matsim-native-poster.jpg', 'gis-native-poster.jpg'];
 const mediaDurations = ['2:08', '0:44', '1:00', '0:39'];
 const mediaRatios = [852 / 478, 9 / 16, 928 / 480, 720 / 480];
 
-export interface EventItem { tag: string; title: string; desc: string; image: string; }
+export interface EventItem { tag: string; title: string; desc: string; image: string; ratio: number; }
 export interface MediaItem { tag: string; title: string; desc: string; source: string; video: string; poster: string; duration: string; ratio: number; frames: string[]; }
-export interface NewsItem { source: string; title: string; summary: string; date?: string; image: string; link: string; color: string; long?: boolean; }
+export interface NewsItem { source: string; title: string; summary: string; date?: string; image: string; link: string; color: string; ratio: number; long?: boolean; }
 // `slide` = the gallery photo (events index) that plays this talk; `preview` = a silent local excerpt (never YouTube) looped while in view.
 export interface ConferenceVideo { youtubeId: string; start: number; event: string; title: string; desc: string; poster: string; slide: number; preview?: { video: string; poster: string; seconds: number }; }
 
@@ -317,9 +319,9 @@ const seed: Record<Language, ArchiveSeed> = {
 
 const build = (s: ArchiveSeed): ArchiveContent => ({
   ...s,
-  events: s.events.map(([tag, title, desc], i) => ({ tag, title, desc, image: eventImages[i] })),
+  events: s.events.map(([tag, title, desc], i) => ({ tag, title, desc, image: eventImages[i], ratio: eventRatios[i] })),
   media: s.media.map(([tag, title, desc, source], i) => ({ tag, title, desc, source, video: mediaFiles[i], poster: mediaPosters[i], duration: mediaDurations[i], ratio: mediaRatios[i], frames: [1, 2, 3, 4].map(k => `media-frames/m${i}-${k}.jpg`) })),
-  news: s.news.map(([source, title, summary], i) => ({ source, title, summary, date: newsDates[i] || undefined, image: newsImages[i], link: newsLinks[i], color: newsColors[i], long: i === 2 })),
+  news: s.news.map(([source, title, summary], i) => ({ source, title, summary, date: newsDates[i] || undefined, image: newsImages[i], link: newsLinks[i], color: newsColors[i], ratio: newsRatios[i], long: i === 2 })),
 });
 
 export const archive: Record<Language, ArchiveContent> = { en: build(seed.en), he: build(seed.he) };

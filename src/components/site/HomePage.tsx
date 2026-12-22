@@ -32,6 +32,9 @@ const TIMES = [32, 52, 72];
 // The home page is one continuous shot. A fixed WebGL city (CityWorld) sits behind the
 // hero, the question and the three project acts; those sections only provide the text and the
 // scroll length that drives it. Later scenes are separate SceneCanvas instances.
+// Trimmed to their ink; the widths give all five the same visible area.
+const PARTNER_LOGOS: [string, number][] = [['mot-trim.webp', 100], ['ayalon.svg', 122], ['netivei_israel-trim.webp', 146], ['jtmt-trim.webp', 104], ['cbs-trim.webp', 80]];
+
 export default function HomePage() {
     const { language, direction } = useLanguage();
     const { motion } = useMotion();
@@ -166,7 +169,7 @@ export default function HomePage() {
                     </div>
                     <div className="partners">
                         <p>{l.partners}</p>
-                        <ul>{LOGOS.map((name, i) => <li key={name}><img src={logo(name)} alt="" loading="lazy" /><span>{t.organizations[i]}</span></li>)}</ul>
+                        <ul>{PARTNER_LOGOS.map(([file, width], i) => <li key={file}><span className="partner-mark"><img src={`/logos/${file}`} style={{ width }} alt="" loading="lazy" /></span><span>{t.organizations[i]}</span></li>)}</ul>
                     </div>
                 </section>
 

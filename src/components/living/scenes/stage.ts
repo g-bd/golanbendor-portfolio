@@ -19,7 +19,7 @@ export interface StageScene {
 }
 export type SceneFactory = (options: { dark: boolean; environment: () => Texture }) => Promise<StageScene> | StageScene;
 
-interface Entry { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; scene: StageScene; frame: Frame; visible: boolean; dirty: boolean; started: number }
+interface Entry { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; scene: StageScene; frame: Frame; visible: boolean; dirty: boolean; started: number; pinned: boolean }
 const entries = new Set<Entry>();
 let renderer: WebGLRenderer | null = null, environment: Texture | null = null, loop = 0, last = 0, quality = 1, slow = 0, width = 1, height = 1;
 
@@ -54,7 +54,9 @@ function draw(entry: Entry) {
     r.toneMapping = scene.film ? ACESFilmicToneMapping : NoToneMapping;
     r.render(scene.scene, scene.camera);
     context.clearRect(0, 0, w, h);
-    context.drawImage(r.domElement, 0, height - h, w, h, 0, 0, w, h);
+    // A canvas fixed to the screen draws the scene where its section is now, so it can never lag behind other fixed parts of the page.
+    const drop = entry.pinned ? Math.round((canvas.parentElement!.getBoundingClientRect().top - canvas.getBoundingClientRect().top) * h / canvas.clientHeight) : 0;
+    context.drawImage(r.domElement, 0, height - h, w, h, 0, drop, w, h);
 }
 function tick(now: number) {
     loop = 0;
@@ -77,6 +79,7 @@ function wake() { if (!loop && !document.hidden) { last = 0; loop = requestAnima
 function size(entry: Entry) {
     const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    entry.pinned = getComputedStyle(canvas).position === 'fixed';
     const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 50000 ? 1.5 : quality);
     const x = Math.round(w * ratio), y = Math.round(h * ratio); frame.aspect = w / h; frame.height = y; entry.dirty = true;
     if (canvas.width === x && canvas.height === y) return;
@@ -91,14 +94,15 @@ export async function mount(canvas: HTMLCanvasElement, factory: SceneFactory, op
     gl();
     const scene = await factory({ dark: options.dark, environment: room });
     scene.theme(options.dark);
-    const entry: Entry = { canvas, context, scene, visible: false, dirty: true, started: 0, frame: { t: options.motion ? 0 : 60, dt: 0, aspect: 1, height: 1, px: 0, py: 0, over: false, motion: options.motion, rtl: options.rtl, signal: options.signal } };
+    const entry: Entry = { canvas, context, scene, visible: false, dirty: true, started: 0, pinned: false, frame: { t: options.motion ? 0 : 60, dt: 0, aspect: 1, height: 1, px: 0, py: 0, over: false, motion: options.motion, rtl: options.rtl, signal: options.signal } };
     // Compile first, off the main thread where possible, so the page does not stall on the first frame.
     gl().toneMapping = scene.film ? ACESFilmicToneMapping : NoToneMapping;
     await gl().compileAsync(scene.scene, scene.camera).catch(() => {});
     entries.add(entry); size(entry); draw(entry); options.onReady();
-    const seen = new IntersectionObserver(([e]) => { entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } }, { rootMargin: '60px' });
+    // After a busy moment the browser reports several changes at once; only the last one is still true.
+    const seen = new IntersectionObserver(changes => { const e = changes[changes.length - 1]; entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } else if (entry.pinned) context.clearRect(0, 0, canvas.width, canvas.height); }, { rootMargin: '60px' });
     const resized = new ResizeObserver(() => { size(entry); wake(); });
-    seen.observe(canvas); resized.observe(canvas); document.addEventListener('visibilitychange', wake);
+    seen.observe(canvas.parentElement ?? canvas); resized.observe(canvas); document.addEventListener('visibilitychange', wake);
     return {
         frame: entry.frame,
         redraw: () => { entry.dirty = true; wake(); },

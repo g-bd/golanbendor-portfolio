@@ -38,7 +38,7 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
         const el = canvas.current;
         if (!el) return;
         let gone = false;
-        const near = new IntersectionObserver(([entry]) => {
+        const near = new IntersectionObserver(entries => { const entry = entries[entries.length - 1];
             if (!entry.isIntersecting) return;
             near.disconnect();
             Promise.all([import('./scenes/stage'), SCENES[name]()]).then(async ([stage, factory]) => {
@@ -48,7 +48,7 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
                 mounted.current = made; made.theme(themeRef.current === 'dark'); setLive(true); ready.current?.();
             }).catch(() => { /* No WebGL, or offline: the still stays. */ });
         }, { rootMargin: '900px' });
-        near.observe(el);
+        near.observe(el.parentElement ?? el);
         const redraw = () => mounted.current?.redraw();
         el.addEventListener('scene:redraw', redraw);
 
@@ -57,7 +57,7 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
         let from = 0, dragging = false;
         const move = (event: PointerEvent) => {
             const frame = mounted.current?.frame; if (!frame) return;
-            const box = el.getBoundingClientRect();
+            const box = host.getBoundingClientRect();
             if (event.pointerType === 'mouse' || dragging) { frame.px = (event.clientX - box.left) / box.width * 2 - 1; frame.py = 1 - (event.clientY - box.top) / box.height * 2; frame.over = !dragging; }
             if (dragging) { shared.spin += (event.clientX - from) * -.35; from = event.clientX; redraw(); }
         };

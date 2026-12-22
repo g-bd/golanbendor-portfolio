@@ -6,7 +6,7 @@
 // The page hides its own car while this one drives (html[data-handoff]). On phones the car leaves
 // along the header line and comes in from the same edge. signal.progress 0…1; raising
 // signal.action sends the car round the whole logo again.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, RepeatWrapping, RingGeometry, Scene, Shape, SphereGeometry, SpotLight, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, RepeatWrapping, RingGeometry, Scene, ShadowMaterial, Shape, SphereGeometry, SpotLight, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
 import type { StageScene } from './stage';
 import { buildCar, CAR_VIEW, RAIL_SCALE } from './car';
 import { clamp, free, ground, lerp, lights, orbit, palette, smooth } from './kit';
@@ -90,6 +90,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const flatMaterial = new MeshBasicMaterial({ map: laneDark, vertexColors: true, transparent: true, depthWrite: false, side: 2, toneMapped: false }), dashMaterial = cuttable(new MeshStandardMaterial({ color: '#ffffff', roughness: .6, side: 2, toneMapped: false }));
     const bed = band(6, surface, { color: 3, uv: 2 }), ramps = [1, -1].map(() => band(8, kerbMaterial, { aCut: 2 })), lines = [1, -1].map(() => band(2, edgeMaterial, { aCut: 2 })), centre = band(2, dashMaterial, { aCut: 2 }), flat = band(2, flatMaterial, { color: 4, uv: 2 });
     flat.mesh.renderOrder = .5; bed.mesh.castShadow = true; const slips = [bed, ...ramps, ...lines, centre, flat], studs = new InstancedMesh(new SphereGeometry(.4, 8, 6), lampMaterial, 40); studs.frustumCulled = false; scene.add(studs);
+    const page = document.documentElement;
     let ramp: CubicBezierCurve3 | null = null, rampKey = '', rampLength = 1, join = .3, size0 = SIZE, rail = false, home = true, host: Element | null = null, rise = 60, mouth: { x: number; z: number; r: number }[] = [];
     const loop = curve.getLength(), gate = new Vector3(), above = new Vector3(), beside = new Vector3(), down = new Vector3(), rowAt = new Vector3(), rowWay = new Vector3(), grey = new Color(), mixed = new Color();
     // How far a point is from the logo's edge (negative on the road), and the height of the slip road that far out.
@@ -108,7 +109,10 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         cut(kerbs, gap => gap + .3); cut(edges, gap => gap + 2.35); cut(merges, gap => -gap - 2.6, 5.4);
     };
     const lay = (rtl: boolean) => {
-        const lane = document.querySelector('.road-line')?.getBoundingClientRect(), car = document.querySelector('.road-car')?.getBoundingClientRect(), box = (host ??= document.querySelector('.finale .scene'))?.getBoundingClientRect();
+        host ??= document.querySelector('.finale .scene');
+        // The rail rises with the scene when the footer comes in; set here too, so both are measured in the same frame.
+        if (host) page.style.setProperty('--rail-lift', `${Math.min(0, Math.max(-innerHeight, host.getBoundingClientRect().bottom - innerHeight)).toFixed(1)}px`);
+        const lane = document.querySelector('.road-line')?.getBoundingClientRect(), car = document.querySelector('.road-car')?.getBoundingClientRect(), box = host?.getBoundingClientRect();
         if (!box) return;
         rail = !!lane && lane.width > 0 && !!car; home = !rail || Math.abs(car!.top + car!.height / 2 - lane!.bottom) < 7;
         const x = rail ? (lane!.left + lane!.width / 2 - box.left) / box.width * 2 - 1 : rtl ? -1.25 : 1.25, y = rail ? 1 - (lane!.bottom - box.top) / box.height * 2 : rtl ? -.62 : -.5;
@@ -121,16 +125,16 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         ramp = new CubicBezierCurve3(gate.clone(), gate.clone().addScaledVector(down, rail ? clamp(reach * .38, 30, 60) : reach * .45), to.clone().addScaledVector(way, -reach * (rtl ? .55 : .6)).setY(0), to); ramp.arcLengthDivisions = 200; rampLength = ramp.getLength();
         const scale = box.height / (2 * camera.position.distanceTo(gate) * Math.tan(Math.PI / 12)); size0 = rail ? RAIL_SCALE / scale : SIZE;
         // It overlaps the rounded end of the rail by 24 px, with the paint in step.
-        const w0 = rail ? gate.distanceTo(beside) * 2 : 14, tile = rail ? 88 * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / 88 : 0, total = back + rampLength; mouth = [];
+        const w0 = rail ? gate.distanceTo(beside) * 1.97 : 14, tile = rail ? 88 * perPixel : 31, back = rail ? 24 * perPixel : 0, phase = rail ? lane!.height / 88 : 0, total = back + rampLength; mouth = [];
         rise = clamp(beyond(gate.x, gate.z) * .85, 20, 90); grey.set(dark ? '#4a5a66' : '#93a6b3');
         for (let i = 0; i <= M; i++) {
             const along = i / M * total - back, k = clamp(along / rampLength), w = lerp(w0, Math.max(w0, 17), smooth(.1, .8, k)) / 2, solid = rail ? smooth(.06, .34, k) : 1, fine = lerp(rail ? w0 / 18 : 1, 1, smooth(.1, .6, k));
             ramp.getPointAt(k, rowAt); ramp.getTangentAt(k, rowWay); if (along < 0) rowAt.addScaledVector(down, along);
-            const n = Math.hypot(rowWay.x, rowWay.z) || 1, nx = -rowWay.z / n, nz = rowWay.x / n, gap = beyond(rowAt.x, rowAt.z), y = climb(gap) - .02, run = 1 + (phase * 88 + along / tile * 88) / 22; tintAt(nearest, tint); mixed.copy(grey).lerp(tint, smooth(.3, .8, k));
+            const n = Math.hypot(rowWay.x, rowWay.z) || 1, nx = -rowWay.z / n, nz = rowWay.x / n, gap = beyond(rowAt.x, rowAt.z), y = climb(gap) - .02, run = 1 + (phase * 88 + along / tile * 88) / 22; tintAt(nearest, tint); mixed.copy(grey).lerp(tint, Math.max(smooth(.3, .85, k), smooth(70, w + 4, gap)));
             if (k > .35 && i % 2 === 0) mouth.push({ x: rowAt.x, z: rowAt.z, r: w });
             [[-1, 0], [-1, 1], [-1, 1], [1, 1], [1, 1], [1, 0]].forEach(([s, top], j) => { const x = rowAt.x + nx * w * s, z = rowAt.z + nz * w * s, shade = top ? 1 : .4; bed.at.setXYZ(i * 6 + j, x, top ? y : Math.min(0, y), z); bed.extra.color.setXYZ(i * 6 + j, mixed.r * shade, mixed.g * shade, mixed.b * shade); bed.extra.uv.setXY(i * 6 + j, x / 34, z / 34 + (top ? THICK / 34 : 0)); });
             [1, -1].forEach((way, side) => {
-                const put = ({ at, extra }: ReturnType<typeof band>, j: number, out: number, height: number, slack: number) => { const x = rowAt.x + nx * (w + out * fine) * way, z = rowAt.z + nz * (w + out * fine) * way; at.setXYZ(j, x, height, z); extra.aCut.setXY(j, k < .3 ? 99 : beyond(x, z) + slack, 0); };
+                const put = ({ at, extra }: ReturnType<typeof band>, j: number, out: number, height: number, slack: number) => { const x = rowAt.x + nx * (w + out * fine * (out > 0 ? solid : 1)) * way, z = rowAt.z + nz * (w + out * fine * (out > 0 ? solid : 1)) * way; at.setXYZ(j, x, height, z); extra.aCut.setXY(j, k < .3 ? 99 : beyond(x, z) + slack, 0); };
                 let j = i * 8; for (let q = 0; q < 4; q++) for (const [out, h] of [KERB[q], KERB[q + 1]]) put(ramps[side], j++, out, h === 0 ? Math.min(0, y) : y + (h - THICK) * solid, .3);
                 EDGE.forEach(([out], q) => put(lines[side], i * 2 + q, out, y + .09, 2.35));
                 const o = .55 * fine * way; centre.at.setXYZ(i * 2 + side, rowAt.x + nx * o, y + .1, rowAt.z + nz * o); centre.extra.aCut.setXY(i * 2 + side, gap - 3, run);
@@ -144,10 +148,9 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         studs.instanceMatrix.needsUpdate = true; open();
     };
     const heading = new Vector3(0, 0, 1), beam = new SpotLight('#dff6ff', 0, 120, .5, .7, .6); beam.target = new Mesh(); scene.add(beam, beam.target);
-    let shown = -1, lap = -1, asked = 0, swing = 0;
+    let shown = -1, lap = -1, asked = 0, swing = 0, reach = 0;
     // Where the car is: 0 on the rail, 0…1 along the slip road, 1…2 along the logo. `face` is 0 forwards and π once it has turned round.
     let travel = 0, face = 0, returning = false, yaw = 0, before: Vector3 | null = null;
-    const page = document.documentElement;
     const hand = (state: '' | 'leaving' | 'gone') => {
         if (state === (page.dataset.handoff ?? '')) return;
         if (state) page.dataset.handoff = state; else { delete page.dataset.handoff; window.dispatchEvent(new Event('road:release')); }
@@ -163,12 +166,14 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             orbit(camera, { x: 2, z: phone ? 4 : -2, y: 6, azimuth: AZIMUTH - come * 30 + swing + f.signal.spin * landed + (f.over ? f.px * 4 * landed : 0), polar: CAR_VIEW + come * 18, distance: phone ? 340 : 392, aspect: f.aspect, fit: phone ? .84 : 1.6, sx: phone ? 0 : (f.rtl ? -1 : 1) * (f.aspect < 1.5 ? .2 : .165), sy: phone ? .06 : .02 });
             if (f.motion) lay(f.rtl);
             // The road draws itself, and the slip road reaches from the rail to meet it.
-            const drawn = smooth(.03, when.join - .06, shown), reach = travel > 0 ? 1 : smooth(when.leave - .12, when.leave, shown);
+            const drawn = smooth(.03, when.join - .06, shown), extend = smooth(when.leave - .15, when.leave - .03, f.signal.progress);
+            reach = travel > 0 ? 1 : f.motion ? reach + clamp(extend - reach, -f.dt * 4, f.dt * 4) : extend;
             strip.setDrawRange(0, Math.floor(N * drawn) * 18); strips.forEach(({ g, faces: n }) => g.setDrawRange(0, Math.floor(N * drawn) * n)); dashes.count = Math.floor(17.99 * drawn); leafMaterial.opacity = smooth(.22, .38, shown); leaf.visible = leafMaterial.opacity > .01; leaf.castShadow = leafMaterial.opacity > .6;
-            const there = f.motion && reach > 0 && !!ramp; slips.forEach(({ g, mesh, faces: n }) => { mesh.visible = there; g.setDrawRange(0, Math.floor(M * reach) * n); }); studs.visible = there && reach > .99; merges.forEach(({ mesh }) => { mesh.visible = there; });
+            const there = f.motion && reach > 0 && !!ramp; slips.forEach(({ g, mesh, faces: n }) => { mesh.visible = there; g.setDrawRange(0, Math.floor(M * reach) * n); }); studs.visible = there && reach > .99; page.toggleAttribute('data-slip', there && rail && reach > .25); merges.forEach(({ mesh }) => { mesh.visible = there; });
             // The scroll says where the car should be; it drives there, and slows while it turns round.
             const k1 = clamp((f.signal.progress - when.leave) / (when.join - when.leave)), k2 = clamp((f.signal.progress - when.join) / (when.arrive - when.join));
-            const aim = travel === 0 && !home ? 0 : k1 ** 1.35 + 1 - (1 - k2) ** 1.5;
+            // It waits for the slip road to be there before it leaves the rail.
+            const aim = travel === 0 && (!home || reach < .995) ? 0 : k1 ** 1.35 + 1 - (1 - k2) ** 1.5;
             if (travel === 0) { face = 0; returning = false; }
             if (Math.abs(aim - travel) > .012) returning = aim < travel;
             const turned = returning && lap < 0 ? Math.PI : 0, turning = f.motion ? (turned - face) * (1 - Math.exp(-f.dt * 6)) : turned - face; face += turning;
@@ -202,9 +207,10 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             lamps.instanceMatrix.needsUpdate = true;
         },
         theme(isDark) {
-            dark = isDark; const c = palette(dark); it.theme(dark); rig.theme(dark); red.color.set('#ff0f52'); red.emissive = new Color('#ff0f52'); red.emissiveIntensity = dark ? .28 : .05;
+            // On a black page the ground's shadow is only a stain, so it is drawn on light pages alone.
+            dark = isDark; const c = palette(dark); scene.traverse(o => { const m = (o as Mesh).material; if (m instanceof ShadowMaterial) o.visible = !dark; }); it.theme(dark); rig.theme(dark); red.color.set('#ff0f52'); red.emissive = new Color('#ff0f52'); red.emissiveIntensity = dark ? .28 : .05;
             surface.color.set(dark ? '#7fa9b8' : '#ffffff'); pale.color.set(dark ? '#2c8ea6' : '#4cc3e0'); leafMaterial.color.copy(pale.color); flatMaterial.map = dark ? laneDark : laneLight; kerbMaterial.color.set(dark ? '#5b93a6' : '#e3f1f5'); edgeMaterial.opacity = dark ? .55 : .85; lampMaterial.color.set(dark ? '#d8f8ff' : '#15809d'); rings.forEach(r => (r.material as MeshBasicMaterial).color.set(c.hot));
         },
-        dispose() { hand(''); it.dispose(); [asphalt, relief, laneDark, laneLight].forEach(t => t.dispose()); free(scene); },
+        dispose() { hand(''); page.removeAttribute('data-slip'); it.dispose(); [asphalt, relief, laneDark, laneLight].forEach(t => t.dispose()); free(scene); },
     };
 }

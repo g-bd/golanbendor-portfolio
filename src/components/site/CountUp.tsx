@@ -16,7 +16,7 @@ export default function CountUp({ value, className = '' }: { value: string; clas
         const el = ref.current;
         if (!el || !motion || Number.isNaN(target)) return;
         let raf = 0;
-        const observer = new IntersectionObserver(([entry]) => {
+        const observer = new IntersectionObserver(entries => { const entry = entries[entries.length - 1];
             if (!entry.isIntersecting) return;
             observer.disconnect();
             const start = performance.now(), duration = 1300;

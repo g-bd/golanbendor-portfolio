@@ -19,7 +19,7 @@ export default function JerusalemReplay(){
  const root=useRef<HTMLElement>(null);const canvas=useRef<HTMLCanvasElement>(null);const visible=useRef(false);
  const load=async()=>{setLoading(true);setError(false);try{const response=await fetch('/jerusalem-replay.json');if(!response.ok)throw new Error('load');setData(await response.json());}catch{setError(true);}finally{setLoading(false);}};
  useEffect(()=>{
-  const observer=new IntersectionObserver(([entry])=>{visible.current=entry.isIntersecting;if(!entry.isIntersecting)setPlaying(false);});
+  const observer=new IntersectionObserver(entries => { const entry = entries[entries.length - 1];visible.current=entry.isIntersecting;if(!entry.isIntersecting)setPlaying(false);});
   if(root.current)observer.observe(root.current);
   const pause=()=>{if(document.hidden)setPlaying(false);};document.addEventListener('visibilitychange',pause);
   return()=>{observer.disconnect();document.removeEventListener('visibilitychange',pause);};
