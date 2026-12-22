@@ -153,14 +153,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/en/accessibility/`,
-      lastModified: new Date('2026-09-07'),
+      lastModified: new Date('2026-12-22'),
       changeFrequency: 'yearly',
       priority: 0.3,
       alternates: { languages: { en: `${baseUrl}/en/accessibility/`, he: `${baseUrl}/he/accessibility/`, 'x-default': `${baseUrl}/he/accessibility/` } },
     },
     {
       url: `${baseUrl}/he/accessibility/`,
-      lastModified: new Date('2026-09-07'),
+      lastModified: new Date('2026-12-22'),
       changeFrequency: 'yearly',
       priority: 0.3,
       alternates: { languages: { en: `${baseUrl}/en/accessibility/`, he: `${baseUrl}/he/accessibility/`, 'x-default': `${baseUrl}/he/accessibility/` } },

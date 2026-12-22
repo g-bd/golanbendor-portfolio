@@ -4,12 +4,11 @@ import { useEffect } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
-import TrafficCanvas from './TrafficCanvas';
 import { driveCar, turnCar } from './CarIcon';
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 
-// Chrome shared by every page: skip link, ambient background, header, main, footer.
+// Chrome shared by every page: skip link, header, main, footer.
 // Also publishes --scroll-progress (0..1) for the header's reading-progress line.
 export default function SiteShell({ children }: { children: React.ReactNode }) {
     const { language, direction } = useLanguage();
@@ -75,8 +74,6 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
     return (
         <div className="portfolio" dir={direction}>
             <a className="skip-link" href="#main">{t.skip}</a>
-            <div className="grid-overlay" aria-hidden="true" />
-            <TrafficCanvas enabled={motion} />
             <SiteHeader />
             <main id="main">{children}</main>
             <SiteFooter />

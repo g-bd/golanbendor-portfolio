@@ -93,7 +93,7 @@
 .speaking-media-poster:hover img { transform: scale(1.03); opacity: .9; }
 .speaking-media-copy > .eyebrow { color: var(--accent); margin-bottom: 12px; }
 .speaking-media-copy > p:not(.eyebrow) { color: var(--muted); font-size: 15px; margin-top: 10px; }
-.speaking-media-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.speaking-media-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
 .speaking-media-meta i { width: 1px; height: 12px; background: var(--line); }
 .speaking-media-meta .speaking-live { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); }
 .speaking-media-copy > .text-link { margin-top: 14px; font-size: 13px; }
@@ -108,7 +108,7 @@
 .speaking-cities { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
 .speaking-cities-stat { display: grid; gap: 4px; }
 .speaking-cities-stat strong { font-family: var(--heading); font-weight: 500; font-size: 72px; line-height: 1; letter-spacing: -.05em; color: var(--accent); }
-.speaking-cities-stat span { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.speaking-cities-stat span { font-family: var(--mono); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .speaking-cities ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .speaking-cities li { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; background: var(--surface); }
 
@@ -119,7 +119,7 @@
 .speaking-cta .button { gap: 18px; }
 
 /* Research: header proof strip */
-.research-proof { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.research-proof { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; font-family: var(--mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .research-proof li::before { content: '—'; margin-inline-end: 10px; color: var(--accent); }
 
 /* Research: papers */
@@ -135,13 +135,13 @@
 .research-desc { font-size: 16px; margin-top: 16px; max-width: 640px; }
 .research-meta { display: grid; gap: 10px; margin: 22px 0 0; max-width: 640px; }
 .research-meta div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: baseline; }
-.research-meta dt { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.research-meta dt { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .research-meta dd { margin: 0; font-size: 14px; }
 .research-abstract { margin-top: 22px; max-width: 640px; }
 .research-abstract > .eyebrow { color: var(--muted); margin-bottom: 8px; }
 .research-abstract p { font-size: 15px; color: var(--muted); line-height: 1.7; }
 .research-paper-copy > .text-link { margin-top: 20px; font-size: 14px; }
-.research-doi { display: block; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.research-doi { display: block; margin-top: 8px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
 [dir=rtl] .research-paper-copy h3, [dir=rtl] .research-meta dd, [dir=rtl] .research-doi { text-align: start; }
 
 /* Research: theses + Scholar */

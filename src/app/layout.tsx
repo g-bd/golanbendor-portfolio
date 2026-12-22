@@ -1,29 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Space_Grotesk, Fira_Code, Rubik } from "next/font/google";
+import { IBM_Plex_Sans_Hebrew } from "next/font/google";
 import "./globals.css";
+import "./living.css";
 
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const firaCode = Fira_Code({
-  variable: "--font-fira-code",
-  subsets: ["latin"],
-  weight: ["400"],
-});
-
-const rubik = Rubik({
-  variable: "--font-rubik",
+// One family for both scripts, so Hebrew and English share the same drawing and weight.
+const plex = IBM_Plex_Sans_Hebrew({
+  variable: "--font-plex",
   subsets: ["hebrew", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600"],
 });
 
 // Base metadata - language-specific metadata is in [lang]/layout.tsx
@@ -120,7 +104,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" dir="ltr" data-theme="light" className={`${outfit.variable} ${spaceGrotesk.variable} ${firaCode.variable} ${rubik.variable}`} suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-theme="light" className={plex.variable} suppressHydrationWarning>
       <head>
         <link rel="dns-prefetch" href="https://scholar.google.com" />
         <link rel="dns-prefetch" href="https://linkedin.com" />

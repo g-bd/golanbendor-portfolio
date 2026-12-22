@@ -18,7 +18,7 @@ export default function NotFound() {
     return (
         <SiteShell>
             <div className="not-found shell" dir={isHebrew ? 'rtl' : 'ltr'}>
-                <p className="eyebrow chapter-label"><span aria-hidden="true">{'//'}</span> 404</p>
+                <p className="eyebrow chapter-label">404</p>
                 <h1>404</h1>
                 <h2>{t.title}</h2>
                 <p>{t.desc}</p>

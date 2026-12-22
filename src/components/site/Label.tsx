@@ -1,12 +1,7 @@
-// Section eyebrow. Numbered chapter labels ("01 — …") keep the "//" prefix; secondary
-// labels render plain so the chapter numbering stands out.
+// Small section label. The copy still carries chapter numbers ("01 — …"); they are not shown.
 export function Label({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-    const numbered = typeof children === 'string' && /^\d/.test(children.trim());
-    return (
-        <p className={`eyebrow chapter-label ${numbered ? '' : 'plain'} ${className}`.replace(/\s+/g, ' ').trim()}>
-            <span aria-hidden="true">{'//'}</span> {children}
-        </p>
-    );
+    const text = typeof children === 'string' ? children.replace(/^\d+\s*—\s*/, '') : children;
+    return <p className={`eyebrow chapter-label plain ${className}`.trim()}>{text}</p>;
 }
 
 export default Label;

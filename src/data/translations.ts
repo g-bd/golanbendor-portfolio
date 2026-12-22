@@ -207,7 +207,7 @@ export const translations = {
         },
         accessibility: {
             back_home: "Back to Portfolio",
-            last_updated: "Last updated: September 2026",
+            last_updated: "Last updated: December 2026",
             title: "Accessibility Statement",
             subtitle: "Our commitment to inclusive digital access",
             commitment_label: "OUR COMMITMENT",
@@ -229,6 +229,7 @@ export const translations = {
             exceptions_text: "The following elements have partial accessibility limitations. They are noted here for full transparency:",
             exceptions_items: [
                 "Decorative background videos (conference footage, simulation clips) do not include captions",
+                "The three-dimensional city on the home page is visual only. Its time of day can be set with a keyboard slider that announces the time and the total, but the count on an individual road appears only with a mouse. The Jerusalem case study offers a road selector and an hourly table",
                 "Interview, podcast and lecture videos (played on request) have no caption track; their original audio is in Hebrew and each is summarized in text beside the player",
                 "Some animated text transitions (hero section) do not have screen-reader equivalents — the static text is always present in the DOM",
                 "The ISTRC 2026 conference poster is presented as an image; its full text content is not separately available as an accessible text transcript",
@@ -931,7 +932,7 @@ export const translations = {
         },
         accessibility: {
             back_home: "חזרה לפורטפוליו",
-            last_updated: "עודכן לאחרונה: ספטמבר 2026",
+            last_updated: "עודכן לאחרונה: דצמבר 2026",
             title: "הצהרת נגישות",
             subtitle: "המחויבות שלנו לגישה דיגיטלית שוויונית",
             commitment_label: "המחויבות שלנו",
@@ -953,6 +954,7 @@ export const translations = {
             exceptions_text: "לאלמנטים הבאים מגבלות נגישות חלקיות. הם מפורטים כאן לשם שקיפות מלאה:",
             exceptions_items: [
                 "סרטוני רקע דקורטיביים (צילומי כנסים, קטעי סימולציה) אינם כוללים כתוביות",
+                "העיר התלת־ממדית בעמוד הבית היא חזותית בלבד. את השעה אפשר לקבוע במחוון הנגיש למקלדת, שמקריא את השעה ואת הסיכום, אך הספירה במקטע דרך בודד מופיעה רק בהצבעה בעכבר. בעמוד הפרויקט של ירושלים יש בורר מקטעים וטבלה שעתית",
                 "סרטוני הראיונות, הפודקאסט וההרצאות (המופעלים לפי בחירה) אינם כוללים רצועת כתוביות; השמע המקורי בעברית ולצד הנגן מופיע תקציר טקסטואלי של כל סרטון",
                 "חלק מאנימציות הטקסט בסעיף הגיבור אינן כוללות מקבילה לקוראי מסך — הטקסט הסטטי קיים תמיד ב-DOM",
                 "פוסטר הכנס ISTRC 2026 מוצג כתמונה; תוכנו המלא אינו זמין בנפרד כתמליל טקסט נגיש",

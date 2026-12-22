@@ -1,0 +1,164 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useTheme } from '@/context/ThemeContext';
+import { city } from './cityStore';
+import type { Morphs, Place, Replay, View } from './cityEngine';
+
+// One fixed canvas behind the whole home page. Scroll position becomes a single number,
+// `phase` (0 = hero, 1 = question, ... 5 = contact); it is eased, and the camera, the
+// geometry and the light are all functions of it, so any jump stays continuous.
+// Without WebGL, or before it is ready, the rendered still in the hero remains.
+
+interface Act { id: string; place: Place; azimuth: number; polar: number; distance: number; tx: number; tz: number; sx: number; sy: number; height: number; phone: { distance: number; sx?: number; sy: number } }
+const ACTS: Act[] = [
+    { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: .195, sy: -.03, height: 34, phone: { distance: 640, sy: .16 } },
+    { id: 'question', place: 0, azimuth: 0, polar: 9, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
+    { id: 'read', place: 1, azimuth: -5, polar: 25, distance: 520, tx: 0, tz: 0, sx: .21, sy: .02, height: 7, phone: { distance: 900, sy: -.18 } },
+    { id: 'test', place: 0, azimuth: 34, polar: 54, distance: 370, tx: 18, tz: 14, sx: .2, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
+    { id: 'build', place: 2, azimuth: -16, polar: 40, distance: 470, tx: 0, tz: 6, sx: .2, sy: .0, height: 9, phone: { distance: 860, sy: -.17 } },
+    { id: 'contact', place: 0, azimuth: 62, polar: 73, distance: 300, tx: 16, tz: 20, sx: 0, sy: .2, height: 30, phone: { distance: 470, sy: .24 } },
+];
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (t: number) => t * t * (3 - 2 * t);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export default function CityWorld({ motion, rtl, places }: { motion: boolean; rtl: boolean; places: { place: string; note: string }[] }) {
+    const { theme } = useTheme();
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const labels = useRef<HTMLDivElement>(null);
+    const themeRef = useRef(theme);
+    const engineRef = useRef<{ setTheme: (theme: 'dark' | 'light') => void; redraw: () => void } | null>(null);
+
+    useEffect(() => { themeRef.current = theme; engineRef.current?.setTheme(theme); engineRef.current?.redraw(); }, [theme]);
+
+    useEffect(() => {
+        const el = canvas.current;
+        if (!el) return;
+        let disposed = false, cleanup = () => {};
+        const controller = new AbortController();
+        const load = (url: string) => fetch(url, { signal: controller.signal }).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+        // One quiet retry: a dropped request on a weak connection should not cost the visitor the city.
+        const get = (url: string) => load(url).catch(async error => { if (disposed) throw error; await new Promise(done => setTimeout(done, 1200)); return load(url); });
+
+        Promise.all([import('./cityEngine'), get('/jerusalem-replay.json') as Promise<Replay>, get('/city-morphs.json') as Promise<Morphs>]).then(([{ createCity }, replay, morphs]) => {
+            if (disposed) return;
+            const engine = createCity(el, replay, morphs);
+            engine.setTheme(themeRef.current);
+            const phone = () => window.innerWidth <= 900;
+            let phase = -1, target = 0, visible = 1, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;
+            let pointer: { x: number; y: number } | null = null, moved = false, px = 0, py = 0;
+            let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0;
+
+            const resize = () => { engine.resize(window.innerWidth, el.clientHeight, quality); measure(); wake(); };
+            // Each act holds while its section is being read, and travels between them.
+            const measure = () => {
+                const vh = window.innerHeight, y = window.scrollY;
+                const spans = ACTS.map(({ id }) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? { top: r.top + y, bottom: r.bottom + y } : { top: 0, bottom: 0 }; });
+                const hold = spans.map(({ top, bottom }, i): [number, number] => {
+                    if (i === 0) return [0, vh * .12];
+                    if (i === 5) return [top - vh * .5, Infinity];
+                    if (i === 1) return [top - vh * .1, Math.max(top, bottom - vh * 1.02)];
+                    const a = top - vh * .3; return [a, Math.max(a, bottom - vh * .78)];
+                });
+                target = 0;
+                for (let i = 0; i < hold.length; i++) {
+                    if (y >= hold[i][0]) target = i;
+                    if (i < 4 && y > hold[i][1]) target = i + clamp((y - hold[i][1]) / Math.max(1, hold[i + 1][0] - hold[i][1]));
+                }
+                if (!motion) target = Math.round(target);
+                dayScroll = clamp((y - spans[1].top) / Math.max(1, spans[1].bottom - spans[1].top - vh));
+                const leave = 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45)), arrive = clamp((y - (spans[5].top - vh * .85)) / (vh * .45));
+                visible = Math.max(leave, arrive);
+                el.style.opacity = visible.toFixed(3);
+                el.style.visibility = visible > 0 ? 'visible' : 'hidden';
+                // While the canvas is hidden nobody sees it travel, so arrive in place.
+                if (visible === 0) phase = arrive > leave || y > spans[4].bottom ? 5 : 4;
+                if (arrive > 0) target = 5;
+            };
+            const compose = (): View => {
+                const i = Math.min(4, Math.floor(phase)), t = clamp(phase - i), e = ease(t), a = ACTS[i], b = ACTS[i + 1], small = phone();
+                const pick = (key: 'distance' | 'sx' | 'sy') => lerp(small ? a.phone[key] ?? 0 : a[key], small ? b.phone[key] ?? 0 : b[key], e);
+                const mirror = rtl && !small ? -1 : 1;
+                const wide = small ? 1 : clamp(1.6 / (window.innerWidth / window.innerHeight), .92, 1.35);
+                const sway = motion ? Math.sin(clockTime * .09) * 3.2 : 0, k = 1 - e * .6;
+                return {
+                    from: a.place, to: b.place, mix: t,
+                    azimuth: lerp(a.azimuth, b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar, b.polar, e) + py * 2.5 * k,
+                    distance: pick('distance') * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: pick('sx') * mirror, sy: pick('sy'),
+                    height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
+                };
+            };
+            const tick = (now: number) => {
+                frame = 0;
+                const dt = Math.min(.05, last ? (now - last) / 1000 : .016), raw = last ? now - last : 16; last = now;
+                if (motion) clockTime += dt;
+                phase = phase < 0 || !motion ? target : phase + (target - phase) * (1 - Math.exp(-dt * 5.2));
+                if (Math.abs(target - phase) < .0004) phase = target;
+                // Whose clock is it: the scroll (question), the reader's choice (chapter two), or the city's own.
+                const act = Math.round(target);
+                const goal = act === 1 && motion ? 20 + dayScroll * 74 : act === 3 ? city.choice : null;
+                if (goal !== null) city.time = motion && Math.abs(goal - city.time) > .04 ? city.time + (goal - city.time) * (1 - Math.exp(-dt * 6)) : goal;
+                else if (motion && city.playing) city.time = (city.time + dt * (clockTime < 6 && city.time < 31 ? 2.3 : .75)) % 96;
+                city.emit();
+                if (pointer && motion) { px += (pointer.x / window.innerWidth - .5 - px) * .04; py += (pointer.y / window.innerHeight - .5 - py) * .04; }
+                engine.render(compose());
+                labels.current?.querySelectorAll('p').forEach((label, i) => { label.dataset.on = String(Math.abs(phase - 2 - i) < .22 && visible > .6); });
+                if (moved || hover >= 0) {
+                    const jerusalem = Math.abs(phase - act) < .08 && ACTS[act].place === 0 && act !== 5;
+                    if (moved) hover = pointer ? engine.pick(pointer.x, pointer.y, jerusalem) : engine.pick(0, 0, false);
+                    const bin = Math.floor(city.time) % 96;
+                    city.probe(hover >= 0 && jerusalem && pointer ? { ...pointer, bin, count: replay.links[hover].bins[bin] } : null);
+                    if (!jerusalem) hover = engine.pick(0, 0, false);
+                    moved = false;
+                }
+                // Trade resolution for smoothness on slower graphics hardware.
+                if (++seen > 20 && raw < 200) { slow = slow * .95 + raw * .05; if (seen > 90 && slow > 24 && quality > 1) { quality = Math.max(1, quality - .4); seen = 0; slow = 0; engine.resize(window.innerWidth, el.clientHeight, quality); } }
+                if (visible > 0 && !document.hidden && motion) frame = requestAnimationFrame(tick);
+            };
+            const wake = () => { if (!frame && visible > 0 && !document.hidden) { last = 0; frame = requestAnimationFrame(tick); } };
+            const onScroll = () => { measure(); wake(); };
+            const onPointer = (event: PointerEvent) => {
+                if (event.pointerType !== 'mouse') return;
+                const free = !(event.target as Element).closest?.('a, button, input, video, .site-header, .road-nav, .act-copy, dialog');
+                pointer = { x: event.clientX, y: event.clientY }; moved = true;
+                if (!free) { hover = engine.pick(0, 0, false); city.probe(null); moved = false; }
+                wake();
+            };
+            const onLeave = () => { pointer = null; moved = true; wake(); };
+
+            started = clockTime;
+            city.ready = true;
+            if (!motion) city.time = 31;
+            resize(); measure(); wake();
+            engineRef.current = { setTheme: engine.setTheme, redraw: wake };
+            document.documentElement.dataset.city = 'ready';
+            window.addEventListener('scroll', onScroll, { passive: true });
+            window.addEventListener('resize', resize);
+            window.addEventListener('pointermove', onPointer, { passive: true });
+            window.addEventListener('city:redraw', wake);
+            document.documentElement.addEventListener('pointerleave', onLeave);
+            document.addEventListener('visibilitychange', wake);
+            cleanup = () => {
+                cancelAnimationFrame(frame); engineRef.current = null; city.ready = false; city.probe(null);
+                delete document.documentElement.dataset.city;
+                window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointer); window.removeEventListener('city:redraw', wake);
+                document.documentElement.removeEventListener('pointerleave', onLeave); document.removeEventListener('visibilitychange', wake);
+                engine.dispose();
+            };
+        }).catch(() => {
+            // No WebGL, or offline: the rendered 07:45 still and the project images stand in.
+            if (disposed) return;
+            city.time = 31; city.playing = false; city.emit();
+            document.documentElement.dataset.city = 'none';
+        });
+        return () => { disposed = true; controller.abort(); cleanup(); };
+    }, [motion, rtl]);
+
+    return (
+        <>
+            <canvas ref={canvas} className="city-world" aria-hidden="true" />
+            <div ref={labels} className="place-labels" aria-hidden="true">{places.map(p => <p key={p.place}><strong>{p.place}</strong>{p.note}</p>)}</div>
+        </>
+    );
+}
