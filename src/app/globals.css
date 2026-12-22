@@ -1977,7 +1977,7 @@ html[data-drive-direction=reverse] [dir=rtl] .header-car svg { transform: rotate
 
 /* ==========================================================================
    Car v2 (Sept 2026): shaded body over a fixed ground layer. The parent sets
-   --car-speed (0..1) and --car-pitch (-1..1) every frame (CarIcon driveCar):
+   --car-speed (0..1) and --car-pitch (-1..1) every frame (carMotion driveCar):
    the chassis squats/dips over its wheels and springs back when it stops,
    beams stretch with speed, tail lights leave long-exposure trails.
    ========================================================================== */
@@ -2017,7 +2017,7 @@ html[data-drive-direction=reverse] [dir=rtl] .header-car svg { transform: rotate
 /* Idle: a slow breathing underglow, like an engine ticking over. */
 .road-car[data-state=idle] .car-ground, html[data-drive=idle] .header-car .car-ground, html:not([data-drive]) .header-car .car-ground { animation: car-idle 2.6s ease-in-out infinite; }
 @keyframes car-idle { 50% { opacity: calc(var(--car-ground-opacity) * .55); } }
-/* Turning around is a short swing out of the lane (CarIcon turnCar), not a spin in place. */
+/* Turning around is a short swing out of the lane (carMotion turnCar), not a spin in place. */
 .road-car svg { transition: transform .55s cubic-bezier(.45, 0, .2, 1); }
 .header-car svg { transition: transform .5s cubic-bezier(.45, 0, .2, 1); }
 

@@ -84,7 +84,7 @@ export default function SiteHeader() {
                     </button>
                 </div>
             </div>
-            {motion && <span className="header-car" aria-hidden="true"><Car3D id="header-car-beam" way="across" /></span>}
+            {motion && <span className="header-car" aria-hidden="true"><Car3D way="across" /></span>}
         </header>
     );
 }

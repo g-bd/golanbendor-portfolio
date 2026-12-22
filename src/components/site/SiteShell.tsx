@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
-import { driveCar, turnCar } from './CarIcon';
+import { driveCar, turnCar } from './carMotion';
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 

@@ -1,8 +1,7 @@
 // One WebGL context for every small 3D scene on the page. Each visible scene is rendered in
 // turn on a shared offscreen canvas and copied into its own 2D canvas, so scenes scroll
 // perfectly with the page and phones never hold more than two contexts (this and the city).
-import { Camera, PCFShadowMap, PMREMGenerator, Scene, Texture, WebGLRenderer } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ACESFilmicToneMapping, BackSide, BoxGeometry, Camera, Color, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, Texture, WebGLRenderer } from 'three';
 
 /** Shared between React and a scene: scroll progress, drag rotation, and a counter that triggers its action. */
 export interface Signal { progress: number; spin: number; action: number }
@@ -13,6 +12,8 @@ export interface StageScene {
     update(frame: Frame): void;
     theme(dark: boolean): void;
     dispose(): void;
+    /** Render through a film curve, for scenes with real reflections. */
+    film?: boolean;
     /** Return false to skip frames while nothing moves. */
     awake?(frame: Frame): boolean;
 }
@@ -30,8 +31,17 @@ function gl() {
     }
     return renderer;
 }
+/** A car photographer's studio: dark walls, one long softbox overhead, strips at the sides. */
 function room() {
-    if (!environment) { const pmrem = new PMREMGenerator(gl()); environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; pmrem.dispose(); }
+    if (!environment) {
+        const studio = new Scene(), pmrem = new PMREMGenerator(gl()), light = (w: number, h: number, d: number, x: number, y: number, z: number, power: number, tint = '#ffffff') => {
+            const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(tint).multiplyScalar(power) })); m.position.set(x, y, z); studio.add(m);
+        };
+        studio.add(new Mesh(new SphereGeometry(30, 24, 16), new MeshBasicMaterial({ color: '#39454d', side: BackSide })));
+        light(60, .5, 60, 0, -9, 0, .05);
+        light(1.5, .2, 13, -2.2, 10, 1, 4.5); light(.3, 1.6, 17, -12, 5, 0, 5, '#e6f4ff'); light(.3, 1.2, 17, 12, 4, 0, 4, '#fff1e2'); light(12, 2, .3, 0, 4.5, 14, 2.4); light(12, 1.4, .3, 0, 5, -14, 2);
+        environment = pmrem.fromScene(studio, .015).texture; pmrem.dispose(); studio.traverse(o => { const m = o as Mesh<BoxGeometry, MeshBasicMaterial>; m.geometry?.dispose(); m.material?.dispose(); });
+    }
     return environment;
 }
 function draw(entry: Entry) {
@@ -41,6 +51,7 @@ function draw(entry: Entry) {
     if (w > width || h > height) { width = Math.max(w, width); height = Math.max(h, height); r.setPixelRatio(1); r.setSize(width, height, false); }
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true);
     scene.update(frame);
+    r.toneMapping = scene.film ? ACESFilmicToneMapping : NoToneMapping;
     r.render(scene.scene, scene.camera);
     context.clearRect(0, 0, w, h);
     context.drawImage(r.domElement, 0, height - h, w, h, 0, 0, w, h);
@@ -66,7 +77,7 @@ function wake() { if (!loop && !document.hidden) { last = 0; loop = requestAnima
 function size(entry: Entry) {
     const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 40000 ? 1 : quality);
+    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 40000 ? 1.5 : quality);
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
     frame.aspect = w / h; frame.height = canvas.height; entry.dirty = true;
 }

@@ -12,7 +12,7 @@ import type { Morphs, Place, Replay, View } from './cityEngine';
 
 interface Act { id: string; place: Place; azimuth: number; polar: number; distance: number; tx: number; tz: number; sx: number; sy: number; height: number; phone: { distance: number; sx?: number; sy: number } }
 const ACTS: Act[] = [
-    { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: .195, sy: -.03, height: 34, phone: { distance: 640, sy: .16 } },
+    { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: -.2, sy: -.05, height: 34, phone: { distance: 640, sy: .16 } },
     { id: 'question', place: 0, azimuth: 0, polar: 9, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
     { id: 'read', place: 1, azimuth: -5, polar: 25, distance: 520, tx: 0, tz: 0, sx: .21, sy: .02, height: 7, phone: { distance: 900, sy: -.18 } },
     { id: 'test', place: 0, azimuth: 34, polar: 54, distance: 370, tx: 18, tz: 14, sx: .2, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
