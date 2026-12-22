@@ -16,6 +16,8 @@ export interface StageScene {
     film?: boolean;
     /** Return false to skip frames while nothing moves. */
     awake?(frame: Frame): boolean;
+    /** Called when the scene has left the screen: forget where it was, so nothing old shows when it returns. */
+    rest?(): void;
 }
 export type SceneFactory = (options: { dark: boolean; environment: () => Texture }) => Promise<StageScene> | StageScene;
 
@@ -80,7 +82,8 @@ function size(entry: Entry) {
     const { canvas, frame } = entry, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     entry.pinned = getComputedStyle(canvas).position === 'fixed';
-    const ratio = Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2) * (w * h < 50000 ? 1.5 : quality);
+    // Ordinary screens get extra detail in the smaller scenes, or their thin lines shimmer as they turn.
+    const ratio = Math.min(devicePixelRatio * (devicePixelRatio < 1.5 && w * h < 700000 ? 1.6 : 1), innerWidth < 900 ? 1.75 : 2) * (w * h < 50000 ? 1.5 : quality);
     const x = Math.round(w * ratio), y = Math.round(h * ratio); frame.aspect = w / h; frame.height = y; entry.dirty = true;
     if (canvas.width === x && canvas.height === y) return;
     // Resizing empties a canvas, so it is drawn again before the browser can show it blank.
@@ -100,7 +103,7 @@ export async function mount(canvas: HTMLCanvasElement, factory: SceneFactory, op
     await gl().compileAsync(scene.scene, scene.camera).catch(() => {});
     entries.add(entry); size(entry); draw(entry); options.onReady();
     // After a busy moment the browser reports several changes at once; only the last one is still true.
-    const seen = new IntersectionObserver(changes => { const e = changes[changes.length - 1]; entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } else if (entry.pinned) context.clearRect(0, 0, canvas.width, canvas.height); }, { rootMargin: '60px' });
+    const seen = new IntersectionObserver(changes => { const e = changes[changes.length - 1]; entry.visible = e.isIntersecting; if (e.isIntersecting) { entry.dirty = true; wake(); } else { scene.rest?.(); if (entry.pinned) context.clearRect(0, 0, canvas.width, canvas.height); } }, { rootMargin: '60px' });
     const resized = new ResizeObserver(() => { size(entry); wake(); });
     seen.observe(canvas.parentElement ?? canvas); resized.observe(canvas); document.addEventListener('visibilitychange', wake);
     return {

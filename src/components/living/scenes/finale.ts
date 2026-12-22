@@ -109,7 +109,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const bed = band(6, surface, { color: 3, uv: 2 }), ramps = [1, -1].map(() => band(8, kerbMaterial, { aCut: 2 })), lines = [1, -1].map(() => band(2, edgeMaterial, { aCut: 2 })), centre = band(2, dashMaterial, { aCut: 2 }), flat = band(2, flatMaterial, { color: 4, uv: 2 });
     flat.mesh.renderOrder = .5; bed.mesh.castShadow = true; const slips = [bed, ...ramps, ...lines, centre, flat], studs = new InstancedMesh(new SphereGeometry(.4, 8, 6), lampMaterial, 40); studs.frustumCulled = false; scene.add(studs);
     const page = document.documentElement;
-    let ramp: CatmullRomCurve3 | null = null, drive: CatmullRomCurve3 | null = null, rampKey = '', laneShape = '', laneFrom = .5, rampLength = 1, join = .3, size0 = SIZE, rail = false, home = true, host: Element | null = null, rise = 60, mouth: { x: number; z: number; r: number }[] = [];
+    let ramp: CatmullRomCurve3 | null = null, drive: CatmullRomCurve3 | null = null, room = 1, rampKey = '', laneShape = '', laneFrom = .5, rampLength = 1, join = .3, size0 = SIZE, rail = false, home = true, host: Element | null = null, rise = 60, mouth: { x: number; z: number; r: number }[] = [];
     const loop = curve.getLength(), gate = new Vector3(), above = new Vector3(), beside = new Vector3(), down = new Vector3(), rowAt = new Vector3(), rowWay = new Vector3(), grey = new Color(), mixed = new Color();
     // How far a point is from the logo's edge (negative on the road), and the height of the slip road that far out.
     const samples = Array.from({ length: 180 }, (_, i) => ({ c: curve.getPointAt(i / 179), r: width(i / 179) / 2, u: i / 179 }));
@@ -161,6 +161,8 @@ export async function finaleScene({ environment }: { environment: () => Texture 
         if (!box) return;
         rail = !!lane && lane.width > 0 && !!car; home = !rail || Math.abs(car!.top + car!.height / 2 - lane!.bottom) < 7;
         const x = rail ? (lane!.left + lane!.width / 2 - box.left) / box.width * 2 - 1 : rtl ? -1.25 : 1.25, y = rail ? 1 - (lane!.bottom - box.top) / box.height * 2 : rtl ? -.62 : -.5;
+        // The scene is cut at its section's top. 1 = the rail's end is well inside it, 0 = about to be cut.
+        room = rail ? clamp((.86 - y) / .45) : 1;
         const span = rail ? lane!.width : 40, paint = span * 2.2;   // the lane's width and the length of one tile of its texture, in px
         const key = [dark, x.toFixed(4), y.toFixed(4), camera.position.x.toFixed(2), camera.aspect.toFixed(3), box.height, rtl].join();
         if (key === rampKey || !ground(camera, x, y, gate) || !ground(camera, x, y + 60 / box.height, above) || !ground(camera, x + span / box.width, y, beside)) return;
@@ -210,6 +212,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const p = new Vector3(), d = new Vector3();
     return {
         scene, camera, film: true,
+        rest() { shown = 0; reach = 0; travel = 0; face = 0; lap = -1; returning = false; before = null; room = 1; hand(''); page.removeAttribute('data-slip'); },
         update(f) {
             shown = shown < 0 || !f.motion ? f.signal.progress : lerp(shown, f.signal.progress, 1 - Math.exp(-f.dt * 5));
             if (f.signal.action !== asked) { asked = f.signal.action; lap = 0; }
@@ -220,6 +223,8 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             // The road draws itself, and the slip road reaches from the rail to meet it.
             const drawn = smooth(.03, when.join - .06, shown), extend = smooth(when.leave - .15, when.leave - .03, f.signal.progress);
             reach = travel > 0 ? 1 : f.motion ? reach + clamp(extend - reach, -f.dt * 4, f.dt * 4) : extend;
+            // Scrolling back fast: the car and its road are home before the section's top passes the end of the rail.
+            travel = Math.min(travel, room * 2); reach = Math.min(reach, Math.max(room * 1.6, travel));
             const settled = smooth(.95, 1, drawn); [cap, ...round].forEach(o => { o.visible = drawn > 0; }); plaza.visible = circle.visible = settled > .01; plaza.scale.set(settled, 1, settled); circle.scale.setScalar(settled || .001);
             strip.setDrawRange(0, Math.floor(N * drawn) * 18); strips.forEach(({ g, faces: n }) => g.setDrawRange(0, Math.floor(N * drawn) * n)); dashes.count = Math.floor(17.99 * drawn); leafMaterial.opacity = smooth(.22, .38, shown); leaf.visible = leafMaterial.opacity > .01; leaf.castShadow = leafMaterial.opacity > .6;
             const there = f.motion && reach > 0 && !!ramp; slips.forEach(({ g, mesh, faces: n }) => { mesh.visible = there; g.setDrawRange(0, Math.floor(M * reach) * n); }); studs.visible = there && reach > .99; page.toggleAttribute('data-slip', there && rail && reach > .25); merges.forEach(({ mesh }) => { mesh.visible = there; });
@@ -233,7 +238,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
             const grip = 1 - .85 * Math.sin(clamp(Math.abs(turned - face), 0, Math.PI) / 2);
             const step = Math.max(Math.abs(aim - travel) * (1 - Math.exp(-f.dt * 4.8 * grip)), f.dt * .22 * grip);
             travel = !f.motion || Math.abs(aim - travel) < step ? aim : travel + Math.sign(aim - travel) * step;
-            if (aim === 0 && travel < .006 || f.signal.progress <= 0) travel = 0;
+            travel = Math.min(travel, room * 2); if (aim === 0 && travel < .006 || f.signal.progress <= 0) travel = 0;
             const main = (.945 - join) * loop, onRamp = lap < 0 && travel < 1 && drive !== null; let size = SIZE, u = 0;
             if (lap >= 0) u = .03 + smooth(0, 1, lap) * .915; else u = join + (travel - 1) * main / loop;
             if (onRamp && drive) { drive.getPointAt(clamp(travel), p); drive.getTangentAt(clamp(travel), d); size = lerp(size0, SIZE, smooth(0, .9, travel)); p.y = climb(beyond(p.x, p.z)); }

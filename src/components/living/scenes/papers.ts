@@ -26,7 +26,8 @@ void main() {
     float h = 0.25 + dot(uShow, vec3(30.0 * pow(priced, 2.15), (9.0 + 9.0 * beat * uApart) * pow(flow, 1.4), 0.0));
     vec3 heat = mix(mix(uDim, uMid, smoothstep(0.05, 0.3, priced)), uCyan, smoothstep(0.3, 0.55, priced)); heat = mix(heat, mix(uCyan, uWhite, 0.6), smoothstep(0.55, 0.9, priced));
     vColor = heat * uShow.x + mix(uDim, groupTint(g), 0.45 + 0.55 * smoothstep(0.0, 0.4, flow)) * uShow.y + uDim * uShow.z;
-    vec2 p = mix(a - d * 0.25, b + d * 0.25, position.x) + n * position.z * 0.5;
+    // Both directions of a street share one line, so each keeps to its own side; on one plane the two walls would flicker through each other.
+    vec2 p = mix(a - d * 0.25, b + d * 0.25, position.x) + n * (0.14 + 0.5 * flow + 0.12 * seed + position.z * 0.4);
     vUp = position.y; vTop = abs(position.z) > 0.0 ? 1.0 : 0.0; vShade = 0.62 + 0.38 * abs(dot(n, vec2(0.83, 0.55)));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(p.x, position.y * h, p.y) + apart(aCore, g), 1.0);
 }`;
@@ -78,7 +79,7 @@ export async function papersScene(): Promise<StageScene> {
     // The charge ring: a curtain of light, brightest at the ground.
     const curtain = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uHot: uniforms.uHot, uOn: { value: 0 } }, vertexShader: 'varying float vUp; void main() { vUp = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uHot; uniform float uOn; varying float vUp; void main() { gl_FragColor = vec4(uHot, uOn * (0.2 + 0.4 * pow(1.0 - vUp, 1.4) + 0.5 * smoothstep(0.95, 1.0, vUp))); }' });
     const ring = new Mesh(new CylinderGeometry(RING, RING, 1, 120, 1, true).translate(0, .5, 0), curtain), foot = new Mesh(new RingGeometry(RING - .5, RING + .5, 120).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); foot.position.y = .4;
-    const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 5, 2000); [walls, people, ring, foot].forEach(o => { o.frustumCulled = false; scene.add(o); });
+    const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 90, 1100); [walls, people, ring, foot].forEach(o => { o.frustumCulled = false; scene.add(o); });
     let shown = -1, clock = 0, last = -1;
     return {
         scene, camera,
