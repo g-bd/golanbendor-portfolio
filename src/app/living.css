@@ -331,3 +331,17 @@ html:not([data-city=ready]) .city-world { opacity: 0 !important; }
 }
 .reduce-motion .report-bar, .reduce-motion .overture h1 span, .reduce-motion .talks-line { transition: none; animation: none !important; }
 .reduce-motion .talks-line { stroke-dashoffset: 0; }
+
+/* Phone hero: the city runs behind the controls, so they carry their own ground. */
+@media (max-width: 900px) {
+  .overture-actions > a:not(:first-child) { background: var(--bg); padding: 12px 16px; border-radius: 2px; }
+  .overture .day-readout { width: fit-content; padding: 6px 12px 6px 0; background: var(--bg); border-radius: 2px; }
+  [dir=rtl] .overture .day-readout { padding: 6px 0 6px 12px; }
+}
+@media (max-width: 900px) and (max-height: 720px) {
+  .overture-person { margin-bottom: 12px; }
+  .overture h1 { font-size: clamp(42px, 13vw, 60px); }
+  .overture-intro { margin-top: 12px; font-size: 15px; line-height: 1.5; background: var(--bg); }
+  .overture-actions { margin-top: 14px; gap: 8px; }
+  .overture-actions .button { padding-inline: 16px; }
+}
