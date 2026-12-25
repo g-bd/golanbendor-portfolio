@@ -174,7 +174,14 @@ PROJECT 6: Israel's 2026 National Cordon & Screenline Survey
 - Scope: 28 cordon/screenline lines, 355 count stations, coordinated across Netivei Israel, Netivei Ayalon and JTMT under one unified GIS methodology
 - Value: Creates the shared reference dataset validating all of Israel's strategic models in a single coordinated cycle, designed to repeat every two years
 
-PROJECT 7: AI-Enhanced Simulation Workflows
+PROJECT 7: Public Transport Passenger Surveys
+- Article URL: https://drbendor.com/en/work/transit
+- Focus: Rail-station and on-board bus passenger surveys brought into one data format, with two public viewers
+- Scope: 32 rail stations, 26,640 questionnaires (2021-2025); Tel Aviv area buses, 20,618 surveyed trips, 221,642 questionnaires (2020-2025)
+- Note: stations were surveyed on different dates, so station boardings do not add up to a single day
+- Live viewers: https://mot-rail-viewer.pages.dev and https://mot-onboard-viewer.pages.dev
+
+PROJECT 8: AI-Enhanced Simulation Workflows
 - Focus: Accelerating transport simulation pipelines with AI
 - Applications:
   * Automated spatial SQL query generation

@@ -463,6 +463,34 @@ export const translations = {
             cta_heading: "Want AI-native tooling like this for your transport project?",
             cta_button: "Get in Touch",
         },
+        transit_article: {
+            title: "Public Transport Passenger Surveys",
+            subtitle: "Rail stations / On-board bus surveys",
+            hero_text: "Passenger surveys show who travels, from where and why. They were scattered across files that no two contractors built the same way. I brought them into one format and built two public viewers on top.",
+            stats: {
+                stations_value: "32", stations_label: "Rail stations surveyed",
+                rail_value: "26,640", rail_label: "Rail questionnaires",
+                trips_value: "20,618", trips_label: "Bus trips, Tel Aviv area",
+                bus_value: "221,642", bus_label: "Bus questionnaires, Tel Aviv area",
+            },
+            project_team: "The Work",
+            project_team_desc: "Contractors did the fieldwork for the transport authorities, among them Netivei Ayalon. My part starts when the files arrive: the shared data format, the conversion and checks, and the two viewers.",
+            blog_section: {
+                title: "From Scattered Files to a Map Anyone Can Open",
+                intro: "A survey is only useful if the next person can read it. Column names, station codes and file layouts changed from one survey to the next, so every new question began with weeks of cleaning.",
+                how_title: "How It Works",
+                how_p1: "Every survey is converted into the same set of tables, with the same names for stops, lines, trips and questionnaires.",
+                how_p2: "Checks compare the tables with each other and with the source files. What cannot be explained is reported, not silently fixed.",
+                how_p3: "For rail, each surveyed station gets its own page: how many boarded, at what hour, and where they came from.",
+                how_p4: "For buses, the counts at every stop show how many passengers were on board along each street of the route.",
+                map_title: "Two Surveys You Can Turn",
+                map_desc: "Both scenes are drawn from the viewers' own data. Drag to turn, or point at a station or a street.",
+                impact_title: "Why It Matters",
+                impact_text: "Planners, researchers and the public now look at the same numbers, in the same place, without asking for a file first.",
+            },
+            project_quote: "Data that only its owner can read is not evidence yet.",
+            cta_button: "Get in Touch",
+        },
         brt_article: {
             title: "BRT Corridor Analysis — Powered by Replan",
             subtitle: "Israel · Netivei Ayalon · BRT",
@@ -656,6 +684,8 @@ export const translations = {
         },
         related_work: {
             heading: "More Case Studies",
+            transit_title: "Public Transport Passenger Surveys",
+            transit_desc: "Rail and bus surveys in one format, open to everyone.",
             cordon_title: "National Cordon & Screenline Survey",
             cordon_desc: "Coordinating 355 count stations across three transport authorities.",
             jerusalem_title: "Jerusalem Congestion Pricing Study",
@@ -683,6 +713,12 @@ export const translations = {
                 ai: "AI"
             },
             projects: {
+                transit: {
+                    title: "Public Transport Passenger Surveys",
+                    desc: "Rail-station and on-board bus surveys brought into one format, with two public viewers for exploring every station and line.",
+                    tags: ["Survey Data", "Data Standards", "Public Viewers"],
+                    status: "Live"
+                },
                 jerusalem: {
                     title: "Jerusalem Congestion Pricing Study",
                     desc: "Agent-based evaluation of congestion pricing and shared autonomous vehicles impact on urban mobility using MATSim simulation.",
@@ -1267,6 +1303,34 @@ export const translations = {
             cta_heading: "רוצים מתודולוגיה כזו מאחורי החלטות התחבורה שלכם?",
             cta_button: "צרו קשר",
         },
+        transit_article: {
+            title: "סקרי נוסעים בתחבורה ציבורית",
+            subtitle: "תחנות רכבת / סקרי אוטובוס",
+            hero_text: "סקרי נוסעים מראים מי נוסע, מאיפה ולמה. הם היו מפוזרים בקבצים שכל קבלן בנה אחרת. איחדתי אותם לפורמט אחד ובניתי מעליו שני אתרים ציבוריים.",
+            stats: {
+                stations_value: "32", stations_label: "תחנות רכבת שנסקרו",
+                rail_value: "26,640", rail_label: "שאלוני רכבת",
+                trips_value: "20,618", trips_label: "נסיעות אוטובוס בגוש דן",
+                bus_value: "221,642", bus_label: "שאלוני אוטובוס בגוש דן",
+            },
+            project_team: "העבודה",
+            project_team_desc: "קבלנים ביצעו את עבודת השטח עבור רשויות התחבורה, ובהן נתיבי איילון. החלק שלי מתחיל כשהקבצים מגיעים: פורמט הנתונים המשותף, ההמרה והבקרה, ושני האתרים.",
+            blog_section: {
+                title: "מקבצים מפוזרים למפה שכל אחד יכול לפתוח",
+                intro: "סקר שימושי רק אם גם מי שבא אחריך יכול לקרוא אותו. שמות העמודות, קודי התחנות ומבנה הקבצים השתנו מסקר לסקר, ולכן כל שאלה חדשה התחילה בשבועות של ניקוי נתונים.",
+                how_title: "איך זה עובד",
+                how_p1: "כל סקר מומר לאותה מערכת טבלאות, עם אותם שמות לתחנות, לקווים, לנסיעות ולשאלונים.",
+                how_p2: "בדיקות משוות את הטבלאות זו לזו ולקובצי המקור. מה שאין לו הסבר מדווח, ולא מתוקן בשקט.",
+                how_p3: "ברכבת, לכל תחנה שנסקרה יש עמוד משלה: כמה עלו, באיזו שעה ומאיפה הגיעו.",
+                how_p4: "באוטובוסים, הספירות בכל תחנה מראות כמה נוסעים היו באוטובוס בכל רחוב לאורך המסלול.",
+                map_title: "שני סקרים שאפשר לסובב",
+                map_desc: "שתי הסצנות מצוירות מהנתונים של האתרים עצמם. גררו כדי לסובב, או הצביעו על תחנה או על רחוב.",
+                impact_title: "למה זה חשוב",
+                impact_text: "מתכננים, חוקרים והציבור מסתכלים עכשיו על אותם מספרים, באותו מקום, בלי לבקש קודם קובץ.",
+            },
+            project_quote: "נתונים שרק הבעלים שלהם יודע לקרוא הם עדיין לא עדות.",
+            cta_button: "צרו קשר",
+        },
         brt_article: {
             title: "ניתוח פרוזדור BRT — מבוסס Replan",
             subtitle: "ישראל · נתיבי איילון · BRT",
@@ -1382,6 +1446,8 @@ export const translations = {
         },
         related_work: {
             heading: "עוד מקרי בוחן",
+            transit_title: "סקרי נוסעים בתחבורה ציבורית",
+            transit_desc: "סקרי רכבת ואוטובוס בפורמט אחד, פתוחים לכולם.",
             cordon_title: "סקר חיץ וחגורה ארצי",
             cordon_desc: "תיאום 355 תחנות ספירה בין שלוש רשויות תחבורה.",
             jerusalem_title: "מחקר אגרת גודש בירושלים",
@@ -1409,6 +1475,12 @@ export const translations = {
                 ai: "בינה מלאכותית"
             },
             projects: {
+                transit: {
+                    title: "סקרי נוסעים בתחבורה ציבורית",
+                    desc: "סקרי תחנות רכבת ואוטובוסים שאוחדו לפורמט אחד, עם שני אתרים ציבוריים לכל תחנה וכל קו.",
+                    tags: ["נתוני סקרים", "תקני נתונים", "אתרים ציבוריים"],
+                    status: "פעיל"
+                },
                 jerusalem: {
                     title: "מחקר אגרת גודש בירושלים",
                     desc: "הערכה מבוססת סוכנים של אגרות גודש ורכבים אוטונומיים שיתופיים והשפעתם על ניידות עירונית באמצעות סימולציית MATSim.",

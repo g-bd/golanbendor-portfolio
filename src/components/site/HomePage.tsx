@@ -7,7 +7,7 @@ import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
 import { living } from '@/data/livingContent';
 import { editorialWords } from '@/data/editorialContent';
-import { asset, EMAIL, external, HOME_SECTIONS, logo, WHATSAPP } from '@/lib/site';
+import { EMAIL, external, HOME_SECTIONS, logo, WHATSAPP } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import CityWorld from '@/components/living/CityWorld';
 import DayTimeline, { DayReadout, RoadTip } from '@/components/living/DayTimeline';
@@ -16,17 +16,17 @@ import AiStory from '@/components/living/AiStory';
 import Papers from '@/components/living/Papers';
 import Library from '@/components/living/Library';
 import Person from '@/components/living/Person';
+import ProjectStill from '@/components/site/ProjectStill';
+import Transit from '@/components/living/Transit';
 import Finale from '@/components/living/Finale';
 import SceneCanvas from '@/components/living/SceneCanvas';
 import { city, clock } from '@/components/living/cityStore';
-import AmbientVideo from './AmbientVideo';
 import RoadRail from './RoadRail';
 import CaseDialog from './CaseDialog';
 import CountUp from './CountUp';
 import GlobalStory from './GlobalStory';
 import MediaStory from './MediaStory';
 
-const LOGOS = ['mot.png', 'ayalon.svg', 'netivei_israel.jpg', 'jtmt.jpg', 'cbs.jpg'];
 const TIMES = [32, 52, 72];
 
 // The home page is one continuous shot. A fixed WebGL city (CityWorld) sits behind the
@@ -127,7 +127,7 @@ export default function HomePage() {
             <section id="work" className="acts">
                 {t.projects.map((p, i) => (
                     <article key={p.id} id={p.id} className="act">
-                        <img className="act-fallback" src={asset(p.image)} alt="" loading="lazy" />
+                        <ProjectStill slug={p.path} className="act-fallback" sizes="(max-width: 900px) 100vw, 40vw" />
                         <div className="act-window" aria-hidden="true"><p className="act-place"><strong>{l.acts[i].place}</strong>{l.acts[i].note}</p></div>
                         <div className="act-copy">
                             <p className="act-name">{p.name}</p>
@@ -138,7 +138,6 @@ export default function HomePage() {
                                 <span>{l.times}</span>{TIMES.map(bin => <button key={bin} dir="ltr" aria-pressed={time === bin} onClick={() => chooseTime(bin)}>{clock(bin)}</button>)}
                                 <DayReadout />
                             </div>}
-                            {p.id === 'build' && p.video && <div className="act-video"><AmbientVideo name={p.video} poster={p.image} enabled={motion} /></div>}
                             <p className="act-finding">{p.finding}</p>
                             <div className="act-links">
                                 <a className="text-link" href={`/${language}/work/${p.path}/`}>{p.caseLink}<ArrowUpRight size={18} /></a>
@@ -152,6 +151,7 @@ export default function HomePage() {
             <div className="after-city">
                 <section className="shell more" aria-labelledby="more-title">
                     <div className="lead"><h2 id="more-title">{language === 'he' ? 'עוד פרויקטים' : 'More projects'}</h2><a className="text-link" href={`/${language}/work/`}>{t.more}<ArrowUpRight size={17} /></a></div>
+                    <Transit />
                     <div className="scenes">
                         {t.other.map(p => {
                             const key = p.path as 'google' | 'counts' | 'beersheva';
@@ -166,6 +166,10 @@ export default function HomePage() {
                                 </article>
                             );
                         })}
+                    </div>
+                    <div className="tools">
+                        <h3>{l.tools.title}</h3>
+                        <ul>{l.tools.items.map(tool => <li key={tool.href}><a href={tool.href} {...external}><strong>{tool.name}</strong><span>{tool.text}</span><ArrowUpRight size={20} /></a></li>)}</ul>
                     </div>
                     <div className="partners">
                         <p>{l.partners}</p>

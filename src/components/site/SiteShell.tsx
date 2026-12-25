@@ -52,7 +52,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
             frame = 0;
             const delta = target - current;
             current = !motion || Math.abs(delta) < 0.0005 ? target : current + delta * 0.16;
-            html.style.setProperty('--scroll-progress', current.toFixed(4));
+            // On the header only: on <html> it would restyle every element of the page on each frame.
+            document.querySelector<HTMLElement>('.site-header')?.style.setProperty('--scroll-progress', current.toFixed(4));
             // The phone header car gets the same speed/pitch physics as the desktop rail car.
             const step = current === target ? 0 : delta * 16;
             driveCar(document.querySelector<HTMLElement>('.header-car'), step, step ? velocity : 0);

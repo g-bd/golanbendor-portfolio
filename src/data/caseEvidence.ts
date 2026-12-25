@@ -7,6 +7,10 @@ export const evidenceLabels = {
   he: { role: 'התרומה שלי', delivered: 'התוצר', use: 'מה זה מאפשר', figure: 'מה רואים כאן' },
 };
 export const caseEvidence: Record<ProjectSlug, Record<Language, Evidence>> = {
+  transit: {
+    en: { role: 'Designing the shared format, converting and checking the surveys, and building both viewers.', delivered: 'Two public websites: one for rail stations, one for on-board bus surveys.', use: 'Opening a station or a bus line and seeing who travels, without asking anyone for a file.', caption: 'Rail columns are boardings counted at each station on its own survey date, between 2021 and 2025; they do not add up to one day. Bus walls are passengers counted on board, summed over the surveyed trips. Trains and moving dots are an illustration.' },
+    he: { role: 'תכנון הפורמט המשותף, המרת הסקרים ובדיקתם, ובניית שני האתרים.', delivered: 'שני אתרים ציבוריים: אחד לתחנות הרכבת ואחד לסקרי האוטובוס.', use: 'לפתוח תחנה או קו אוטובוס ולראות מי נוסע, בלי לבקש קובץ מאף אחד.', caption: 'עמודות הרכבת הן עולים שנספרו בכל תחנה בתאריך הסקר שלה, בין 2021 ל־2025, ואינן מסתכמות ליום אחד. קירות האוטובוס הם נוסעים שנספרו באוטובוס, בסיכום הנסיעות שנסקרו. הרכבות והנקודות הנעות הן המחשה.' },
+  },
   counts: {
     en: { role: 'Developing a centrality-based method for selecting metropolitan traffic-count locations.', delivered: 'A ranked, zone-based sample of eligible road segments across four metropolitan models.', use: 'Planning a practical survey when budget and field conditions make counting every road impossible.', caption: 'Selected road segments and traffic zones. Centrality describes network structure; it is not a measurement of traffic volume.' },
     he: { role: 'פיתוח שיטה מבוססת מרכזיות לבחירת מיקומים לספירות תנועה במטרופולינים.', delivered: 'מדגם מדורג של מקטעי כביש מתאימים, בחלוקה לאזורי תנועה בארבעה מודלים מטרופוליניים.', use: 'תכנון סקר מעשי כאשר התקציב ותנאי השטח אינם מאפשרים לספור בכל כביש.', caption: 'מקטעי כביש שנבחרו ואזורי תנועה. המרכזיות מתארת את מבנה הרשת; היא אינה מדידה של נפח התנועה.' },

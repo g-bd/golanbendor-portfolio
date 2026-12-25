@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowUpRight, ArrowDown, Check } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { asset, external } from '@/lib/site';
+import { asset, external, VIEWERS } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import { pageWords } from '@/data/siteContent';
 import { projectOrder, projectAssets, ProjectSlug } from '@/data/siteLinks';
@@ -14,6 +14,9 @@ import Visual from './Visual';
 import MethodStory from './MethodStory';
 import ChapterNavigation from './ChapterNavigation';
 import SceneCanvas from '@/components/living/SceneCanvas';
+import { TransitScene } from '@/components/living/Transit';
+import { living } from '@/data/livingContent';
+import ProjectStill from '@/components/site/ProjectStill';
 import StageMap from '@/components/site/StageMap';
 import { caseEvidence, evidenceLabels } from '@/data/caseEvidence';
 
@@ -78,7 +81,7 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                         <a href="#overview" className="text-link">{w.scroll}<ArrowDown size={18} /></a>
                     </div>
                     <div className={`case-hero-media ${slug === 'cordon' ? 'map-cover' : ''}`}>
-                        {slug === 'google' || slug === 'counts' || slug === 'beersheva' ? <SceneCanvas name={slug} still={slug} drag /> : <Visual source={source} alt={a.title} />}
+                        {slug === 'google' || slug === 'counts' || slug === 'beersheva' ? <SceneCanvas name={slug} still={slug} drag /> : slug === 'transit' ? <SceneCanvas name="bus" still="bus" drag /> : <Visual source={source} alt={a.title} />}
                         <span className="case-image-label eyebrow">{w.chapter} / {pad(projectOrder.indexOf(slug) + 1)}</span>
                     </div>
                 </div>
@@ -118,7 +121,8 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                         <div className="method-map" style={{ '--draw': ((active + 1) / total).toFixed(3) } as React.CSSProperties}>
                             <StageMap labels={t.cordon_article.map.regions} total={355} stationsLabel={t.cordon_article.map.stations} count={Math.round(((active + 1) / total) * 355)} />
                         </div>
-                    ) : slug === 'counts' ? active => <CountsMethodMap active={active} /> : undefined} />
+                    ) : slug === 'transit' ? active => <div className="method-scene"><SceneCanvas key={active === 2 ? 'rail' : 'bus'} name={active === 2 ? 'rail' : 'bus'} still={active === 2 ? 'rail' : 'bus'} /></div>
+                        : slug === 'counts' ? active => <CountsMethodMap active={active} /> : undefined} />
 
                 <section id="evidence" className="case-evidence">
                     <Label>{w.evidence}</Label>
@@ -126,6 +130,7 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                     <p>{b.map_desc || b.maps_intro || (slug === 'brt' ? w.previewVideo : b.video_desc)}</p>
                     {isMap
                         ? <ScientificMaps kind={slug} article={a} />
+                        : slug === 'transit' ? <div className="transit-pair">{(['rail', 'bus'] as const).map(name => <div key={name}><TransitScene name={name} /><h3>{living[language].transit[name].title}</h3><a className="text-link" href={VIEWERS[name]} {...external}>{living[language].transit.open}<ArrowUpRight size={17} /></a></div>)}</div>
                         : <div className="evidence-video"><Visual source={source} alt={b.video_title} controls /></div>}
                     <p className="evidence-caption"><span>{proofLabels.figure}</span>{proof.caption}</p>
                     {slug === 'google' && <GoogleReview />}
@@ -181,7 +186,7 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                         <a className="text-link" href={`/${language}/work/${next}/`}>{w.read}<ArrowUpRight size={19} /></a>
                         <a className="text-link secondary" href={`/${language}/work/`}>{w.projects}<ArrowUpRight size={17} /></a>
                     </div>
-                    <a href={`/${language}/work/${next}/`} aria-label={t.related_work[`${next}_title`]} onClick={markViewTransition}><img src={asset(projectAssets[next].image)} alt="" loading="lazy" /></a>
+                    <a href={`/${language}/work/${next}/`} aria-label={t.related_work[`${next}_title`]} onClick={markViewTransition}><ProjectStill slug={next} sizes="(max-width: 760px) 100vw, 520px" /></a>
                 </section>
             </div>
         </article>

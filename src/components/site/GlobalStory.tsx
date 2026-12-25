@@ -21,7 +21,7 @@ export default function GlobalStory() {
     return (
         <section id="global" className="global-story shell section-pad">
             <div className="lead"><h2>{living[language].talks.title}</h2><p>{living[language].talks.text}</p></div>
-            <TalksMap />
+            <TalksMap motion={motion} />
             <div className="awards-block reveal">
                 <Label>{t.recognitionLabel}</Label>
                 <div className="awards">{t.awards.slice(0, 3).map(([year, title, desc]) => <article key={title}><p className="eyebrow">{year}</p><h3>{title}</h3><p>{desc}</p></article>)}</div>

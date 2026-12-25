@@ -11,7 +11,9 @@ export interface LivingContent {
     papers: { scenes: [string, string, string]; read: string; note: string };
     projects: Record<'google' | 'counts' | 'beersheva', { text: string; hint: string }>; again: string;
     day: { title: string; text: string; alt: string; note: string };
-    talks: { title: string; text: string; map: string; km: string; from: string; note: string };
+    transit: { title: string; text: string; open: string; note: string } & Record<'rail' | 'bus', { title: string; text: string; unit: string; alt: string }>;
+    tools: { title: string; items: { name: string; text: string; href: string }[] };
+    talks: { title: string; text: string; map: string; km: string; from: string; cities: string; farthest: string };
 }
 
 export const living: Record<Language, LivingContent> = {
@@ -47,7 +49,17 @@ export const living: Record<Language, LivingContent> = {
         },
         again: 'Drive it again',
         day: { title: 'A day in the city, as an object.', text: 'Every wall is a road. Its height is the traffic on it. At 07:45 the whole city stands up.', alt: 'Architectural model of Jerusalem’s roads rising and falling with traffic over 24 hours', note: 'Rendered from the same simulation: both directions of each road combined, unexpanded counts.' },
-        talks: { title: 'Every line starts in Tel Aviv.', text: 'Conferences, workshops and research visits, at their true direction from home.', map: 'Map of conference and research cities centred on Tel Aviv', km: 'km', from: 'from Tel Aviv', note: 'Azimuthal map centred on Tel Aviv. Distances are compressed toward the edge so Europe stays readable.' },
+        transit: {
+            title: 'Who is on board?', text: 'Passenger surveys used to sit in separate files. I put them into one format and built two public viewers, so anyone can open a station or a bus line and see who travels.',
+            open: 'Open the live viewer', note: 'Trains and moving dots are an illustration. Stations were surveyed on different dates between 2021 and 2025, so the columns do not add up to one day.',
+            rail: { title: 'Rail stations', text: '32 stations and 26,640 questionnaires. Each column is the number of passengers counted boarding at that station on its survey date.', unit: 'boardings', alt: 'Three-dimensional map of Israel’s railway with a column of counted boardings at each of the 32 surveyed stations' },
+            bus: { title: 'Buses in the Tel Aviv area', text: '20,618 surveyed trips and 221,642 questionnaires, 2020 to 2025. The higher the wall, the more passengers were counted on board along that street.', unit: 'passengers counted on board', alt: 'Three-dimensional street map of the Tel Aviv area; wall height is the number of bus passengers counted on board' },
+        },
+        tools: { title: 'Also live', items: [
+            { name: 'Metadata kit', text: 'AI skills that write, check and package transport-data documentation.', href: 'https://mot-metadata-kit.pages.dev' },
+            { name: 'From Data to Planning 2026', text: 'The conference website, with an agenda you travel through.', href: 'https://mot-data-conference-2026.pages.dev' },
+        ] },
+        talks: { title: 'Every line starts in Tel Aviv.', text: 'Conferences, workshops and research visits. Pick a city and the globe turns to it.', map: 'Map of conference and research cities centred on Tel Aviv', km: 'km', from: 'from Tel Aviv', cities: 'cities', farthest: 'The farthest is' },
     },
     he: {
         hero: ['מדע שמניע', 'ערים קדימה'],
@@ -81,6 +93,16 @@ export const living: Record<Language, LivingContent> = {
         },
         again: 'עוד סיבוב',
         day: { title: 'יום אחד בעיר, כחפץ.', text: 'כל קיר הוא דרך. הגובה הוא התנועה שעליה. ב־07:45 כל העיר נעמדת.', alt: 'מודל אדריכלי של דרכי ירושלים שעולה ויורד עם התנועה לאורך 24 שעות', note: 'עובד מאותה סימולציה: שני כיווני הנסיעה מאוחדים, ספירות לא מנופחות.' },
-        talks: { title: 'כל קו מתחיל בתל אביב.', text: 'כנסים, סדנאות וביקורי מחקר, בכיוון האמיתי שלהם מהבית.', map: 'מפת ערי הכנסים והמחקר, שמרכזה תל אביב', km: 'ק״מ', from: 'מתל אביב', note: 'מפה אזימוטלית שמרכזה תל אביב. המרחקים נדחסים לקראת השוליים כדי שאירופה תישאר קריאה.' },
+        transit: {
+            title: 'מי נוסע כאן?', text: 'סקרי נוסעים היו מפוזרים בקבצים נפרדים. איחדתי אותם לפורמט אחד ובניתי שני אתרים ציבוריים, כך שכל אחד יכול לפתוח תחנה או קו אוטובוס ולראות מי נוסע.',
+            open: 'לאתר הפעיל', note: 'הרכבות והנקודות הנעות הן המחשה. התחנות נסקרו בתאריכים שונים בין 2021 ל־2025, ולכן העמודות אינן מסתכמות ליום אחד.',
+            rail: { title: 'תחנות הרכבת', text: '32 תחנות ו־26,640 שאלונים. כל עמודה היא מספר הנוסעים שנספרו עולים בתחנה בתאריך הסקר שלה.', unit: 'עולים', alt: 'מפה תלת־ממדית של מסילות ישראל, ובכל אחת מ־32 התחנות שנסקרו עמודה של מספר העולים שנספרו' },
+            bus: { title: 'אוטובוסים בגוש דן', text: '20,618 נסיעות שנסקרו ו־221,642 שאלונים, 2020 עד 2025. ככל שהקיר גבוה יותר, כך נספרו יותר נוסעים באוטובוסים שעברו ברחוב הזה.', unit: 'נוסעים שנספרו באוטובוסים', alt: 'מפת רחובות תלת־ממדית של גוש דן; גובה הקיר הוא מספר נוסעי האוטובוס שנספרו' },
+        },
+        tools: { title: 'כלים נוספים באוויר', items: [
+            { name: 'ערכת מטא־דאטה', text: 'כלי AI שכותבים, בודקים ואורזים תיעוד של נתוני תחבורה.', href: 'https://mot-metadata-kit.pages.dev' },
+            { name: 'מנתונים לתכנון 2026', text: 'אתר הכנס, עם סדר יום שנוסעים לאורכו.', href: 'https://mot-data-conference-2026.pages.dev' },
+        ] },
+        talks: { title: 'כל קו מתחיל בתל אביב.', text: 'כנסים, סדנאות וביקורי מחקר. בחרו עיר, והגלובוס יסתובב אליה.', map: 'מפת ערי הכנסים והמחקר, שמרכזה תל אביב', km: 'ק״מ', from: 'מתל אביב', cities: 'ערים', farthest: 'הרחוקה ביותר היא' },
     },
 };

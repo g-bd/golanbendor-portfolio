@@ -4,7 +4,7 @@
 // Loaded on demand from CityWorld; nothing here touches React.
 import {
     AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, GLSL3, InstancedBufferAttribute,
-    InstancedBufferGeometry, Mesh, NearestFilter, NormalBlending, PerspectiveCamera, Points, RedFormat, Scene, ShaderMaterial, UnsignedByteType,
+    InstancedBufferGeometry, LineSegments, Mesh, NearestFilter, NormalBlending, PerspectiveCamera, Points, RedFormat, Scene, ShaderMaterial, UnsignedByteType,
     Vector2, Vector3, WebGLRenderer,
 } from 'three';
 
@@ -140,7 +140,7 @@ attribute float aOrder; uniform float uPins; uniform float uPixel;
 varying float vOn;
 void main() {
     vOn = smoothstep(aOrder * 0.6, aOrder * 0.6 + 0.4, uPins);
-    vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, (1.0 - vOn) * 26.0, 0.0), 1.0);
+    vec4 mv = modelViewMatrix * vec4(position.x, position.y * vOn + (position.y > 0.0 ? (1.0 - vOn) * 26.0 : 0.0), position.z, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = 7.0 * uPixel;
 }
@@ -196,10 +196,15 @@ export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Mo
     walls.material.transparent = false; walls.material.depthWrite = true;   // solid, so near roads hide far ones
     const roads = new Mesh(ribbonShape, material(RIBBON_VERTEX, RIBBON_FRAGMENT, { uGlow: { value: 0 } }));
     const pinShape = new BufferGeometry(), pinCount = morphs.pins.length / 2;
-    pinShape.setAttribute('position', new BufferAttribute(Float32Array.from({ length: pinCount * 3 }, (_, i) => i % 3 === 1 ? 0.6 : morphs.pins[Math.floor(i / 3) * 2 + (i % 3 ? 1 : 0)] / 10), 3));
+    pinShape.setAttribute('position', new BufferAttribute(Float32Array.from({ length: pinCount * 3 }, (_, i) => i % 3 === 1 ? 7 : morphs.pins[Math.floor(i / 3) * 2 + (i % 3 ? 1 : 0)] / 10), 3));
     pinShape.setAttribute('aOrder', new BufferAttribute(Float32Array.from({ length: pinCount }, (_, i) => (morphs.pins[i * 2 + 1] / 10 + 115) / 230), 1));
     const pins = new Points(pinShape, material(PIN_VERTEX, PIN_FRAGMENT));
-    [walls, glow, roads, pins].forEach((object, i) => { object.frustumCulled = false; object.renderOrder = i; scene.add(object); });
+    // Every count station stands on a thin pole over the road it is planned for.
+    const poleShape = new BufferGeometry(), top = pinShape.getAttribute('position'), order = pinShape.getAttribute('aOrder');
+    poleShape.setAttribute('position', new BufferAttribute(Float32Array.from({ length: pinCount * 6 }, (_, i) => { const n = Math.floor(i / 6), k = i % 6; return k === 4 ? 0 : top.array[n * 3 + k % 3]; }), 3));
+    poleShape.setAttribute('aOrder', new BufferAttribute(Float32Array.from({ length: pinCount * 2 }, (_, i) => order.array[Math.floor(i / 2)]), 1));
+    const poles = new LineSegments(poleShape, material(PIN_VERTEX, 'uniform vec3 uPin; varying float vOn; out vec4 color; void main() { color = vec4(uPin, 0.5 * vOn); }'));
+    [walls, glow, roads, poles, pins].forEach((object, i) => { object.frustumCulled = false; object.renderOrder = i; scene.add(object); });
 
     let width = 1, height = 1, ratio = 1;
     const target = new Vector3(), ray = new Vector3();
@@ -228,7 +233,7 @@ export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Mo
             shared.uFrom.value.set(+(v.from === 0), +(v.from === 1), +(v.from === 2)); shared.uTo.value.set(+(v.to === 0), +(v.to === 1), +(v.to === 2));
             shared.uMix.value = v.mix; shared.uBin.value = v.bin; shared.uTime.value = v.clockTime; shared.uHeight.value = v.height; shared.uDistance.value = v.distance;
             const survey = (v.to === 1 ? v.mix : 0) + (v.from === 1 ? 1 - v.mix : 0);
-            shared.uPins.value = Math.max(0, (survey - 0.72) / 0.28); pins.visible = shared.uPins.value > 0;
+            shared.uPins.value = Math.max(0, (survey - 0.72) / 0.28); pins.visible = poles.visible = shared.uPins.value > 0;
             renderer.render(scene, camera);
         },
         /** Nearest Jerusalem road under the pointer, or -1. Highlights it on the next frame. */
@@ -252,7 +257,7 @@ export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Mo
             return best;
         },
         dispose() {
-            [glow, walls, roads, pins].forEach(object => { object.geometry.dispose(); object.material.dispose(); });
+            [glow, walls, roads, poles, pins].forEach(object => { object.geometry.dispose(); object.material.dispose(); });
             texture.dispose(); renderer.dispose();
         },
     };

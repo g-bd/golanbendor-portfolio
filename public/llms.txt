@@ -67,7 +67,13 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    - Scope: 28 cordon & screenline lines, 355 count stations, ~2,115 km of survey lines, executed by Netivei Israel, Netivei Ayalon and JTMT under the Ministry of Transport's "Models Round Table".
    - Method: Lines defined relative to model boundaries; every crossing road becomes a count station; one shared GeoPackage as the binding execution plan; synchronized timing rules (region within two months, each line within 1–2 days) so entry/exit balances can be verified; unified vehicle classification and QC.
 
-7. **AI-Enhanced Workflows**
+7. **Public Transport Passenger Surveys** (Article: drbendor.com/en/work/transit)
+   - Focus: Bringing rail-station and on-board bus passenger surveys into one data format and opening them in two public viewers.
+   - Scope: 32 rail stations and 26,640 questionnaires (2021–2025); Tel Aviv area buses, 20,618 surveyed trips and 221,642 questionnaires (2020–2025).
+   - Method: Every survey is converted to the same tables (stops, lines, trips, questionnaires) and checked against the source files; anything unexplained is reported rather than silently fixed.
+   - Live: https://mot-rail-viewer.pages.dev (rail stations), https://mot-onboard-viewer.pages.dev (on-board bus surveys).
+
+8. **AI-Enhanced Workflows**
    - Focus: Pioneering AI-Native Development to accelerate simulation pipelines and automate complex spatial SQL queries.
 
 # Site Pages

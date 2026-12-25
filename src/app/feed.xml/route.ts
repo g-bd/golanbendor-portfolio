@@ -11,6 +11,15 @@ export async function GET() {
   const items = [
     ...fieldNotes.map(note => ({ title: note.copy.en.title, titleHe: note.copy.he.title, link: `${baseUrl}/en/notes/${note.slug}/`, linkHe: `${baseUrl}/he/notes/${note.slug}/`, description: note.copy.en.intro, descriptionHe: note.copy.he.intro, pubDate: new Date('2026-09-08').toUTCString(), category: 'Field Notes' })),
     {
+      title: 'Public Transport Passenger Surveys — Rail and Bus Data in One Format',
+      titleHe: 'סקרי נוסעים בתחבורה ציבורית — נתוני רכבת ואוטובוס בפורמט אחד',
+      link: `${baseUrl}/en/work/transit`,
+      linkHe: `${baseUrl}/he/work/transit`,
+      description: 'Passenger surveys from 32 rail stations and the Tel Aviv area buses, converted to one data format, checked, and opened in two public viewers.',
+      pubDate: new Date('2026-12-25').toUTCString(),
+      category: 'Case Study',
+    },
+    {
       title: "Israel's 2026 National Cordon & Screenline Survey — Methodology & Coordination",
       titleHe: 'סקר ספירות חיץ וחגורה הארצי 2026 — מתודולוגיה ותיאום',
       link: `${baseUrl}/en/work/cordon`,

@@ -1,9 +1,9 @@
 'use client';
 
+import ProjectStill from '@/components/site/ProjectStill';
 import { useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { asset } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import { pageWords } from '@/data/siteContent';
 import { projectOrder, projectAssets, ProjectCategory, ProjectSlug } from '@/data/siteLinks';
@@ -12,10 +12,6 @@ import Breadcrumb from './Breadcrumb';
 
 type Filter = 'all' | ProjectCategory;
 const FILTERS: Filter[] = ['all', 'analytics', 'policy', 'simulation', 'ai'];
-// `x-thumbnail.jpg` has an 800px `x-thumbnail-sm.jpg` sibling; other images have none.
-/** Projects with their own Blender still (scripts/living/projects.py). */
-const RENDERED: ProjectSlug[] = ['google', 'counts', 'beersheva'];
-const smallThumb = (image: string) => (image.endsWith('-thumbnail.jpg') ? image.replace('-thumbnail.jpg', '-thumbnail-sm.jpg') : image);
 
 // Searchable, filterable index of every case study. Copy comes from translations.work_index.
 export default function ProjectIndex() {
@@ -89,9 +85,7 @@ export default function ProjectIndex() {
                     return (
                         <a key={key} className={`directory-card accent-${projectAssets[key].color}`} href={`/${language}/work/${key}/`} onClick={markViewTransition}>
                             <div className="directory-image">
-                                {RENDERED.includes(key)
-                                    ? ['dark', 'light'].map(theme => <img key={theme} className={`theme-only-${theme}`} src={`/city/projects/${key}-${theme}-sm.webp`} srcSet={`/city/projects/${key}-${theme}-sm.webp 800w, /city/projects/${key}-${theme}.webp 1600w`} sizes="(max-width: 760px) 100vw, 580px" alt="" loading="lazy" />)
-                                    : <img src={asset(smallThumb(projectAssets[key].image))} srcSet={`${asset(smallThumb(projectAssets[key].image))} 800w, ${asset(projectAssets[key].image)} 1400w`} sizes="(max-width: 760px) 100vw, 580px" alt="" loading="lazy" />}
+                                <ProjectStill slug={key} sizes="(max-width: 760px) 100vw, 580px" />
                                 <span className="directory-status eyebrow">{item.status}</span>
                                 <span className="directory-arrow"><ArrowUpRight /></span>
                             </div>

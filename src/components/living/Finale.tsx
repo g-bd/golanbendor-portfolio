@@ -16,7 +16,7 @@ export default function Finale({ motion, children }: { motion: boolean; children
     const onChange = useCallback((box: DOMRect, vh: number) => {
         if (box.top > vh && document.documentElement.dataset.handoff) { delete document.documentElement.dataset.handoff; window.dispatchEvent(new Event('road:release')); }
         // The footer pushes the scene up at the very end. The rail goes up with it, so the two roads stay joined.
-        document.documentElement.style.setProperty('--rail-lift', `${Math.min(0, Math.max(-vh, box.bottom - vh)).toFixed(1)}px`);
+        document.querySelector<HTMLElement>('.road-nav')?.style.setProperty('--rail-lift', `${Math.min(0, Math.max(-vh, box.bottom - vh)).toFixed(1)}px`);
         // Phones: message first; then the road holds the screen while the car drives it.
         const small = window.innerWidth <= 900, copy = small && root.current?.querySelector('.finale-copy')?.getBoundingClientRect();
         signal.set(!motion ? 1 : copy ? Math.min(1, Math.max(0, (vh * .95 - copy.bottom) / Math.max(1, box.bottom - copy.bottom - vh * .1))) : Math.min(1, Math.max(0, (vh * .9 - box.top) / Math.max(1, box.height - vh * .2))));

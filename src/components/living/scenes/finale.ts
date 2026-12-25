@@ -156,7 +156,7 @@ export async function finaleScene({ environment }: { environment: () => Texture 
     const lay = (rtl: boolean) => {
         host ??= document.querySelector('.finale .scene');
         // The rail rises with the scene when the footer comes in; set here too, so both are measured in the same frame.
-        if (host) page.style.setProperty('--rail-lift', `${Math.min(0, Math.max(-innerHeight, host.getBoundingClientRect().bottom - innerHeight)).toFixed(1)}px`);
+        if (host) document.querySelector<HTMLElement>('.road-nav')?.style.setProperty('--rail-lift', `${Math.min(0, Math.max(-innerHeight, host.getBoundingClientRect().bottom - innerHeight)).toFixed(1)}px`);
         const lane = document.querySelector('.road-line')?.getBoundingClientRect(), car = document.querySelector('.road-car')?.getBoundingClientRect(), box = host?.getBoundingClientRect();
         if (!box) return;
         rail = !!lane && lane.width > 0 && !!car; home = !rail || Math.abs(car!.top + car!.height / 2 - lane!.bottom) < 7;

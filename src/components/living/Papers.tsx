@@ -18,7 +18,7 @@ export default function Papers({ papers }: { papers: Paper[] }) {
     const [active, setActive] = useState(0);
     const show = useCallback((i: number) => { signal.set(i); setActive(i); list.current?.parentElement?.querySelector('canvas')?.dispatchEvent(new Event('scene:redraw')); }, [signal]);
     useSectionProgress(list, useCallback((_: DOMRect, viewport: number) => {
-        const line = viewport * (window.innerWidth <= 900 ? .72 : .5), rows = [...(list.current?.children ?? [])].map(e => { const b = e.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - line); });
+        const line = viewport * (window.innerWidth <= 900 ? .72 : .5), rows = [...(list.current?.querySelectorAll('.papers-item') ?? [])].map(e => { const b = e.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - line); });
         const nearest = rows.indexOf(Math.min(...rows)); if (nearest >= 0 && nearest !== signal.progress) show(nearest);
     }, [show, signal]));
     return (

@@ -3,7 +3,7 @@
 import { useLanguage } from '@/context/LanguageContext';
 
 // JSON-LD structured data for the home page (Person, WebSite, ProfilePage, ScholarlyArticle,
-// VideoObject, FAQPage, ProfessionalService, Course, HowTo, LocalBusiness, Speakable).
+// VideoObject, ProfessionalService, Course, LocalBusiness, Speakable).
 // Carried over verbatim from the classic site; edit content here, not in HomePage.tsx.
 export default function HomeStructuredData() {
   const { language } = useLanguage();
@@ -401,116 +401,6 @@ export default function HomeStructuredData() {
         }}
       />
 
-      {/* FAQ Schema for Rich Snippets */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What is agent-based transport modeling?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Agent-based transport modeling simulates individual travelers as autonomous agents making decisions about routes, modes, and departure times. Tools like MATSim allow researchers to evaluate how millions of individual choices create network-level traffic patterns and test policy interventions."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What is MATSim?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "MATSim (Multi-Agent Transport Simulation) is an open-source framework for implementing large-scale agent-based transport simulations. It's used worldwide by researchers and transport agencies to evaluate infrastructure investments, pricing policies, and network changes."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What is robust policy evaluation in transport?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Robust policy evaluation tests transport policies under uncertainty by simulating thousands of future scenarios. Instead of assuming a single forecast, it evaluates how policies perform across different possible futures, helping decision-makers choose strategies that work well regardless of which scenario materializes."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How does congestion pricing work in cities?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Congestion pricing charges drivers fees to enter high-traffic zones during peak hours. Agent-based simulations can predict how travelers will respond - some switching routes, modes, or times - and evaluate the policy's impact on traffic, emissions, and equity before implementation."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Who uses transport simulation in Israel?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "In Israel, transport simulation is used by the Ministry of Transport, Netivei Israel (National Transport Infrastructure Company), Netivei Ayalon, and municipal planning teams like the Jerusalem Transportation Master Plan Team to evaluate major infrastructure and policy decisions."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מהי סימולציה תחבורתית מבוססת סוכנים?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "סימולציה תחבורתית מבוססת סוכנים היא שיטה למידול תנועה שבה כל נוסע מיוצג כסוכן עצמאי המקבל החלטות לגבי מסלולים, אמצעי תחבורה וזמני יציאה. כלים כמו MATSim מאפשרים לחוקרים להעריך כיצד מיליוני בחירות אישיות יוצרות דפוסי תנועה ברמת הרשת ולבחון התערבויות מדיניות."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מי משתמש בסימולציית תחבורה בישראל?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "בישראל, סימולציית תחבורה משמשת את משרד התחבורה, נתיבי ישראל, נתיבי איילון וצוותי תכנון עירוניים כמו צוות תכנית האב לתחבורה בירושלים להערכת החלטות תשתית ומדיניות מרכזיות."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מהו תמחור עומס ואיך זה עובד?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "תמחור עומס הוא מדיניות שבה נהגים משלמים דמי כניסה לאזורי תנועה צפופים בשעות שיא. סימולציות מבוססות סוכנים יכולות לחזות כיצד נוסעים יגיבו - חלקם יחליפו מסלולים, אמצעי תחבורה או זמנים - ולהעריך את השפעת המדיניות על תנועה, פליטות ושוויון לפני היישום."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מי הוא ד\"ר גולן בן דור?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "ד\"ר גולן בן דור הוא מדען ניידות עירונית המתמחה בסימולציית תחבורה, מודלים מבוססי סוכנים ו-MATSim. הוא בעל דוקטורט מאוניברסיטת תל אביב ועובד כיועץ אסטרטגי עם משרד התחבורה, נתיבי ישראל, נתיבי איילון והלמ\"ס. מחקריו מתמקדים בהערכת מדיניות תחבורה חזקה תחת אי-ודאות."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מהו MATSim?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "MATSim (Multi-Agent Transport Simulation) הוא פלטפורמת קוד פתוח ליישום סימולציות תחבורה מבוססות סוכנים בקנה מידה גדול. הוא משמש חוקרים ורשויות תחבורה ברחבי העולם להערכת השקעות בתשתיות, מדיניות תמחור ושינויים ברשת. MATSim מאפשר לחקור כיצד מיליוני החלטות אישיות יוצרות דפוסי תנועה ולבחון התערבויות מדיניות."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מהי הערכת מדיניות רובסטית?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "הערכת מדיניות רובסטית בוחנת מדיניות תחבורה תחת אי-ודאות על ידי סימולציה של אלפי תרחישי עתיד. במקום להסתמך על תחזית בודדת, היא מעריכה כיצד מדיניות מתפקדת לאורך עתידים אפשריים שונים, ומסייעת למקבלי החלטות לבחור אסטרטגיות שעובדות היטב ללא קשר לתרחיש שיתממש. גישה זו קריטית להחלטות תשתית במיליארדי שקלים."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "מה גילה ד\"ר בן דור על אגרת גודש בירושלים?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "מחקרו של ד\"ר בן דור הראה שאגרה יומית של כ-10 יורו (כ-40 שקלים) יכולה להפחית את הגעת המכוניות למרכז ירושלים ב-25%. בשילוב עם תמחור חניה, אמצעים אלו יכולים להרתיע נסיעות תוך-עירוניות, להפחית עוד יותר את הגודש והפליטות. עם זאת, הכנסת רכבים אוטונומיים משותפים ללא מדיניות תמחור עשויה להעביר משתמשים מתחבורה ציבורית, ולכן נדרש איזון בין 'גזר ומקל'."
-                }
-              }
-            ]
-          })
-        }}
-      />
-
-
       {/* ProfessionalService Schema */}
       <script
         type="application/ld+json"
@@ -579,68 +469,6 @@ export default function HomeStructuredData() {
             "availableLanguage": ["en", "he"],
             "deliveryMethod": "Corporate Training, Workshops, Keynotes",
             "url": "https://drbendor.com#consulting"
-          })
-        }}
-      />
-
-      {/* HowTo Schema for Methodology */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "HowTo",
-            "name": "How to Evaluate Transport Policy with Agent-Based Simulation",
-            "description": "A methodology for using MATSim agent-based modeling to evaluate transport policies like congestion pricing before implementation.",
-            "totalTime": "P3M",
-            "tool": [
-              { "@type": "HowToTool", "name": "MATSim" },
-              { "@type": "HowToTool", "name": "QGIS" },
-              { "@type": "HowToTool", "name": "Python" }
-            ],
-            "step": [
-              {
-                "@type": "HowToStep",
-                "position": 1,
-                "name": "Data Collection",
-                "text": "Gather travel survey data, road network topology, and demographic information for the study area."
-              },
-              {
-                "@type": "HowToStep",
-                "position": 2,
-                "name": "Population Synthesis",
-                "text": "Generate a synthetic population of agents with realistic activity patterns and travel behavior."
-              },
-              {
-                "@type": "HowToStep",
-                "position": 3,
-                "name": "Network Modeling",
-                "text": "Build the transport network including roads, public transit, and multimodal connections in MATSim format."
-              },
-              {
-                "@type": "HowToStep",
-                "position": 4,
-                "name": "Baseline Simulation",
-                "text": "Run the MATSim simulation to establish baseline traffic patterns and validate against observed data."
-              },
-              {
-                "@type": "HowToStep",
-                "position": 5,
-                "name": "Policy Scenario Testing",
-                "text": "Implement policy scenarios (e.g., congestion pricing, parking fees) and simulate agent responses."
-              },
-              {
-                "@type": "HowToStep",
-                "position": 6,
-                "name": "Robust Evaluation",
-                "text": "Run multiple scenarios with varying assumptions to evaluate policy performance under uncertainty."
-              }
-            ],
-            "author": {
-              "@type": "Person",
-              "name": "Dr. Golan Ben-Dor",
-              "url": "https://drbendor.com"
-            }
           })
         }}
       />

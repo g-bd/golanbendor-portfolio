@@ -13,11 +13,13 @@ import type { Morphs, Place, Replay, View } from './cityEngine';
 interface Act { id: string; place: Place; azimuth: number; polar: number; distance: number; tx: number; tz: number; sx: number; sy: number; height: number; phone: { distance: number; sx?: number; sy: number } }
 const ACTS: Act[] = [
     { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: .2, sy: -.05, height: 34, phone: { distance: 640, sy: .16 } },
-    { id: 'question', place: 0, azimuth: 0, polar: 9, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
-    { id: 'read', place: 1, azimuth: -5, polar: 25, distance: 520, tx: 0, tz: 0, sx: .21, sy: .02, height: 7, phone: { distance: 900, sy: -.18 } },
-    { id: 'test', place: 0, azimuth: 34, polar: 54, distance: 370, tx: 18, tz: 14, sx: .2, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
-    { id: 'build', place: 2, azimuth: -16, polar: 40, distance: 470, tx: 0, tz: 6, sx: .2, sy: .0, height: 9, phone: { distance: 860, sy: -.17 } },
+    { id: 'question', place: 0, azimuth: 0, polar: 14, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
+    { id: 'read', place: 1, azimuth: -8, polar: 40, distance: 500, tx: 0, tz: 0, sx: .21, sy: .02, height: 9, phone: { distance: 900, sy: -.18 } },
+    { id: 'test', place: 0, azimuth: 46, polar: 54, distance: 456, tx: 18, tz: 14, sx: .21, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
+    { id: 'build', place: 2, azimuth: -14, polar: 48, distance: 520, tx: 0, tz: 6, sx: .19, sy: .0, height: 30, phone: { distance: 860, sy: -.17 } },
 ];
+/** How far the camera travels round each map, and how much it leans in, while its section scrolls by. */
+const TRAVEL = [[0, 0], [16, 10], [36, 12], [30, 8], [32, 10]];
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -49,7 +51,8 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             let pointer: { x: number; y: number } | null = null, moved = false, px = 0, py = 0;
             let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0, heroShift = .16;
             // Phones: how far the city still is under the portrait's screen (1 = a whole screen), how far it has turned on its way up, where the question's map fits, and how the map rides with its chapter's window.
-            let played = false, below = 0, reveal = 0, ask = { sy: .2, far: 1 }, ride = ACTS.map(() => 0);
+            let played = false, below = 0, reveal = 0, ask = { sy: .2, far: 1 }, ride = ACTS.map(() => 0), along = ACTS.map(() => .5);
+            const eased = ACTS.map(() => .5);
 
             const resize = () => { engine.resize(window.innerWidth, el.clientHeight, quality); measure(); wake(); };
             // Each act holds while its section is being read, and travels between them.
@@ -71,6 +74,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                     const words = document.querySelector('.question-pin .day-readout')?.getBoundingClientRect(), page = document.querySelector('.question-pin')?.getBoundingClientRect();
                     if (words && page) { const used = clamp((words.bottom - page.top) / vh, .3, .75); ask = { sy: used / 2 - .01, far: Math.max(1, .54 / (1 - used)) }; }
                 }
+                along = spans.map(({ top, bottom }) => clamp((y + vh * .8 - top) / Math.max(1, bottom - top + vh * .6)));
                 below = played ? 1 - clamp(y / vh) : 0;
                 reveal = played ? ease(clamp((y / vh - .3) / .9)) : 0;
                 target = 0;
@@ -86,7 +90,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 el.style.opacity = visible.toFixed(3);
                 el.style.visibility = visible > 0 ? 'visible' : 'hidden';
                 // While the canvas is hidden nobody sees it travel, so arrive in place.
-                if (visible === 0) phase = 4;
+                if (visible === 0) { phase = 4; along.forEach((v, i) => { eased[i] = v; }); }
             };
             const compose = (): View => {
                 const i = Math.min(3, Math.floor(phase)), t = clamp(phase - i), e = ease(t), a = ACTS[i], b = ACTS[i + 1], small = phone();
@@ -101,10 +105,11 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 const place = (act: number) => lying && act < 2 ? (act ? .06 : .04 + below) : act === 0 ? (played ? .035 + below : heroShift) : act === 1 ? ask.sy : ACTS[act].phone.sy + ride[act];
                 const far = (act: number) => lying ? ACTS[act].phone.distance * [.74, .56, .7, .74, .7][act] : ACTS[act].phone.distance * (act === 0 ? lerp(1, .98, reveal) : act === 1 ? ask.far : 1);
                 const wide = small ? 1 : clamp(1.6 / (window.innerWidth / window.innerHeight), .92, 1.35);
+                const travel = (act: number, k: 0 | 1) => motion ? (eased[act] - .5) * TRAVEL[act][k] : 0;
                 const sway = motion ? Math.sin(clockTime * .09) * 3.2 : 0, k = 1 - e * .6;
                 return {
                     from: a.place, to: b.place, mix: t,
-                    azimuth: lerp(a.azimuth + (i === 0 ? reveal * 46 : 0), b.azimuth, e) * mirror + sway + px * 5 * k, polar: lerp(a.polar - (i === 0 ? reveal * 9 : 0), b.polar, e) + py * 2.5 * k,
+                    azimuth: lerp(a.azimuth + travel(i, 0) + (i === 0 ? reveal * 46 : 0), b.azimuth + travel(i + 1, 0), e) * mirror + sway + px * 5 * k, polar: lerp(a.polar + travel(i, 1) - (i === 0 ? reveal * 9 : 0), b.polar + travel(i + 1, 1), e) + py * 2.5 * k,
                     distance: (small ? lerp(far(i), far(i + 1), e) : pick('distance')) * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: small ? lerp(aside(i), aside(i + 1), e) : lerp(side(a), side(b), e), sy: !small ? pick('sy') : i >= 2 && t > 0 ? place(i + 1) : lerp(place(i), place(i + 1), e),
                     height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
                 };
@@ -115,6 +120,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 if (motion) clockTime += dt;
                 phase = phase < 0 || !motion ? target : phase + (target - phase) * (1 - Math.exp(-dt * 5.2));
                 if (Math.abs(target - phase) < .0004) phase = target;
+                along.forEach((v, i) => { eased[i] += (v - eased[i]) * (1 - Math.exp(-dt * 5.2)); });
                 // Whose clock is it: the scroll (question), the reader's choice (chapter two), or the city's own.
                 const act = Math.round(target);
                 const goal = act === 1 && motion ? 20 + dayScroll * 74 : act === 3 ? city.choice : null;

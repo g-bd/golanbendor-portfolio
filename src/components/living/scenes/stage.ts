@@ -4,7 +4,15 @@
 import { ACESFilmicToneMapping, BackSide, BoxGeometry, Camera, Color, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, Texture, WebGLRenderer } from 'three';
 
 /** Shared between React and a scene: scroll progress, drag rotation, and a counter that triggers its action. */
-export interface Signal { progress: number; spin: number; action: number }
+export interface Signal {
+    progress: number; spin: number; action: number;
+    /** Something the reader picked outside the canvas (a city in the talks list), or -1. */
+    focus?: number;
+    /** A caption for one thing in the scene, at a position in the canvas (0…1), or null to hide it. */
+    label?: (text: string | null, x: number, y: number) => void;
+    /** Where a named point is now, for labels that live in the page. */
+    place?: (index: number, x: number, y: number, seen: number) => void;
+}
 export const signal = (): Signal => ({ progress: 0, spin: 0, action: 0 });
 export interface Frame { t: number; dt: number; aspect: number; height: number; px: number; py: number; over: boolean; motion: boolean; rtl: boolean; signal: Signal }
 export interface StageScene {
