@@ -14,13 +14,14 @@ const STEPS = 5;
 export default function SharedCity({ motion }: { motion: boolean }) {
     const { language } = useLanguage();
     const t = living[language].shared;
-    const root = useRef<HTMLElement>(null), cities = useRef<HTMLDivElement>(null), chosen = useRef(false);
+    const root = useRef<HTMLElement>(null), cities = useRef<HTMLDivElement>(null), chosen = useRef(false), told = useRef('0000');
     const [signal] = useState(makeSignal);
     const [step, setStep] = useState(0);
+    const [riders, setRiders] = useState('0000');
     const show = useCallback((i: number) => { signal.look(i); setStep(i); }, [signal]);
     useEffect(() => {
         signal.look(0); if (!motion) signal.set(.3);
-        signal.listen({ place: (i, x, y, seen) => {
+        signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, place: (i, x, y, seen) => {
             const el = cities.current?.children[i] as HTMLElement | undefined, box = cities.current; if (!el || !box) return;
             el.style.opacity = seen.toFixed(2); el.style.transform = `translate(${(x * box.clientWidth).toFixed(1)}px, ${(y * box.clientHeight).toFixed(1)}px)`;
         } });
@@ -49,6 +50,7 @@ export default function SharedCity({ motion }: { motion: boolean }) {
                     <div className="shared-now" key={step} data-step={step} aria-live="polite">
                         <p className="shared-number"><b dir="ltr">{now.number}</b><span>{now.unit}</span></p>
                         <p className="shared-line">{now.line}</p>
+                        {step === 0 && motion && <ul className="shared-riders" aria-hidden="true">{[...riders].map((s, i) => <li key={i} data-state={s}><svg viewBox="0 0 20 22" width="20" height="22"><circle cx="10" cy="5.4" r="4.4" /><path d="M1.5 22c0-6.4 3.4-10 8.5-10s8.5 3.6 8.5 10z" /></svg><span>{t.riding[+s]}</span></li>)}</ul>}
                         {now.facts.length > 0 && <dl>{now.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
                     </div>
                     <p className="fine">{t.note} <a href={`/${language}/research/shared-automated-fleet/`}>{t.link}<ArrowUpRight size={14} /></a></p>

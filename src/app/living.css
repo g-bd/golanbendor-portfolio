@@ -677,7 +677,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .shared-pin { position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: hidden; display: flex; align-items: center; padding: 84px var(--gutter) 28px; }
 .shared-pin .scene { position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 12% 88%, transparent); }
 .shared-pin .scene-still { object-fit: contain; object-position: 100% 50%; } [dir=rtl] .shared-pin .scene-still { object-position: 0 50%; }
-.shared-pin::before { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(to right, var(--bg) 18%, transparent 46%); } [dir=rtl] .shared-pin::before { background: linear-gradient(to left, var(--bg) 36%, transparent 49%); }
+.shared-pin::before { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(to right, var(--bg) 31%, transparent 50%); } [dir=rtl] .shared-pin::before { background: linear-gradient(to left, var(--bg) 36%, transparent 49%); }
 .shared-cities { position: absolute; z-index: 1; inset: 0; direction: ltr; pointer-events: none; }
 .shared-cities span { position: absolute; left: 0; top: 0; opacity: 0; } .shared-cities b { position: absolute; transform: translate(-50%, -300%); padding: 1px 8px 2px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 82%, transparent); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .shared-cities [data-sea] b { background: none; color: var(--muted); font-weight: 400; letter-spacing: .02em; }
@@ -696,6 +696,12 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .shared-now dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .shared-now dt { color: var(--muted); } .shared-now dd { margin: 0; font-weight: 500; white-space: nowrap; }
 .shared-copy .fine { font-size: 13px; line-height: 1.5; } .shared-copy .fine a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; } .shared-copy .fine svg { display: inline; vertical-align: -2px; margin-inline-start: 3px; } [dir=rtl] .shared-copy .fine svg { transform: scaleX(-1); }
 .reduce-motion .shared-now { animation: none; }
+.shared-riders { list-style: none; margin: 20px 0 0; padding: 0; display: flex; gap: 8px; }
+.shared-riders li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 2px solid var(--line); font-size: 13px; line-height: 1.2; color: var(--muted); transition: border-color .5s, color .5s; }
+.shared-riders svg { fill: var(--rider); opacity: .45; transition: opacity .5s; }
+.shared-riders li[data-state='1'] { border-color: var(--rider); color: var(--text); } .shared-riders li[data-state='1'] svg { opacity: 1; }
+.shared-riders li:nth-child(1) { --rider: #ff5c7c; } .shared-riders li:nth-child(2) { --rider: #ffb84d; } .shared-riders li:nth-child(3) { --rider: #5fd0ff; } .shared-riders li:nth-child(4) { --rider: #8be08f; }
+[data-theme=light] .shared-riders li:nth-child(1) { --rider: #d81f4a; } [data-theme=light] .shared-riders li:nth-child(2) { --rider: #e58a00; } [data-theme=light] .shared-riders li:nth-child(3) { --rider: #0b87a6; } [data-theme=light] .shared-riders li:nth-child(4) { --rider: #3b8f47; }
 [data-city=none] .shared { height: auto; } [data-city=none] .shared-pin { position: relative; }
 @media (max-width: 900px) {
   .shared { height: 560svh; } .shared-pin .scene { mask-image: none; } .shared-pin .scene-still, [dir=rtl] .shared-pin .scene-still { object-position: 50% 8%; }
@@ -777,6 +783,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
   .papers-stage .scene { height: calc(100% - 52px); margin: 0; }
   .papers-note { bottom: auto; top: calc(100% - 56px); padding-inline: var(--gutter); font-size: 15px; }
   .papers-layer .lanes-panel { padding: 0 var(--gutter) 4px; } .papers-stage:is([data-paper='3'], [data-paper='4']) .papers-note, .papers-layer .lanes-title { display: none; }
+  .crowd-number { font-size: 15px; gap: 10px; } .lanes-steps button { white-space: nowrap; letter-spacing: -.01em; }
   .lanes-split b { font-size: 18px; } .lanes-split li { padding-block: 5px 6px; } .lanes-steps button { font-size: 14px; } .lanes-times { font-size: 13px; margin-top: 7px; justify-content: space-between; gap: 0 10px; }
   .papers-list { padding: 44px 0 12svh; }
   .papers-item { min-height: 50svh; justify-content: start; padding-top: 24px; }

@@ -3,11 +3,12 @@
 // archived MATSim runs: today's private cars, 100,000 shared cars to the door, 75,000 between stops. Each one
 // drives the links it really drove in the run, with the passengers it really had. One vehicle stands for ten.
 // signal.focus is the step (0…4) and signal.progress (0…5) moves the camera. One unit is 25 m, as in the ride.
-import { BufferAttribute, BufferGeometry, CapsuleGeometry, Color, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LineBasicMaterial, LineLoop, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, CustomBlending, MaxEquation, NormalBlending, OneFactor, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Shape, SphereGeometry, Texture, Vector3 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { DirectionalLight, BufferAttribute, BufferGeometry, Color, CustomBlending, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicMaterial, LineLoop, LineSegments, MaxEquation, Mesh, MeshBasicMaterial, NormalBlending, OneFactor, PerspectiveCamera, Scene, ShaderMaterial, ShadowMaterial, Shape, Texture, Vector3 } from 'three';
 import type { StageScene } from './stage';
 import { clamp, display, free, lerp, lights, noise, orbit, palette, smooth } from './kit';
+import { buildCast } from './models';
 import { buildRide, follow, RIDER_TINTS } from './ride';
+import { buildStreets } from './streets';
 
 interface Run { n: number; start: string; at: string; len: string; path: string; on?: string; evAt?: string; ev?: string }
 interface Shared { from: number; to: number; nodes: string; a: string; b: string; area: string; today: Run; door: Run }
@@ -40,21 +41,15 @@ void main() {
 const ROADS = /* glsl */`attribute float aFlow; varying float vFlow; void main() { vFlow = aFlow; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const ROADS_FRAGMENT = /* glsl */`uniform vec3 uDim; uniform vec3 uMid; uniform float uBase; varying float vFlow; void main() { gl_FragColor = vec4(mix(uDim, uMid, vFlow), uBase + (0.9 - uBase) * vFlow); }`;
 
-/** A small car seen from above: a rounded body with a glass cabin, 4.4 m long, facing +z. */
-export function smallCar() {
-    const part = (points: [number, number][], width: number) => { const side = new Shape(); points.forEach(([x, y], i) => i ? side.lineTo(x, y) : side.moveTo(x, y)); return new ExtrudeGeometry(side, { depth: width - .2, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }).translate(0, 0, -width / 2 + .1).rotateY(-Math.PI / 2); };
-    return mergeGeometries([part([[-2.1, .3], [-2.1, .82], [-1.7, .95], [1.1, .95], [2.05, .74], [2.1, .3]], 1.8), part([[-1.6, .95], [-1.1, 1.36], [.35, 1.36], [1.05, .95]], 1.56)].map(g => { g.clearGroups(); return g; }), true);
-}
-
 export async function fleetScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
-    const [data, ride] = await Promise.all([get<Shared>('/shared.json'), buildRide(environment)]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
+    const CAP = innerWidth < 900 ? 34 : 56, cast = await buildCast(environment(), { cars: CAP + 1, standing: 4 }), [data, ride, streets3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
     const X = (n: number) => nodes[n * 2] / UNIT, Z = (n: number) => nodes[n * 2 + 1] / UNIT;
     // Links leaving each junction, in the order the file counts them.
     const first = new Int32Array(nodes.length / 2 + 1); A.forEach(a => first[a + 1]++); for (let i = 1; i < first.length; i++) first[i] += first[i - 1];
     const leave = new Int32Array(A.length), fill = first.slice(); A.forEach((a, i) => { leave[fill[a]++] = i; });
 
     const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 5, 3000), rig = lights(scene, 46, [-40, 70, 26]), map = new Group();
-    map.scale.setScalar(MAP); map.position.set(-ride.at[0] * MAP, 0, -ride.at[1] * MAP); scene.add(map, ride.group);
+    map.scale.setScalar(MAP); map.position.set(-ride.at[0] * MAP, 0, -ride.at[1] * MAP); scene.add(map, streets3d.group, ride.group, cast.group); scene.traverse(o => { if ((o as Mesh).material instanceof ShadowMaterial) o.visible = false; });   // the streets take the shadows themselves
     const pixel = { value: 1 }, fade = { value: 1 }, halo = { value: .3 }, strip = new BufferGeometry();
     strip.setAttribute('position', new BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, -.5, 0, 1, .5, 0, 1]), 3)); strip.setIndex([0, 2, 1, 1, 2, 3]);
     const flow = new Float32Array(A.length);
@@ -118,21 +113,16 @@ export async function fleetScene({ environment }: { environment: () => Texture }
     const network = new LineSegments(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(road), 3)).setAttribute('aFlow', new BufferAttribute(new Float32Array(busy), 1)), new ShaderMaterial({ vertexShader: ROADS, fragmentShader: ROADS_FRAGMENT, uniforms: roads, transparent: true, depthWrite: false }));
     [plate, rim, network].forEach((o, i) => { o.frustumCulled = false; o.renderOrder = i - 3; map.add(o); });
 
-    // Close to the ground, the shared cars around the ride are real little cars with their passengers on the roof.
-    const CAP = innerWidth < 900 ? 90 : 170, paint = new MeshStandardMaterial({ roughness: .4 }), glass = new MeshStandardMaterial({ roughness: .25 }), skin = new MeshStandardMaterial({ roughness: .4 });
-    const cars = new InstancedMesh(smallCar(), [paint, glass], CAP), people = new InstancedMesh(mergeGeometries([new CapsuleGeometry(.52, 1.25, 3, 10).translate(0, 1.15, 0), new SphereGeometry(.56, 12, 8).translate(0, 2.75, 0)]), skin, CAP * 4);
-    [cars, people].forEach(o => { o.frustumCulled = false; o.instanceMatrix.setUsage(DynamicDrawUsage); scene.add(o); }); people.setColorAt(0, new Color());
-    const facing = new Float32Array(runs[1]!.n), tints = [new Color(), new Color(), new Color(), new Color()], m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), at = new Vector3(), size = new Vector3();
+    // Close to the ground, the shared cars around the ride are real little cars with their passengers inside.
+    const facing = new Float32Array(runs[1]!.n), tints = [new Color(), new Color(), new Color(), new Color()], hull = new Color(), at = new Vector3();
     const drive = (scale: number, dt: number) => {
-        const { pose, load, n } = runs[1]!; let c = 0, p = 0;
-        if (scale > .02) for (let v = 0; v < n && c < CAP; v++) {
-            const x = pose[v * 4] * MAP + map.position.x, z = pose[v * 4 + 1] * MAP + map.position.z; if (load[v * 2] < .9 || Math.abs(x) > 130 || Math.abs(z) > 130) continue;
+        const { pose, load, n } = runs[1]!; let c = 0; if (scale < .02) return;
+        for (let v = 0; v < n && c < CAP; v++) {
+            const x = pose[v * 4] * MAP + map.position.x, z = pose[v * 4 + 1] * MAP + map.position.z; if (load[v * 2] < .9 || Math.abs(x) > 62 || Math.abs(z) > 80) continue;
             let turn = Math.atan2(pose[v * 4 + 2], pose[v * 4 + 3]) - facing[v]; turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2; facing[v] += turn * Math.min(1, dt * 9 + +!dt);
-            const s = Math.sin(facing[v]), k = Math.cos(facing[v]), cx = x - k * .7, cz = z + s * .7; q.setFromAxisAngle(up, facing[v]);
-            cars.setMatrixAt(c++, m.compose(at.set(cx, .02, cz), q, size.setScalar(scale)));
-            for (let i = 0; i < Math.round(load[v * 2]); i++) { const a = (i % 2 ? .42 : -.42) * scale, b = (i < 2 ? .1 : -1.05) * scale; people.setMatrixAt(p, m.compose(at.set(cx + a * k + b * s, 1.3 * scale, cz - a * s + b * k), q, size.setScalar(scale * .52))); people.setColorAt(p++, tints[Math.floor(noise(v * 3.1 + i) * 4)]); }
+            cast.car(x - Math.cos(facing[v]) * .4, .005, z + Math.sin(facing[v]) * .4, facing[v], scale, hull); c++;
+            for (let i = 0; i < Math.min(4, Math.round(load[v * 2])); i++) cast.seat(i, Math.floor(noise(v * 7.7 + i) * 2), tints[Math.floor(noise(v * 3.1 + i) * 4)]);
         }
-        cars.count = c; people.count = p; cars.visible = people.visible = c > 0; cars.instanceMatrix.needsUpdate = people.instanceMatrix.needsUpdate = true; people.instanceColor!.needsUpdate = true;
     };
 
     // Names on the map, in map units; the last one is the sea.
@@ -150,15 +140,16 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             // Leaving vehicles go first; the next run follows behind them.
             const shown = runs[mode] ? mode : 1;
             runs.forEach((run, i) => { if (run) run.show.value = f.motion && city > .3 ? clamp(run.show.value + f.dt * (i === shown ? .42 : -.7)) : +(i === shown); });
-            const near = streets * (1 - smooth(.12, .34, city)), whole = near > 0 && city < .4; runs.forEach(run => run?.move(clock, f.motion ? Math.min(1, f.dt * (whole ? 6 : 11) + (seam < .02 ? 1 : 0)) : 1, whole));
-            drive(1.5 * grow * near * seam, f.motion ? f.dt : 0);
-            ride.group.visible = city < .42; if (ride.group.visible) ride.step(f, lerp(1, .95, streets) * grow * (1 - smooth(.18, .4, city)), 1 - smooth(.12, .4, city));
-            if (!started || !f.motion) aim.copy(ride.look); else aim.lerp(ride.look, 1 - Math.exp(-f.dt * 7)); started = true; follow(rig.key, ride.look);
+            cast.begin(); const near = streets * (1 - smooth(.12, .34, city)), whole = near > 0 && city < .4; runs.forEach(run => run?.move(clock, f.motion ? Math.min(1, f.dt * (whole ? 6 : 11) + (seam < .02 ? 1 : 0)) : 1, whole));
+            drive(.62 * grow * near * seam, f.motion ? f.dt : 0);
+            const ground = 1 - smooth(.1, .36, city); streets3d.update(f.t, ground); rim.material.opacity = .8 * (1 - ground); rim.visible = ground < .99; ride.group.visible = city < .42; if (ride.group.visible) ride.step(f, lerp(1, 1.55, streets) * grow * (1 - smooth(.18, .4, city)), 1 - smooth(.12, .4, city));
+            cast.end(); f.signal.tell?.(ride.state);
+            if (!started || !f.motion) aim.copy(ride.look); else aim.lerp(ride.look, 1 - Math.exp(-f.dt * 7)); started = true; follow(rig.key, city > .4 ? ride.look : aim, lerp(13, 74, streets));
             // One move: the distance grows evenly to the eye, and the aim slides to the middle of the map only as fast as the view widens.
-            const far = narrow ? 3500 : 4050 - 500 * smooth(3.9, 4.8, see) * +!f.rtl, d = Math.exp(lerp(lerp(Math.log(narrow ? 72 : 66), Math.log(250), streets), Math.log(far), city)), wide = clamp((d - 250) / (far - 250)), slide = clamp((d - 66) / 184) * .85;
+            const far = narrow ? 3500 : 4050 - 500 * smooth(3.9, 4.8, see) * +!f.rtl, d = Math.exp(lerp(lerp(Math.log(narrow ? 16.5 : 15.5), Math.log(narrow ? 74 : 80), streets), Math.log(far), city)), wide = clamp((d - 80) / (far - 80)), slide = clamp((d - 16) / 64) * .6;
             camera.near = d * .12; camera.far = d * 5;
             orbit(camera, {
-                azimuth: lerp(lerp(24, 6, streets), narrow ? -12 : -17, city) + Math.max(0, see - 2.5) * 4 + f.signal.spin + (f.motion ? Math.sin(f.t * .12) * lerp(12, 2.5, city) : 0), polar: lerp(lerp(52, 46, streets), narrow ? 26 : 33, city), distance: d,
+                azimuth: lerp(lerp(28, 8, streets), narrow ? -12 : -17, city) + Math.max(0, see - 2.5) * 4 + f.signal.spin + (f.motion ? Math.sin(f.t * .12) * lerp(12, 2.5, city) : 0), polar: lerp(lerp(39, 42, streets), narrow ? 26 : 33, city), distance: d,
                 x: lerp(aim.x * (1 - slide), map.position.x - 2 * MAP, wide), z: lerp(aim.z * (1 - slide), map.position.z + (narrow ? 14 : 8) * MAP, wide), aspect: f.aspect, fit: narrow ? .92 : 1.5, sx: narrow ? 0 : (f.rtl ? -lerp(.17, .22, city) : lerp(.25, .21, city)), sy: narrow ? -.2 : 0,
             });
             pixel.value = d / MAP * Math.max(1, (narrow ? .92 : 1.5) / f.aspect) * .536 * (narrow ? .0014 : .0021);
@@ -168,11 +159,11 @@ export async function fleetScene({ environment }: { environment: () => Texture }
         rest: ride.reset,
         theme(isDark) {
             dark = isDark; const [top, side] = plate.material as MeshBasicMaterial[]; top.color.set(dark ? '#090f14' : '#dde7eb'); side.color.set(dark ? '#10313c' : '#b4c8d0');
-            rig.theme(dark); ride.theme(dark); rim.material.color.set(dark ? '#2b7f93' : '#7fa5b3'); rim.material.opacity = .8; halo.value = dark ? .2 : .06;
+            rig.theme(dark); if (dark) { rig.key.intensity = 1.35; scene.traverse(o => { if (o instanceof DirectionalLight && o !== rig.key) { o.color.set('#4f8fb0'); o.intensity = .35; } }); } ride.theme(dark); streets3d.theme(dark); cast.theme(dark); hull.set(dark ? '#dcebf0' : '#ffffff'); rim.material.color.set(dark ? '#2b7f93' : '#7fa5b3'); halo.value = dark ? .2 : .06;
             roads.uDim.value.copy(display(dark ? '#1d3641' : '#b9cad2')); roads.uMid.value.copy(display(dark ? '#3d7f92' : '#7f9fac')); roads.uBase.value = dark ? .45 : .5;
-            paint.color.set(dark ? '#bfe6ef' : '#f4f8f9'); glass.color.set(dark ? '#12323c' : '#33505c'); RIDER_TINTS[dark ? 'dark' : 'light'].forEach((tone, i) => tints[i].set(tone)); skin.emissive.set('#ffffff'); skin.emissiveIntensity = dark ? .06 : 0;
+            RIDER_TINTS[dark ? 'dark' : 'light'].forEach((tone, i) => tints[i].set(tone));
             runs.forEach((run, i) => run && tint(run, i));
         },
-        dispose() { ride.dispose(); free(scene); strip.dispose(); },
+        dispose() { free(scene); strip.dispose(); },
     };
 }

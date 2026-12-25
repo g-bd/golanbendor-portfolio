@@ -15,6 +15,8 @@ export interface Signal {
     /** A caption for one thing in the scene, at a position in the canvas (0…1), or null to hide it. */
     label?: (text: string | null, x: number, y: number) => void;
     /** Where a named point is now, for labels that live in the page. */
+    /** The four passengers of the shared ride: 0 waiting, 1 on board, 2 arrived. */
+    tell?: (states: number[]) => void;
     place?: (index: number, x: number, y: number, seen: number) => void;
 }
 export const signal = (): Signal => ({ progress: 0, spin: 0, action: 0 });
