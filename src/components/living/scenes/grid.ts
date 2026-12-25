@@ -56,10 +56,10 @@ export async function gridScene({ environment }: { environment: () => Texture })
     const taken = (c: Car) => c.seats.filter(Boolean).length + c.stops.length;
     const ask = () => {
         const free = spots.filter(s => !people.some(w => w.leg.a[0] === s.leg.a[0] && w.leg.a[1] === s.leg.a[1] && Math.abs(w.along - s.along) < 2.5)); if (!free.length) return; const s = free[Math.floor(rnd() * free.length)], r = right(s.leg.d), o = KERB - LANE;
-        people.push({ leg: s.leg, along: s.along, x: s.leg.a[0] + s.leg.d[0] * s.along + r[0] * o, z: s.leg.a[1] + s.leg.d[1] * s.along + r[1] * o, born: clock, kind: seed & 1, coat: Math.floor(rnd() * 4), car: null, walk: -1, no: -1 });
+        people.push({ leg: s.leg, along: s.along, x: s.leg.a[0] + s.leg.d[0] * s.along + r[0] * o, z: s.leg.a[1] + s.leg.d[1] * s.along + r[1] * o, born: clock, kind: seed & 3, coat: Math.floor(rnd() * 4), car: null, walk: -1, no: -1 });
     };
     const join = (c: Car, who: Person, s: number) => { who.car = c; c.stops.push({ s, who }); c.stops.sort((a, b) => a.s - b.s); };
-    const car = (path: Path): Car => ({ path, s: 0, v: SPEED, seats: [null, null, null, null], stops: [], hold: 0, turned: 0, stuck: 0, heading: 0 }), rider = (c: Car): Person => ({ x: 0, z: 0, leg: c.path.legs[0], along: 0, born: 0, kind: seed & 1, coat: Math.floor(rnd() * 4), car: c, walk: 9, no: -1 });
+    const car = (path: Path): Car => ({ path, s: 0, v: SPEED, seats: [null, null, null, null], stops: [], hold: 0, turned: 0, stuck: 0, heading: 0 }), rider = (c: Car): Person => ({ x: 0, z: 0, leg: c.path.legs[0], along: 0, born: 0, kind: seed & 3, coat: Math.floor(rnd() * 4), car: c, walk: 9, no: -1 });
     const send = () => {
         for (const who of people) {
             if (who.car || who.no >= 0) continue;

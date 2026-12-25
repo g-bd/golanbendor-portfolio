@@ -1,23 +1,39 @@
 // The miniature Tel Aviv that the shared ride drives through (scripts/living/build-streets.py). Streets and coast are
-// the model's; the houses, trees and lamps are drawn. At night the windows and lamps are lit. One unit is 25 m.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, Vector3, WebGLProgramParametersWithUniforms } from 'three';
+// the model's; the houses are the city's own, with their true outline and height (Tel Aviv-Yafo municipality); trees and
+// lamps are drawn. Facades and roofs are modelled in Blender (scripts/living/facades.py),
+// and so is the light on the ground (streets-light.py). At night the windows and lamps are lit. One unit is 25 m.
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataArrayTexture, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, Shape, ShapeGeometry, ShapeUtils, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLProgramParametersWithUniforms } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { noise } from './kit';
 
-interface Streets { land: number[]; sand: number[]; foam: number[]; blocks: number[][]; parks: number[]; houses: number[]; trees: number[]; dash: number[]; lamps: number[] }
-const TILE = 44, KERB = .07, REACH = [84, 112];
+interface Streets { land: number[]; sand: number[][]; foam: number[][]; lawns: number[][]; blocks: number[][]; parks: number[]; houses: number[]; tops: number[]; zebra: number[]; palms: number[]; trees: number[]; dash: number[]; lamps: number[] }
+const TILE = 22, KERB = .035;
+export const REACH = [58, 78];
+/** A strip of square pictures, one under the other, as the layers of one repeating texture. */
+async function layers(url: string, colour: boolean) {
+    const image = await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })), S = image.width, n = image.height / S, canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
+    const draw = canvas.getContext('2d', { willReadFrequently: true })!, all = new Uint8Array(S * S * 4 * n);
+    // Turned over, so that a picture's own ground is at 0.
+    for (let i = 0; i < n; i++) { draw.setTransform(1, 0, 0, -1, 0, S); draw.drawImage(image, 0, i * S, S, S, 0, 0, S, S); all.set(draw.getImageData(0, 0, S, S).data, i * S * S * 4); }
+    image.close(); const t = new DataArrayTexture(all, S, S, n); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = colour ? SRGBColorSpace : NoColorSpace; t.needsUpdate = true; return t;
+}
 
 export async function buildStreets() {
-    const data = await fetch('/streets.json').then(r => { if (!r.ok) throw new Error('streets'); return r.json() as Promise<Streets>; });
-    const group = new Group(), shown = { value: 1 }, time = { value: 0 }, night = { value: 1 }, small = innerWidth < 900;
+    const [data, colours, relief, windows, light] = await Promise.all([fetch('/streets.json').then(r => { if (!r.ok) throw new Error('streets'); return r.json() as Promise<Streets>; }), layers('/city/facades.webp', true), layers('/city/facades-relief.webp', false), layers('/city/facades-night.webp', true), new TextureLoader().loadAsync('/city/streets-light.webp')]);
+    light.flipY = false; light.anisotropy = 4;
+    // The city is put together in short turns, so that scrolling stays smooth meanwhile.
+    let since = performance.now(); const pause = async () => { if (performance.now() - since > 7) { await new Promise(done => setTimeout(done)); since = performance.now(); } }; since = 0; await pause();
+    const group = new Group(), shown = { value: 1 }, night = { value: 1 }, car = { value: new Vector3() }, open = { value: 0 }, small = innerWidth < 900, close = { value: 1 }, details: InstancedMesh[] = [], leafy: InstancedMesh[] = [];
     // Every material fades out towards the edge of the drawn area, and all together when the camera leaves.
     const EDGE = `float edge = 1.0 - smoothstep(0.66, 1.0, length(vCity / vec2(${REACH.map(v => v.toFixed(1)).join()}))); `;
-    const city = <T extends Material>(material: T, extra?: (shader: WebGLProgramParametersWithUniforms) => void) => {
-        material.transparent = true; material.customProgramCacheKey = () => `city${extra ? ' facade' : ''}`;   // or three.js would give them all the first one's program
+    const city = <T extends Material>(material: T, extra?: (shader: WebGLProgramParametersWithUniforms) => void, key = 'plain', seen = shown) => {
+        material.transparent = true; material.customProgramCacheKey = () => `city ${key}`;   // or three.js would give them all the first one's program
         material.onBeforeCompile = shader => {
-            shader.uniforms.uShown = shown; shader.uniforms.uNight = night;
-            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 cityAt = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ncityAt = instanceMatrix * cityAt;\n#endif\nvCity = cityAt.xz;');
-            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity; uniform float uShown; uniform float uNight;').replace('#include <dithering_fragment>', `${EDGE} gl_FragColor.a *= edge * uShown;`);
+            Object.assign(shader.uniforms, { uShown: seen, uNight: night, uCar: car, uOpen: open });
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity; varying vec3 vWhere;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 cityAt = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ncityAt = instanceMatrix * cityAt;\n#endif\nvCity = cityAt.xz; vWhere = (modelMatrix * cityAt).xyz;');
+            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity; varying vec3 vWhere; uniform float uShown; uniform float uNight; uniform vec3 uCar; uniform float uOpen;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+// Whatever stands between the reader and the car opens up around it.
+if (uOpen > 0.0 && vWhere.y > 0.05) { vec3 line = cameraPosition - uCar; float k = dot(vWhere - uCar, line) / dot(line, line); float off = length(vWhere - uCar - line * k); if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.34, 0.5, off + (1.0 - uOpen))) discard; }`).replace('#include <dithering_fragment>', `${EDGE} gl_FragColor.a *= edge * uShown;`);
             extra?.(shader);
         };
         return material;
@@ -26,77 +42,127 @@ export async function buildStreets() {
     const place = (g: BufferGeometry, y: number) => g.rotateX(-Math.PI / 2).translate(0, y, 0);
     const surface = (g: BufferGeometry, material: Material, order: number, receives = true) => { const mesh = new Mesh(g, material); mesh.receiveShadow = receives; mesh.renderOrder = order; mesh.frustumCulled = false; group.add(mesh); return mesh; };
 
-    // Sea, sand, asphalt, pavements.
-    const sea = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uShown: shown, uTime: time, uDeep: { value: new Color() }, uCrest: { value: new Color() } }, vertexShader: 'varying vec2 vCity; void main() { vCity = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform float uShown; uniform float uTime; uniform vec3 uDeep; uniform vec3 uCrest; varying vec2 vCity; void main() { ${EDGE} vec2 p = vCity; float w = sin(p.x * 2.1 + p.y * 0.7 + uTime * 0.8 + sin(p.y * 1.3 + uTime * 0.4) * 1.4) * sin(p.y * 1.9 - p.x * 0.5 - uTime * 0.5 + sin(p.x * 0.9) * 1.7); gl_FragColor = vec4(mix(uDeep, uCrest, smoothstep(0.45, 1.0, w) * 0.55), edge * uShown); }` });
-    const water = new Mesh(new PlaneGeometry(240, 260), sea); water.rotation.x = -Math.PI / 2; water.position.y = -.2; water.renderOrder = -6; group.add(water);
-    const asphalt = city(new MeshStandardMaterial({ roughness: .93 })), sand = city(new MeshStandardMaterial({ roughness: 1 })), foam = city(new MeshBasicMaterial({ toneMapped: false })), pavement = city(new MeshStandardMaterial({ roughness: .95 })), lawn = city(new MeshStandardMaterial({ roughness: 1 })), white = city(new MeshBasicMaterial({ toneMapped: false }));
-    surface(place(new ShapeGeometry(flat(data.land)), 0), asphalt, -4); surface(place(new ShapeGeometry(flat(data.sand)), .012), sand, -3); surface(place(new ShapeGeometry(flat(data.foam)), -.05), foam, -5, false);
-    const park = new Set(data.parks), slabs: BufferGeometry[][] = [[], []]; data.blocks.forEach((b, i) => slabs[+park.has(i)].push(place(new ExtrudeGeometry(flat(b), { depth: KERB, bevelEnabled: false }), 0)));
-    surface(mergeGeometries(slabs[0])!, pavement, -2); surface(mergeGeometries(slabs[1])!, lawn, -2);
-    const dash: number[] = [], dashes: number[] = []; for (let i = 0; i < data.dash.length; i += 3) { const x = data.dash[i] / 100, z = data.dash[i + 1] / 100, a = data.dash[i + 2] / 100, c = Math.cos(a), s = Math.sin(a), n = dash.length / 3; for (const [u, v] of [[-.17, -.017], [.17, -.017], [.17, .017], [-.17, .017]]) dash.push(x + c * u - s * v, .012, z + s * u + c * v); dashes.push(n, n + 2, n + 1, n, n + 3, n + 2); }
+    // Sand, asphalt, pavements; the sea is in scenes/city.ts.
+    // The ground takes its shade and its lamplight from the picture made in Blender, and a little grain.
+    const floor = (kind: number, roughness: number) => city(new MeshStandardMaterial({ roughness }), shader => {
+        shader.uniforms.uLight = { value: light };
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uLight; float speck(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); } float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(speck(i), speck(i + vec2(1, 0)), f.x), mix(speck(i + vec2(0, 1)), speck(i + 1.0), f.x), f.y); }`)
+            .replace('#include <map_fragment>', `#include <map_fragment>
+vec3 falls = texture2D(uLight, vCity / vec2(${(REACH[0] * 2).toFixed(1)}, ${(REACH[1] * 2).toFixed(1)}) + 0.5).rgb; float close = 1.0 - smoothstep(0.012, 0.05, fwidth(vCity.x) + fwidth(vCity.y));
+float grain = soft(vCity * 1.3) * 0.5 + soft(vCity * 5.0) * 0.3 + soft(vCity * 31.0) * 0.2 * close; diffuseColor.rgb *= ${['0.80 + 0.34 * grain', '0.88 + 0.2 * grain', '0.62 + 0.72 * grain', '0.9 + 0.18 * grain'][kind]};
+${kind === 1 ? 'vec2 slab = abs(fract(vCity / 0.06) - 0.5); diffuseColor.rgb *= 1.0 - 0.13 * close * smoothstep(0.44, 0.49, max(slab.x, slab.y));' : ''}
+diffuseColor.rgb *= mix(0.42, 1.0, falls.r);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.62, 0.3) * falls.g * uNight * 2.1;');
+    }, `floor ${kind}`);
+    const asphalt = floor(0, .93), sand = floor(3, 1), foam = city(new MeshBasicMaterial({ toneMapped: false })), pavement = floor(1, .95), lawn = floor(2, 1), white = city(new MeshBasicMaterial({ toneMapped: false }));
+    surface(place(new ShapeGeometry(flat(data.land)), 0), asphalt, -4); surface(place(mergeGeometries(data.sand.map(g => new ShapeGeometry(flat(g))))!, .006), sand, -3); surface(place(mergeGeometries(data.foam.map(g => new ShapeGeometry(flat(g))))!, -.05), foam, -5, false);
+    await pause(); const park = new Set(data.parks), slabs: BufferGeometry[][] = [[], []]; data.blocks.forEach((b, i) => slabs[+park.has(i)].push(place(new ExtrudeGeometry(flat(b), { depth: KERB, bevelEnabled: false }), 0)));
+    surface(mergeGeometries(slabs[0])!, pavement, -2); slabs[1].push(...data.lawns.map(g => place(new ExtrudeGeometry(flat(g), { depth: KERB + .008, bevelEnabled: false }), 0))); surface(mergeGeometries(slabs[1])!, lawn, -1);
+    await pause(); const dash: number[] = [], dashes: number[] = []; for (let i = 0; i < data.dash.length; i += 3) { const x = data.dash[i] / 100, z = data.dash[i + 1] / 100, a = data.dash[i + 2] / 100, c = Math.cos(a), s = Math.sin(a), n = dash.length / 3; for (const [u, v] of [[-.09, -.008], [.09, -.008], [.09, .008], [-.09, .008]]) dash.push(x + c * u - s * v, .006, z + s * u + c * v); dashes.push(n, n + 2, n + 1, n, n + 3, n + 2); }
+    for (let i = 0; i < data.zebra.length; i += 3) { const x = data.zebra[i] / 100, z = data.zebra[i + 1] / 100, a = data.zebra[i + 2] / 100, c = Math.cos(a), s = Math.sin(a), n = dash.length / 3; for (const [u, v] of [[-.075, -.02], [.075, -.02], [.075, .02], [-.075, .02]]) dash.push(x + c * u - s * v, .006, z + s * u + c * v); dashes.push(n, n + 2, n + 1, n, n + 3, n + 2); }
     const lines = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(dash), 3)); lines.setIndex(dashes); surface(lines, white, -1, false);
 
-    // The houses, in square tiles so that only those on screen are drawn. Each is one outline: wall, parapet, sunken roof.
-    const tiles = new Map<string, number[]>(), tile = (x: number, z: number, i: number) => { const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`, list = tiles.get(key); if (list) list.push(i); else tiles.set(key, [i]); };
-    const H = data.houses, tanks: Matrix4[] = [], m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), at = new Vector3(), size = new Vector3();
-    for (let i = 0; i < H.length; i += 7) tile(H[i] / 100, H[i + 1] / 100, i);
+    await pause();
+    // The houses, in square tiles so that only those on screen are drawn. Each is an outline with a wall, a parapet and a sunken roof.
+    const FLOOR = .14, BAY = .136, tiles = new Map<string, number[]>(), H = data.houses, m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), at = new Vector3(), size = new Vector3();
+    for (let i = 0; i < H.length; i += 5 + H[i + 4] * 2) { const x = H[i + 5] / 100, z = H[i + 6] / 100; if ((x / REACH[0]) ** 2 + (z / REACH[1]) ** 2 > 1.02) continue; const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`, list = tiles.get(key); if (list) list.push(i); else tiles.set(key, [i]); }
     const facade = city(new MeshStandardMaterial({ roughness: .86 }), shader => {
-        Object.assign(shader.uniforms, { uWall: wall, uShade: shade, uPane: pane, uRoof: roof });
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFace; varying vec4 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = vec4(aFace.xy, aFace.zw);');
-        // u and v run along the wall and up it; z is the house's own number; w is its height, or negative on the roof.
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFace; uniform vec3 uWall; uniform vec3 uShade; uniform vec3 uPane; uniform vec3 uRoof; float litGlass; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+        Object.assign(shader.uniforms, { uColours: { value: colours }, uRelief: { value: relief }, uWindows: { value: windows }, uSky: sky });
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFace; attribute vec3 aKind; varying vec4 vFace; flat varying vec3 vKind; varying vec3 vOut; varying vec3 vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = aFace; vKind = aKind; vOut = normal; vEye = cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        // aFace: along the wall, up it, the house's own number, and its height (or -1 on the roof, -2 on the parapet). aKind: facade, ground floor, roof.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec4 vFace; flat varying vec3 vKind; varying vec3 vOut; varying vec3 vEye; uniform sampler2DArray uColours; uniform sampler2DArray uRelief; uniform sampler2DArray uWindows; uniform vec3 uSky; vec3 litGlass; vec3 bend; float glassy; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
             .replace('#include <map_fragment>', `#include <map_fragment>
-vec3 plaster = mix(uShade, uWall, hash(vec3(floor(vFace.z + 0.5), 1.0, 2.0))); litGlass = 0.0;
-if (vFace.w < 0.0) diffuseColor.rgb = mix(uRoof, plaster, 0.35);
-else {
-    float number = floor(vFace.z + 0.5); vec2 cell = vec2(vFace.x / 0.17, vFace.y / 0.18), f = fract(cell), w = clamp(fwidth(cell), 0.0001, 1.0); vec3 id = vec3(floor(cell), number);
-    float wide = hash(vec3(id.x, 4.0, number)) > 0.6 ? 0.04 : 0.2;
-    float across = smoothstep(wide - w.x, wide + w.x, f.x) * (1.0 - smoothstep(1.0 - wide - w.x, 1.0 - wide + w.x, f.x)), tall = smoothstep(0.26 - w.y, 0.26 + w.y, f.y) * (1.0 - smoothstep(0.8 - w.y, 0.8 + w.y, f.y));
-    float pane = across * tall * step(vFace.y, vFace.w - 0.06), slab = smoothstep(0.8, 0.86, f.y) * (1.0 - smoothstep(0.94, 1.0, f.y));
-    diffuseColor.rgb = mix(plaster * (1.0 - 0.16 * smoothstep(0.55, 0.8, f.y) * (1.0 - slab)), uPane, pane * 0.88) * mix(0.62, 1.0, smoothstep(0.0, 0.3, vFace.y));
-    litGlass = pane * step(0.52, hash(id)) * (0.45 + 0.55 * hash(id + 7.0));
-}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litGlass * uNight * mix(vec3(1.0, 0.56, 0.2), vec3(1.0, 0.8, 0.52), hash(vec3(floor(vFace.z + 0.5), 9.0, floor(vFace.y / 0.18)))) * 1.25;');
-    });
-    const wall = { value: new Color() }, shade = { value: new Color() }, pane = { value: new Color() }, roof = { value: new Color() };
-    const solid = (g: BufferGeometry, material: Material) => { const mesh = new Mesh(g, material); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
-    tiles.forEach(list => {
-        const P: number[] = [], N: number[] = [], F: number[] = [], I: number[] = [];
+float number = floor(vFace.z + 0.5), pick = hash(vec3(number, 1.0, 2.0)); litGlass = vec3(0.0); bend = vec3(0.5, 0.5, 0.0); glassy = 0.0;
+vec3 plaster = pick < 0.5 ? vec3(1.0, 0.99, 0.96) : pick < 0.68 ? vec3(0.98, 0.91, 0.79) : pick < 0.8 ? vec3(0.93, 0.83, 0.72) : pick < 0.9 ? vec3(0.86, 0.88, 0.88) : vec3(0.97, 0.84, 0.76); if (vKind.x > 2.5) plaster = mix(vec3(1.0), plaster, 0.25);
+if (vFace.w < 0.0) {
+    vec2 r = vFace.xy / 0.48; vec3 top = texture(uColours, vec3(r, vKind.z)).rgb; diffuseColor.rgb = vFace.w < -1.5 ? plaster * 0.78 : vKind.z > 9.5 ? top : top * mix(vec3(1.0), plaster, 0.4) * (1.0 - 0.34 * uNight); if (vFace.w > -1.5) bend = texture(uRelief, vec3(r, vKind.z)).rgb;
+} else {
+    vec2 cell = vFace.xy / vec2(${BAY}, ${FLOOR}), uv = cell / 4.0, gx = dFdx(uv), gy = dFdy(uv); float level = floor(cell.y), floors = floor((vFace.w - 0.02) / ${FLOOR});
+    if (level >= floors) diffuseColor.rgb = plaster * 0.8;
+    else {
+        float layer = vKind.x; vec2 s = uv + vec2(floor(pick * 4.0), floor(pick * 16.0)) * 0.25;
+        if (level < 1.0) { layer = 6.0; s = vec2(uv.x + floor(pick * 4.0) * 0.25, (vKind.y + clamp(cell.y, 0.03, 0.97)) * 0.25); }
+        vec3 c = textureGrad(uColours, vec3(s, layer), gx, gy).rgb; bend = textureGrad(uRelief, vec3(s, layer), gx, gy).rgb; glassy = bend.b;
+        diffuseColor.rgb = c * mix(plaster, vec3(1.0), glassy) * mix(0.66, 1.0, smoothstep(0.0, 0.2, vFace.y));
+        float lit = hash(vec3(floor(cell.x), level, number)); lit = level < 1.0 ? 0.85 : step(vKind.x > 3.5 ? 0.5 : 0.46, lit) * (0.5 + 0.5 * lit);
+        lit = mix(lit, level < 1.0 ? 0.5 : 0.36, smoothstep(0.28, 0.75, max(fwidth(cell.x), fwidth(cell.y)))) * (vKind.x > 3.5 ? 0.6 : 1.0);   // far away, windows blend into one glow
+        litGlass = textureGrad(uWindows, vec3(s, layer), gx, gy).rgb * lit * (level < 1.0 ? 1.1 : 1.5) + diffuseColor.rgb * vec3(1.0, 0.6, 0.3) * 0.26 * exp(-vFace.y * 9.0);
+    }
+}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+    vec3 o = normalize(vOut), t = abs(o.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-o.z, 0.0, o.x)), b = abs(o.y) > 0.5 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0); vec2 k = bend.rg * 2.0 - 1.0;
+    vec3 n = normalize(t * k.x + b * k.y + o * sqrt(max(0.05, 1.0 - dot(k, k)))); normal = normalize((viewMatrix * vec4(n, 0.0)).xyz);
+}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec3 o = normalize(vOut), e = normalize(vEye); float f = pow(1.0 - max(0.0, dot(o, e)), 2.0); totalEmissiveRadiance += litGlass * uNight + uSky * glassy * (0.12 + 0.7 * f); }`);
+    }, 'facade');
+    const sky = { value: new Color() }, solid = (g: BufferGeometry, material: Material) => { const mesh = new Mesh(g, material); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
+    for (const list of tiles.values()) {
+        const P: number[] = [], N: number[] = [], F: number[] = [], K: number[] = [], I: number[] = [];
         for (const i of list) {
-            const cx = H[i] / 100, cz = H[i + 1] / 100, w = H[i + 2] / 200, d = H[i + 3] / 200, a = H[i + 4] / 100, h = H[i + 5] / 100, c = Math.cos(a), s = Math.sin(a), seed = (i / 7) % 97, turned = H[i + 6] ? (i / 7) % 4 : -1;
-            const ring: [number, number, number, number, number][] = []; let u = 0, px = 0, pz = 0;
-            [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], k) => { const r = k === turned ? Math.min(w, d) * .8 : .035, steps = k === turned ? 5 : 1; for (let j = 0; j <= steps; j++) { const t = (k + j / steps) * Math.PI / 2, nx = Math.cos(t), nz = Math.sin(t), x = sx * (w - r) + nx * r, z = sz * (d - r) + nz * r; if (ring.length) u += Math.hypot(x - px, z - pz); ring.push([x, z, nx, nz, u]); px = x; pz = z; } });
-            ring.push([ring[0][0], ring[0][1], ring[0][2], ring[0][3], u + Math.hypot(ring[0][0] - px, ring[0][1] - pz)]);
-            const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, fu: number, fw: number) => { P.push(cx + c * x - s * z, y, cz + s * x + c * z); N.push(c * nx - s * nz, ny, s * nx + c * nz); F.push(fu, y, seed, fw); return P.length / 3 - 1; };
-            const strip = (low: (r: typeof ring[0]) => number, high: (r: typeof ring[0]) => number) => { let a0 = -1, b0 = -1; for (const r of ring) { const a1 = low(r), b1 = high(r); if (a0 >= 0) I.push(a0, b0, a1, a1, b0, b1); a0 = a1; b0 = b1; } };
-            strip(r => put(r[0], 0, r[1], r[2], 0, r[3], r[4], h), r => put(r[0], h, r[1], r[2], 0, r[3], r[4], h));
-            strip(r => put(r[0], h, r[1], 0, 1, 0, 0, -1), r => put(r[0] - r[2] * .045, h, r[1] - r[3] * .045, 0, 1, 0, 0, -1));
-            strip(r => put(r[0] - r[2] * .045, h, r[1] - r[3] * .045, -r[2], 0, -r[3], 0, -1), r => put(r[0] - r[2] * .045, h - .05, r[1] - r[3] * .045, -r[2], 0, -r[3], 0, -1));
-            const first = P.length / 3; ring.forEach(r => put(r[0] - r[2] * .045, h - .05, r[1] - r[3] * .045, 0, 1, 0, 0, -1)); for (let j = 1; j < ring.length - 2; j++) I.push(first, first + j + 1, first + j);
-            if (h < 1.7) for (let k = 0; k < (w * d > .55 ? 2 : 1); k++) { const lx = (noise(i + k) - .5) * w, lz = (noise(i + k + 40) - .5) * d * .8; tanks.push(new Matrix4().compose(at.set(cx + c * lx - s * lz, h - .05, cz + s * lx + c * lz), q.setFromAxisAngle(up, .3), size.setScalar(1))); }
+            await pause(); const kind = H[i] % 10, near = H[i] > 9, front = H[i + 1], roof = H[i + 2], h = H[i + 3] / 100, n = H[i + 4], seed = i % 997, tall = h + .035, ring: Vector2[] = [];
+            for (let k = 0, x = 0, z = 0; k < n; k++) { x += H[i + 5 + k * 2]; z += H[i + 6 + k * 2]; ring.push(new Vector2(x / 100, z / 100)); }
+            if (ShapeUtils.area(ring) < 0) ring.reverse();
+            const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, w: number) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(u, v, seed, w); K.push(kind, front, roof); return P.length / 3 - 1; };
+            // Walls: gentle corners share their light, sharp ones do not.
+            const side = ring.map((a, k) => { const b = ring[(k + 1) % n], l = a.distanceTo(b) || 1; return { l, nx: (b.y - a.y) / l, nz: -(b.x - a.x) / l }; }), inner = ring.map((a, k) => { const s = side[(k + n - 1) % n], t = side[k], d = Math.max(.35, 1 + s.nx * t.nx + s.nz * t.nz); return new Vector2(a.x - (s.nx + t.nx) / d * .02, a.y - (s.nz + t.nz) / d * .02); });
+            let u = 0;
+            ring.forEach((a, k) => {
+                const b = ring[(k + 1) % n], t = side[k], s = side[(k + n - 1) % n], r = side[(k + 1) % n], round = (o: typeof t) => o.nx * t.nx + o.nz * t.nz > .8, n0 = round(s) ? [(s.nx + t.nx) / 2, (s.nz + t.nz) / 2] : [t.nx, t.nz], n1 = round(r) ? [(r.nx + t.nx) / 2, (r.nz + t.nz) / 2] : [t.nx, t.nz], top = roof > 9 || !near ? h : tall;
+                // Whole bays on every straight wall, so no window is cut by a corner.
+                if (!round(s)) u = Math.ceil(u / BAY) * BAY; const wide = round(s) || round(r) ? t.l : Math.max(1, Math.round(t.l / BAY)) * BAY, a0 = put(a.x, 0, a.y, n0[0], 0, n0[1], u, 0, tall), a1 = put(a.x, top, a.y, n0[0], 0, n0[1], u, top, tall), b0 = put(b.x, 0, b.y, n1[0], 0, n1[1], u + wide, 0, tall), b1 = put(b.x, top, b.y, n1[0], 0, n1[1], u + wide, top, tall); I.push(a0, a1, b0, b0, a1, b1); u += wide;
+                if (roof > 9 || !near) return;
+                const p = inner[k], c = inner[(k + 1) % n], e = [put(a.x, tall, a.y, 0, 1, 0, 0, 0, -2), put(b.x, tall, b.y, 0, 1, 0, 0, 0, -2), put(p.x, tall, p.y, 0, 1, 0, 0, 0, -2), put(c.x, tall, c.y, 0, 1, 0, 0, 0, -2), put(p.x, tall, p.y, -t.nx, 0, -t.nz, 0, 0, -2), put(c.x, tall, c.y, -t.nx, 0, -t.nz, 0, 0, -2), put(p.x, h, p.y, -t.nx, 0, -t.nz, 0, 0, -2), put(c.x, h, c.y, -t.nx, 0, -t.nz, 0, 0, -2)]; I.push(e[0], e[2], e[1], e[1], e[2], e[3], e[4], e[6], e[5], e[5], e[6], e[7]);
+            });
+            // The roof picture lies along the longest wall.
+            const long = side.reduce((a, b) => b.l > a.l ? b : a), over = (x: number, z: number) => [x * -long.nz + z * long.nx, x * long.nx + z * long.nz];
+            if (roof > 9 && n === 4) {      // tiled, with a ridge along the longer side
+                const k = side[0].l >= side[1].l ? 0 : 1, [a, b, c, d] = [0, 1, 2, 3].map(j => ring[(k + j) % 4]), short = Math.min(side[0].l, side[1].l), y = h + short * .26, half = (p: Vector2, o: Vector2, to: Vector2, from: Vector2) => { const x = (p.x + o.x) / 2, z = (p.y + o.y) / 2, l = to.distanceTo(from) || 1; return [x + (to.x - from.x) / l * short * .42, z + (to.y - from.y) / l * short * .42]; }, e0 = half(a, d, b, a), e1 = half(b, c, a, b);
+                const face = (pts: number[][], s: { nx: number; nz: number }) => { const ny = .88, k2 = .47, ids = pts.map(([x, py, z]) => put(x, py, z, s.nx * k2, ny, s.nz * k2, x * -s.nz + z * s.nx, (x * -s.nx - z * s.nz), -1)); for (let j = 1; j < ids.length - 1; j++) I.push(ids[0], ids[j + 1], ids[j]); };
+                const S = (j: number) => side[(k + j) % 4]; face([[a.x, h, a.y], [b.x, h, b.y], [e1[0], y, e1[1]], [e0[0], y, e0[1]]], S(0)); face([[b.x, h, b.y], [c.x, h, c.y], [e1[0], y, e1[1]]], S(1)); face([[c.x, h, c.y], [d.x, h, d.y], [e0[0], y, e0[1]], [e1[0], y, e1[1]]], S(2)); face([[d.x, h, d.y], [a.x, h, a.y], [e0[0], y, e0[1]]], S(3));
+            } else { const first = P.length / 3; (near ? inner : ring).forEach(p => { const [ru, rv] = over(p.x, p.y); put(p.x, roof > 9 ? h : h, p.y, 0, 1, 0, ru + seed * .13, rv, -1); }); ShapeUtils.triangulateShape(near ? inner : ring, []).forEach(([a, b, c]) => I.push(first + a, first + c, first + b)); }
         }
-        const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(P), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)).setAttribute('aFace', new BufferAttribute(new Float32Array(F), 4)); g.setIndex(I); solid(g, facade);
-    });
+        const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(P), 3)).setAttribute('normal', new BufferAttribute(Int8Array.from(N, v => Math.round(v * 127)), 3, true)).setAttribute('aFace', new BufferAttribute(new Float32Array(F), 4)).setAttribute('aKind', new BufferAttribute(new Uint8Array(K), 3)); g.setIndex(I); solid(g, facade); await pause();
+    }
     // Instanced things, tiled the same way.
-    const scatter = (g: BufferGeometry, material: Material, list: Matrix4[], casts: boolean, order = 0) => { const sets = new Map<string, Matrix4[]>(); list.forEach(x => { const key = `${Math.floor(x.elements[12] / TILE)},${Math.floor(x.elements[14] / TILE)}`, l = sets.get(key); if (l) l.push(x); else sets.set(key, [x]); }); sets.forEach(l => { const mesh = new InstancedMesh(g, material, l.length); l.forEach((x, i) => mesh.setMatrixAt(i, x)); mesh.computeBoundingSphere(); mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = order; group.add(mesh); }); };
-    // A solar water heater on almost every roof, as in the real city.
-    const heater = city(new MeshStandardMaterial({ roughness: .5 })), leaf = city(new MeshStandardMaterial({ roughness: 1 }));
-    scatter(mergeGeometries([new CylinderGeometry(.035, .035, .15, 7).rotateZ(Math.PI / 2).translate(0, .1, -.05), new BoxGeometry(.15, .012, .13).rotateX(.6).translate(0, .06, .05)])!, heater, tanks, !small);
-    const trees: Matrix4[] = []; for (let i = 0; i < data.trees.length; i += 3) { const r = data.trees[i + 2] / 100; trees.push(m.compose(at.set(data.trees[i] / 100, KERB + r * .85, data.trees[i + 1] / 100), q.setFromAxisAngle(up, i), size.set(r, r * (.95 + noise(i) * .35), r * .92)).clone()); }
-    const crown = new SphereGeometry(1, small ? 7 : 9, small ? 5 : 6), v = crown.getAttribute('position'); for (let i = 0; i < v.count; i++) { const k = 1 + .13 * Math.sin(v.getX(i) * 5 + v.getY(i) * 3) * Math.cos(v.getZ(i) * 6); v.setXYZ(i, v.getX(i) * k, v.getY(i) * k, v.getZ(i) * k); }
-    scatter(crown, leaf, trees, true);
-    const pool = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, uniforms: { uShown: shown }, vertexShader: 'varying vec2 vAt; varying vec2 vCity; void main() { vAt = position.xz; vec4 w = instanceMatrix * vec4(position, 1.0); vCity = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }', fragmentShader: `uniform float uShown; varying vec2 vAt; varying vec2 vCity; void main() { ${EDGE} float d = length(vAt); gl_FragColor = vec4(1.0, 0.68, 0.36, (exp(-d * d * 5.0) * 0.3 + exp(-d * d * 500.0)) * smoothstep(1.0, 0.8, d) * edge * uShown); }` });
-    const lamps: Matrix4[] = []; for (let i = 0; i < data.lamps.length; i += 2) lamps.push(new Matrix4().makeScale(1.25, 1, 1.25).setPosition(data.lamps[i] / 100, KERB + .02, data.lamps[i + 1] / 100));
-    const glow = new Group(); { const before = group.children.length; scatter(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), pool, lamps, false, 1); group.children.slice(before).forEach(c => glow.add(c)); group.add(glow); }
+    const scatter = async (g: BufferGeometry, material: Material, list: Matrix4[], casts: boolean, order = 0, into?: InstancedMesh[]) => { const sets = new Map<string, Matrix4[]>(); list.forEach(x => { const key = `${Math.floor(x.elements[12] / TILE)},${Math.floor(x.elements[14] / TILE)}`, l = sets.get(key); if (l) l.push(x); else sets.set(key, [x]); }); for (const l of sets.values()) { await pause(); const mesh = new InstancedMesh(g, material, l.length); l.forEach((x, i) => mesh.setMatrixAt(i, x)); mesh.computeBoundingSphere(); mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = order; group.add(mesh); into?.push(mesh); } };
+    // On the roofs: solar water heaters, stair heads, air conditioners and pergolas. The colour of each piece is in its vertices.
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, tone: string, tilt = 0) => tinted(new BoxGeometry(w, h, d).rotateX(tilt).translate(x, y + h / 2, z), tone), tinted = (g: BufferGeometry, tone: string) => { const c = new Color(tone), n = g.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); return g.setAttribute('color', new BufferAttribute(a, 3)); };
+    const heater = city(new MeshStandardMaterial({ roughness: .5, vertexColors: true }), undefined, 'plain', close), kinds = [
+        mergeGeometries([tinted(new CylinderGeometry(.017, .017, .075, small ? 5 : 8).rotateZ(Math.PI / 2).translate(0, .062, -.03), '#f2f4f4'), box(.078, .006, .075, 0, .028, .02, '#16283c', .6), box(.004, .05, .004, -.03, 0, -.03, '#8b9296'), box(.004, .05, .004, .03, 0, -.03, '#8b9296')])!,
+        mergeGeometries([box(.13, .115, .16, 0, 0, 0, '#ebe7de'), box(.145, .008, .175, 0, .115, 0, '#d3cfc6'), box(.036, .078, .004, .02, 0, .081, '#5b6a70')])!,
+        mergeGeometries([box(.045, .036, .02, -.03, 0, 0, '#d9dcdc'), box(.045, .036, .02, .03, 0, 0, '#d9dcdc'), box(.045, .036, .02, 0, 0, .045, '#c9cdcd'), box(.034, .028, .002, -.03, .004, .011, '#3d4447'), box(.034, .028, .002, .03, .004, .011, '#3d4447')])!,
+        mergeGeometries([...[-.09, .09].flatMap(x => [-.06, .06].map(z => box(.007, .09, .007, x, 0, z, '#8a5c3a'))), ...Array.from({ length: 9 }, (_, i) => box(.2, .006, .008, 0, .09, -.064 + i * .016, '#a06f48')), box(.06, .03, .03, -.07, 0, .085, '#4f7a41'), box(.09, .022, .05, .02, 0, 0, '#d8b98d')])!,
+    ];
+    const tops: Matrix4[][] = [[], [], [], []]; for (let i = 0; i < data.tops.length; i += 5) tops[data.tops[i]].push(m.compose(at.set(data.tops[i + 1] / 100, data.tops[i + 3] / 100, data.tops[i + 2] / 100), q.setFromAxisAngle(up, data.tops[i] ? -data.tops[i + 4] / 100 : .35), size.setScalar(1)).clone()); for (const [k, list] of tops.entries()) await scatter(kinds[k], heater, list, !small || k === 1, 0, details);
+    // Trees: a lumpy crown whose leaves, gaps and ragged edge are made in the shader.
+    const leaf = city(new MeshStandardMaterial({ roughness: 1 }), shader => {
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; varying vec3 vBall; varying float vTree; varying vec3 vToEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBall = position; vec4 leafAt = instanceMatrix * vec4(position, 1.0); vLeaf = leafAt.xyz; vTree = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453); vToEye = cameraPosition - (modelMatrix * leafAt).xyz;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf; varying vec3 vBall; varying float vTree; varying vec3 vToEye; float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + 1.0), f.x), f.y), f.z); }')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+float near = 1.0 - smoothstep(0.012, 0.05, fwidth(vLeaf.x) + fwidth(vLeaf.z)); float big = n3(vLeaf * 22.0), leaves = mix(0.5, n3(vLeaf * 80.0), near);
+diffuseColor.rgb *= mix(vec3(0.82, 0.95, 0.72), vec3(1.16, 1.06, 0.86), vTree) * (0.36 + 0.5 * big + 0.62 * leaves) * mix(0.5, 1.12, smoothstep(-0.9, 0.8, vBall.y));`)
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 g = vec3(n3(vLeaf * 42.0 + 7.0), n3(vLeaf * 42.0 + 31.0), n3(vLeaf * 42.0 + 57.0)) - 0.5; float rim = dot(normal, normalize((viewMatrix * vec4(vToEye, 0.0)).xyz)); if (rim < 0.52 * leaves * near + 0.02) discard; normal = normalize(normal + (viewMatrix * vec4(g, 0.0)).xyz * 1.5); }`);
+    }, 'leaf');
+    const trees: Matrix4[] = [], trunks: Matrix4[] = []; for (let i = 0; i < data.trees.length; i += 3) { const r = data.trees[i + 2] / 100; trees.push(m.compose(at.set(data.trees[i] / 100, KERB + r * 1.12, data.trees[i + 1] / 100), q.setFromAxisAngle(up, i), size.set(r * 1.1, r * (.78 + noise(i) * .3), r * 1.04)).clone()); trunks.push(m.compose(at.set(data.trees[i] / 100, KERB, data.trees[i + 1] / 100), q.identity(), size.setScalar(r)).clone()); }
+    const crown = new SphereGeometry(1, small ? 7 : 12, small ? 5 : 8), v = crown.getAttribute('position'); for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), k = 1 + .15 * Math.sin(x * 4.3 + y * 3) * Math.cos(z * 4.7 + .6) + .09 * Math.sin(x * 8.5 + z * 7.3 + y * 5); v.setXYZ(i, x * k, Math.max(-.62, y) * k, z * k); } crown.computeVertexNormals();
+    await scatter(crown, leaf, trees, true, 0, leafy); await scatter(tinted(new CylinderGeometry(.09, .13, .8, 5).translate(0, .4, 0), '#6b5644'), heater, trunks, false, 0, details);
+    // Palms by the sea.
+    const fronds = [tinted(new CylinderGeometry(.012, .019, .52, 6).translate(0, .26, 0), '#8a7560')]; for (let k = 0; k < 13; k++) { const g = new PlaneGeometry(.052, .25, 2, 5), p = g.getAttribute('position'), low = k % 2 * .3; for (let i = 0; i < p.count; i++) { const l = p.getY(i) + .125, x = p.getX(i), w = Math.sin(Math.min(1, l / .25 + .12) * 2.9); p.setXYZ(i, x * w, .52 + l * (.55 - low) - l * l * 4.6 - Math.abs(x) * .7, l * .95); } g.rotateY(k * 2.399); g.computeVertexNormals(); fronds.push(tinted(g, k % 3 ? '#5f8f4e' : '#7ba35c')); }
+    const palm = city(new MeshStandardMaterial({ roughness: .9, vertexColors: true, side: DoubleSide })), palms: Matrix4[] = []; for (let i = 0; i < data.palms.length; i += 3) palms.push(m.compose(at.set(data.palms[i] / 100, .01, data.palms[i + 1] / 100), q.setFromAxisAngle(up, i), size.setScalar(data.palms[i + 2] / 100)).clone());
+    await scatter(mergeGeometries(fronds.map(g => { const x = g.toNonIndexed(); return x; }))!, palm, palms, true);
+    const pool = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, uniforms: { uShown: shown }, vertexShader: 'varying vec2 vAt; varying vec2 vCity; void main() { vAt = position.xz; vec4 w = instanceMatrix * vec4(position, 1.0); vCity = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }', fragmentShader: `uniform float uShown; varying vec2 vAt; varying vec2 vCity; void main() { ${EDGE} float d = length(vAt); gl_FragColor = vec4(1.0, 0.68, 0.36, (exp(-d * d * 7.0) * 0.1 + exp(-d * d * 620.0)) * smoothstep(1.0, 0.8, d) * edge * uShown); }` });
+    const lamps: Matrix4[] = []; for (let i = 0; i < data.lamps.length; i += 2) lamps.push(new Matrix4().makeScale(.7, 1, .7).setPosition(data.lamps[i] / 100, KERB + .02, data.lamps[i + 1] / 100));
+    const glow = new Group(); { const before = group.children.length; await scatter(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), pool, lamps, false, 1); group.children.slice(before).forEach(c => glow.add(c)); group.add(glow); }
 
     return {
         group,
-        update(t: number, visible: number) { time.value = t; shown.value = visible; group.visible = visible > .004; },
+        dispose() { [colours, relief, windows, light].forEach(t => t.dispose()); },
+        /** `rise` lifts the town out of the ground; `near` opens the view to the car at `at`; from a `distance`, what is too small to see is left out. */
+        update(visible: number, rise = 1, at?: Vector3, near = 0, distance = 0) { const far = small ? 22 : 26; close.value = visible * Math.min(1, Math.max(0, (far * 1.5 - distance) / (far * .5))); details.forEach(d => { d.visible = close.value > .004; }); leafy.forEach(d => { d.castShadow = distance < far * (small ? 1 : 3); }); if (at) car.value.set(at.x, .1, at.z); open.value = near; shown.value = visible; group.visible = visible > .004; group.scale.y = Math.max(.004, rise); },
         theme(dark: boolean) {
             const set = (material: MeshStandardMaterial | MeshBasicMaterial, a: string, b: string) => material.color.set(dark ? a : b); night.value = +dark; glow.visible = dark;
-            set(asphalt, '#20272d', '#a9b3b9'); set(sand, '#5b4f3c', '#f3e2bd'); set(foam, '#2c6f80', '#ffffff'); set(pavement, '#4a555d', '#e9e6df'); set(lawn, '#1f4a3a', '#b5d09b'); set(white, '#5a6a73', '#f4f7f8'); set(heater, '#a9b9c2', '#ffffff'); set(leaf, '#2b6650', '#7ba766');
-            wall.value.set(dark ? '#8fa3b0' : '#ffffff'); shade.value.set(dark ? '#5d7080' : '#e6d9c6'); pane.value.set(dark ? '#0b151c' : '#7f9fae'); roof.value.set(dark ? '#5b6b76' : '#f6f3ee');
-            sea.uniforms.uDeep.value.set(dark ? '#05202c' : '#9fd3e0').convertLinearToSRGB(); sea.uniforms.uCrest.value.set(dark ? '#17637a' : '#e2f6fa').convertLinearToSRGB();
+            set(asphalt, '#3a434b', '#8d959b'); set(sand, '#6b5d48', '#f0dcb4'); set(foam, '#2c6f80', '#ffffff'); set(pavement, '#66727b', '#ece7dd'); set(lawn, '#2f5a3c', '#9dbb78'); set(white, '#7c8a92', '#f4f7f8'); set(heater, '#93a5b1', '#ffffff'); set(leaf, '#3c7350', '#7fa25c');
+            facade.color.set(dark ? '#9fb2c0' : '#ffffff'); sky.value.set(dark ? '#0d2733' : '#a9cfe4'); set(palm, '#8fb0a4', '#ffffff');
         },
     };
 }

@@ -25,7 +25,7 @@ export async function diorama(name: string) {
         parts, dim,
         async theme(dark: boolean) {
             const when = dark ? 'night' : 'day'; wanted = when; dim.opacity = dark ? .5 : .34;
-            maps[when] ??= await loader.loadAsync(`/city/${name}-${when}.webp`).then(t => { t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return t; });
+            maps[when] ??= await loader.loadAsync(`/city/${name}-${when}${innerWidth < 900 ? '-sm' : ''}.webp`).then(t => { t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return t; });
             if (wanted === when) { lit.map = maps[when]; lit.needsUpdate = true; }
         },
         dispose() { Object.values(maps).forEach(t => t.dispose()); },
@@ -61,7 +61,7 @@ const WHEELS: [number, number][] = [[.83, 1.3], [-.83, 1.3], [.83, -1.3], [-.83,
 export type Cast = Awaited<ReturnType<typeof buildCast>>;
 
 /** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
-export async function buildCast(environment: Texture, room: { cars: number; standing: number; calm?: number; low?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
+export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
     const shapes = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner: Glow = { lamp: glow.lamp, tail: glow.tail, self: { value: 0 } };
     const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = coated(new MeshStandardMaterial({ roughness: .78 }), inner, edge);
@@ -73,30 +73,31 @@ export async function buildCast(environment: Texture, room: { cars: number; stan
         const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; group.add(mesh); return { mesh, coat };
     };
     type Part = ReturnType<typeof part>;
-    const stand = room.low ? 'stand' : 'call', body = part('car', room.cars, shell), wheel = part('wheel', room.cars * 4, shell), roof = part('glass', room.cars, glass, false), sit = [part('sit-a', room.cars * 4, cloth), part('sit-b', room.cars * 4, cloth)], up = [part(`${stand}-a`, room.standing, cloth), part(`${stand}-b`, room.standing, cloth)]; roof.mesh.renderOrder = 8;
+    const stand = room.low ? 'stand' : 'call', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (name: string, count: number) => ['a', 'b', 'c', 'd'].map(k => part(`${name}-${k}`, count, cloth, name !== 'ride')), distant = room.far ? part('car-far', room.far, shell) : null, sit = four('sit', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('ride', room.far * 2) : sit, up = four(stand, room.standing); roof.mesh.renderOrder = 8;
     const own = room.private ? [part('sedan', room.private, shell), part('hatch', room.private, shell)] : [], bus = room.buses ? [part('bus', room.buses, shell), part('bus-glass', room.buses, glass, false)] : []; if (bus[1]) bus[1].mesh.renderOrder = 8;
-    const calm = room.calm ? [part('stand-a', room.calm, cloth), part('stand-b', room.calm, cloth)] : up;
+    const calm = room.calm ? four('stand', room.calm) : up; let away = false;
     const beams = part('beam', room.cars + (room.private ?? 0) + (room.buses ?? 0), beam, false); beams.mesh.renderOrder = 3; let lit = true;
     const pool = (long: number, nose: number) => { if (lit) add(beams, m.compose(at.set(0, .03, nose + long / 2), q.identity(), size.set(long * .75, 1, long)).premultiply(base), plain); };
-    const all = [body, wheel, roof, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
+    const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
     const add = (p: Part, matrix: Matrix4, coat: Color) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZ(i, coat.r, coat.g, coat.b); p.mesh.count = i + 1; };
     return {
         group, glow, shell, cloth,
         begin() { all.forEach(p => { p.mesh.count = 0; }); },
-        /** A car; `turned` is how far its wheels have rolled, in metres. Seats are then filled with `seat`, which refers to the last car. */
-        car(x: number, y: number, z: number, heading: number, scale: number, coat: Color, turned = 0) {
-            base.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(body, base, coat); add(roof, base, plain); pool(6, 1.95);
+        /** A car; `turned` is how far its wheels have rolled, in metres, and `far` picks the lighter model. Seats are then filled with `seat`, which refers to the last car. */
+        car(x: number, y: number, z: number, heading: number, scale: number, coat: Color, turned = 0, far = false) {
+            away = far && !!distant;
+            base.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(away ? distant! : body, base, coat); add(roof, base, plain); pool(6, 1.95);
             for (const [a, b] of WHEELS) add(wheel, m.compose(at.set(a, .335, b), roll.setFromAxisAngle(X, a > 0 ? turned / .335 : -turned / .335).premultiply(q.setFromAxisAngle(Y, a > 0 ? 0 : Math.PI)), size.setScalar(1)).premultiply(base), plain);
         },
         /** Somebody's own car, or a bus. */
         own(kind: number, x: number, z: number, heading: number, scale: number, coat: Color) { base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(own[kind & 1], base, coat); pool(6.5, 2); },
         bus(x: number, z: number, heading: number, scale: number, coat: Color) { base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(bus[0], base, coat); add(bus[1], base, plain); pool(8, 5.7); },
         /** A passenger of the bus just added, on seat `i` of up to twenty. */
-        rider(i: number, coat: Color) { const row = i >> 1; add(up[(i * 7 + row) & 1], m.compose(at.set(i & 1 ? .62 : -.62, .62, 3.2 - row * .86), q.identity(), size.set(1, .82, 1)).premultiply(base), coat); },
-        seat(i: number, kind: number, coat: Color, grown = 1) { if (grown < .02) return; const [x, z, turn] = SEATS[i]; add(sit[kind & 1], m.compose(at.set(x, .1 - (1 - grown) * .1, z), q.setFromAxisAngle(Y, turn), size.setScalar(grown)).premultiply(base), coat); },
-        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { if (scale < .005) return; add(up[kind & 1], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
+        rider(i: number, coat: Color) { const row = i >> 1; add(up[(i * 7 + row) & 3], m.compose(at.set(i & 1 ? .62 : -.62, .62, 3.2 - row * .86), q.identity(), size.set(1, .82, 1)).premultiply(base), coat); },
+        seat(i: number, kind: number, coat: Color, grown = 1) { if (grown < .02) return; const [x, z, turn] = SEATS[i]; add((away ? back : sit)[kind & 3], m.compose(at.set(x, .1 - (1 - grown) * .1, z), q.setFromAxisAngle(Y, turn), size.setScalar(grown)).premultiply(base), coat); },
+        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
         /** Somebody who is only passing by, with both arms down. */
-        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { add(calm[kind & 1], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
+        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
         end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; }); },
         theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.self.value = dark ? .32 : .06; glass.opacity = dark ? .13 : .2; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; },
     };

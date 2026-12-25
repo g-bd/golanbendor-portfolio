@@ -4,13 +4,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { living } from '@/data/livingContent';
 import { useLanguage } from '@/context/LanguageContext';
+import { city } from './cityStore';
 import SceneCanvas from './SceneCanvas';
 import { makeSignal, useSectionProgress } from './useSectionProgress';
 
+// It opens on the map of the chapter before and falls from it into one street (scenes/approach.ts).
 // A shared fleet for the Tel Aviv area, in five steps: one ride, the streets around it, the whole area, the same
 // morning with today's private cars, and a fleet that picks people up at stops. Scrolling pulls the camera back; the buttons jump. The figures come from the
 // runs themselves (scripts/living/build-shared.py and the 2019 paper).
 const STEPS = 5;
+/** The second step, from the streets to all of Tel Aviv, takes this many times the scrolling of the others. */
+const LONG = 2.6, SPAN = STEPS + LONG - 1;
+const toStep = (s: number) => s < 1 ? s : s < 1 + LONG ? 1 + (s - 1) / LONG : s - LONG + 1, toScroll = (x: number) => x < 1 ? x : x < 2 ? 1 + (x - 1) * LONG : x + LONG - 1;
+/** How much scrolling the way in takes, and how much of it happens while the section is still coming up (phones have no map to take over). */
+const way = (vh: number) => window.innerWidth <= 900 ? { lead: vh * 1.15, early: vh * .55 } : { lead: vh * 1.2, early: 0 };
 export default function SharedCity({ motion }: { motion: boolean }) {
     const { language } = useLanguage();
     const t = living[language].shared;
@@ -21,7 +28,10 @@ export default function SharedCity({ motion }: { motion: boolean }) {
     const show = useCallback((i: number) => { signal.look(i); setStep(i); }, [signal]);
     useEffect(() => {
         signal.look(0); if (!motion) signal.set(.3);
-        signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, place: (i, x, y, seen) => {
+        signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, arrive: (over, near) => {
+            const el = root.current; if (!el) return; const wide = window.innerWidth > 900, top = el.getBoundingClientRect().top / window.innerHeight, on = wide ? over * Math.min(1, Math.max(0, 1 - top * 8)) : 1;
+            el.style.setProperty('--over', Math.min(1, on * 2).toFixed(3)); el.style.setProperty('--near', near.toFixed(3)); if (wide) city.cover(+Math.max(0, on * 2 - 1).toFixed(3));
+        }, place: (i, x, y, seen) => {
             const el = cities.current?.children[i] as HTMLElement | undefined, box = cities.current; if (!el || !box) return;
             el.style.opacity = seen.toFixed(2); el.style.transform = `translate(${(x * box.clientWidth).toFixed(1)}px, ${(y * box.clientHeight).toFixed(1)}px)`;
         } });
@@ -29,12 +39,14 @@ export default function SharedCity({ motion }: { motion: boolean }) {
     useSectionProgress(root, useCallback((box: DOMRect, vh: number) => {
         // Without WebGL the section is an ordinary one beside a still of the shared fleet, and only the buttons change it.
         if (!motion || box.height < vh * 1.5) { if (motion && !chosen.current) { chosen.current = true; show(2); } return; }
-        const x = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - vh))) * STEPS; signal.set(x);
-        const i = Math.min(STEPS - 1, Math.floor(x)); if (i !== signal.focus) show(i);
+        const { lead, early } = way(vh), down = -box.top + early, x = down < lead ? Math.max(0, down) / lead - 1 : toStep(Math.min(1, (down - lead) / Math.max(1, box.height - vh - lead + early)) * SPAN); signal.set(x);
+        // Until the section holds still the page's own map is in view, so there is nothing to draw.
+        signal.rest(!early && box.top > 2 && signal.over === 0);
+        const i = Math.max(0, Math.min(STEPS - 1, Math.floor(x))); if (i !== signal.focus) show(i);
     }, [motion, show, signal]));
     const go = (i: number) => {
         const el = root.current; if (!el) return;
-        if (motion && el.offsetHeight > window.innerHeight * 1.5) { window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + (i + .6) / STEPS * (el.offsetHeight - window.innerHeight), behavior: 'smooth' }); return; }
+        if (motion && el.offsetHeight > window.innerHeight * 1.5) { const vh = window.innerHeight, { lead, early } = way(vh); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + lead - early + toScroll(i + (i === 1 ? .3 : .6)) / SPAN * (el.offsetHeight - vh - lead + early), behavior: 'smooth' }); return; }
         signal.set(i + .8); show(i); el.querySelector('canvas')?.dispatchEvent(new Event('scene:redraw'));
     };
     const now = t.steps[step];

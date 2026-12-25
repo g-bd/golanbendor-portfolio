@@ -1,7 +1,7 @@
 """public/ride-models.json: the shared car, its wheel and its passengers.
    blender -b -P scripts/living/ride.py -- public/ride-models.json [preview.png]
-A glass-roofed car with four seats facing each other, and people who sit in it or wait for it. Everything is
-lofted from sections. Metres; nose at -y (+z after export). Colours live in the vertices: rgb is the colour,
+A glass-roofed car with four armchairs facing each other, and four people who sit in it or wait for it. The car is
+lofted from sections; bodies and clothes are melted into one skin; soft shade is baked into the colours. Metres; nose at -y (+z after export). Colours live in the vertices: rgb is the colour,
 alpha says what the page may change (1 plain, .75 the theme's paint or a passenger's own colour, .5 white lamp,
 .25 red lamp)."""
 import base64, json, math, sys
@@ -64,46 +64,68 @@ def outline(a, b, z, n=44, e=3.4, y=0.):
     return out
 
 # ---------------------------------------------------------------- the car
-WHITE, DARK, CUSHION, FLOOR = (.86, .88, .89), (.018, .022, .026), (.52, .36, .24), (.16, .18, .2)
-A, B = 2.12, .93
-tub = [(.2, .9, .84), (.24, .965, .93), (.34, .99, .975), (.6, 1., 1.), (.8, .995, 1.), (.9, .985, .985), (.95, .972, .965)]
-body = Shape(); body.rings([outline(A * a, B * b, z) for z, a, b in tub], WHITE, TINT, (True, False))
-body.rings([outline(A * .972, B * .965, .95), outline(A * .95, B * .925, .955), outline(A * .93, B * .89, .93), outline(A * .92, B * .87, .36)], DARK, PLAIN, (False, True))   # sill, inner wall and floor
-# Wheel arches are cut through the skin.
+WHITE, DARK, CUSHION, FLOOR = (.86, .88, .89), (.018, .022, .026), (.56, .37, .23), (.3, .2, .12)
+A, B = 2.12, .95; E = 3.6
+tub = [(.17, .9, .83), (.2, .945, .9), (.3, .975, .955), (.36, .985, .975), (.52, 1., 1.), (.66, 1., 1.), (.8, .992, .99), (.9, .98, .972), (.96, .968, .952)]
+glass = [(.955, .964, .948), (1.15, .956, .938), (1.36, .93, .908), (1.54, .885, .862), (1.66, .825, .805), (1.715, .76, .745)]
+ring = lambda z, a, b, n=56: outline(A * a, B * b, z, n, E)
+body = Shape(); body.rings([ring(*t) for t in tub[:4]], DARK, PLAIN, (True, False)); body.rings([ring(*t) for t in tub[3:]], WHITE, TINT, (False, False))
+body.rings([ring(.96, .968, .952), ring(.972, .955, .93), ring(.965, .938, .9), ring(.9, .932, .885), ring(.6, .93, .88), ring(.33, .92, .87)], (.05, .055, .06), PLAIN, (False, False)); body.rings([ring(.33, .92 * k, .87 * k) for k in (1, .8, .55, .3, .1)], FLOOR, PLAIN, (False, True))   # sill, inner wall and a wooden floor
 arch = Shape()
 for y in (-1.3, 1.3):
-    for x in (-1, 1): arch.rings([[(x * r, y + math.cos(t) * .42, .33 + math.sin(t) * .42) for t in np.linspace(0, 2 * math.pi, 28, endpoint=False)] for r in (.6, 1.2)], DARK)
+    for x in (-1, 1): arch.rings([[(x * r, y + math.cos(t) * .41, .335 + math.sin(t) * .41) for t in np.linspace(0, 2 * math.pi, 32, endpoint=False)] for r in (.68, 1.2)], DARK)
 cutter = arch.make('cutter'); hull = body.make('hull', 40, cutter); bpy.data.objects.remove(cutter)
 rest = Shape()
-def strip(z0, z1, lo, hi, color, kind, out=1.006):
-    """A lamp or a band that follows the skin, between two angles."""
-    k = lambda z, i: np.interp(z, [t[0] for t in tub], [t[i] for t in tub]); r = []
-    for z in np.linspace(z0, z1, 3):
+def strip(z0, z1, lo, hi, color, kind=PLAIN, out=1.006, prof=tub, n=19, m=3):
+    """A lamp, a pillar or a band that follows the skin (or the glass), between two angles."""
+    k = lambda z, i: np.interp(z, [t[0] for t in prof], [t[i] for t in prof]); r = []
+    for z in np.linspace(z0, z1, m):
         row = []
-        for t in np.linspace(lo, hi, 19): c, s = math.cos(t), math.sin(t); e = 3.4; row.append((B * k(z, 2) * out * math.copysign(abs(c) ** (2 / e), c), A * k(z, 1) * out * math.copysign(abs(s) ** (2 / e), s), z))
+        for t in np.linspace(lo, hi, n): c, s_ = math.cos(t), math.sin(t); row.append((B * k(z, 2) * out * math.copysign(abs(c) ** (2 / E), c), A * k(z, 1) * out * math.copysign(abs(s_) ** (2 / E), s_), z))
         r.append(row)
-    n = 19; rest.add([p for q in r for p in q], [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(2) for j in range(n - 1)], color, kind)
+    rest.add([p for q in r for p in q], [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(m - 1) for j in range(n - 1)], color, kind)
+def block(x0, x1, y0, y1, z0, z1, r, color, kind=PLAIN, tilt=0.):
+    """A cushion: a box with soft edges, leaning back by `tilt`."""
+    cx, cy, a, b = (x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2, (x1 - x0) / 2; row = []
+    for z, k in ((z0, r), (z0 + r * .3, r * .3), (z0 + r, 0), ((z0 + z1) / 2, 0), (z1 - r, 0), (z1 - r * .3, r * .3), (z1, r)): row.append([(cx + x, cy + y + tilt * (z - z0), z) for x, y, _ in outline(a - k, b - k, 0, 18, 5)])
+    rest.rings(row, color, kind)
 q = math.pi / 2
-strip(.66, .74, -q - .95, -q + .95, (1, 1, 1), LAMP); strip(.66, .74, q - .95, q + .95, (.9, .02, .03), TAIL)
-strip(.34, .46, -q - .8, -q + .8, DARK, PLAIN, 1.004); strip(.34, .46, q - .8, q + .8, DARK, PLAIN, 1.004)
-for x in (-1, 1): rest.rings([[(x * r, y, z) for y, z in ((-.62, .3), (.62, .3), (.62, .92), (-.62, .92))] for r in (B * 1.0005, B * 1.003)], (.7, .73, .75), TINT)   # the sliding door
-# Two benches that face each other, with four headrests.
-for d in (-1, 1):
-    def bench(y0, y1, z0, z1, w, color): rest.rings([outline(abs(y1 - y0) / 2 * k, w * j, z, 24, 5, (y0 + y1) / 2 * d) for z, k, j in ((z0, .9, .97), (z0 + .03, 1, 1), (z1 - .04, 1, 1), (z1, .86, .96))], color)
-    bench(.62, 1.18, .36, .58, .74, CUSHION); bench(1.13, 1.34, .4, 1.06, .74, CUSHION)
-    for x in (-.36, .36): rest.ball((x, 1.25 * d, 1.13), (.15, .06, .1), CUSHION, n=10, m=6)
-# The frame that holds the glass: a thin ring at the roof and four posts.
-glass = [(.945, .965, .955), (1.12, .945, .93), (1.35, .875, .875), (1.52, .77, .79), (1.62, .63, .66), (1.665, .5, .53)]
-rest.rings([outline(A * a, B * b, z) for z, a, b in ((1.6, .665, .69), (1.655, .6, .63), (1.685, .53, .56), (1.665, .49, .52), (1.62, .53, .56), (1.6, .665, .69))], WHITE, TINT, (False, False))
+# The light bars at both ends, with a dark face around them, and the lamps in the corners.
+for s_, tone, kind in ((-1, (1, 1, 1), LAMP), (1, (.9, .02, .03), TAIL)):
+    strip(.5, .84, s_ * q - .98, s_ * q + .98, DARK, PLAIN, 1.004, n=29); strip(.755, .8, s_ * q - .94, s_ * q + .94, tone, kind, 1.009, n=29)
+    for d in (-1, 1): a = s_ * q + d * .93; strip(.56, .8, min(a, a - d * .13), max(a, a - d * .13), tone, kind, 1.01, n=5)
+# Sliding doors: seams, a handle and dark glass edges.
+for x in (-1, 1):
+    side = lambda y0, y1, z0, z1, color, kind=PLAIN, out=1.004: rest.rings([[(x * B * r, y, z) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))] for r in (.99, out)], color, kind)
+    for y in (-.66, 0, .66): side(y - .007, y + .007, .36, .93, DARK)
+    side(-.66, .66, .352, .366, DARK); side(-.16, -.05, .72, .745, (.75, .78, .8), PLAIN, 1.012); side(.05, .16, .72, .745, (.75, .78, .8), PLAIN, 1.012)
+    # The posts beside the doors.
+    for y in (-.68, .68):
+        r_ = [[(x * (B * b * (1 - (abs(y) / (A * a)) ** E) ** (1 / E) * o), y + d, z) for d, o in ((-.028, .985), (.028, .985), (.028, 1.006), (-.028, 1.006))] for z, a, b in glass[:5]]; rest.rings(r_, DARK)
+# Painted corner pillars that run up into the roof frame.
+for c_ in (q / 2, q * 1.5, -q / 2, -q * 1.5): e = math.copysign(1, math.sin(c_)); mid = math.atan2(e * .985, math.copysign(.62, math.cos(c_))); strip(.95, 1.665, mid - .13, mid + .13, WHITE, TINT, 1.007, glass, 9, 8); strip(1.665, .95, mid - .13, mid + .13, (.04, .045, .05), PLAIN, .985, glass, 9, 8)
+frame = [(1.64, .835, .815), (1.675, .825, .806), (1.725, .775, .762), (1.745, .71, .69), (1.742, .655, .62), (1.72, .64, .6), (1.69, .65, .61), (1.65, .8, .78), (1.64, .835, .815)]
+rest.rings([ring(*t) for t in frame], WHITE, TINT, (False, False))
+rest.rings([[(x, y + d, 1.728 + h - .012 * (x / .6) ** 2) for d, h in ((-.05, 0), (.05, 0), (.04, .016), (-.04, .016))] for y in (0,) for x in np.linspace(-.6, .6, 7)], WHITE, TINT)       # a rib across the glass roof
 for sx in (-1, 1):
-    for sy in (-1, 1):
-        rest.tube([(sx * B * b * .84, sy * A * a * .84, z) for z, a, b in glass[:5]], [.034, .032, .03, .03, .03], WHITE, TINT, 6)
+    for sy in (-1, 1):       # laser scanners on the four corners
+        x, y = sx * .5, sy * 1.42; c = lambda r, z: [(x + math.cos(t) * r, y + math.sin(t) * r, z) for t in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+        rest.rings([c(.085, 1.73), c(.085, 1.755)], WHITE, TINT, (False, True)); rest.rings([c(.066, 1.755), c(.07, 1.765), c(.07, 1.81), c(.05, 1.83)], DARK, PLAIN, (False, True)); rest.rings([c(.0715, 1.78), c(.0715, 1.79)], (.3, .85, 1), LAMP, (False, False))
+# Four armchairs, two and two face to face, and a small table with a screen between them.
+PIPE = tuple(v * .55 for v in CUSHION)
+for d in (-1, 1):
+    for x in (-.36, .36):
+        yy = lambda a, b: (min(a * d, b * d), max(a * d, b * d)); block(x - .3, x + .3, *yy(.66, 1.2), .44, .575, .045, CUSHION); block(x - .26, x + .26, *yy(.74, 1.14), .34, .45, .02, (.09, .095, .1))
+        block(x - .29, x + .29, *yy(1.13, 1.27), .5, 1.1, .055, CUSHION, tilt=.13 * d); block(x - .15, x + .15, *yy(1.2, 1.3), 1.11, 1.33, .04, CUSHION, tilt=.1 * d); block(x - .19, x + .19, *yy(1.115, 1.14), .62, 1.02, .012, PIPE, tilt=.13 * d)
+        for a in (-.315, .315): block(x + a - .035, x + a + .035, *yy(.78, 1.16), .66, .72, .02, PIPE)
+block(-.13, .13, -.2, .2, .76, .785, .012, (.62, .5, .36)); block(-.03, .03, -.03, .03, .33, .77, .01, (.5, .53, .55)); block(-.075, .075, -.12, .12, .785, .792, .003, (.25, .7, .85), LAMP)
 rest = rest.make('rest', 40)
 bpy.ops.object.select_all(action='DESELECT'); rest.select_set(True); hull.select_set(True); bpy.context.view_layer.objects.active = hull; bpy.ops.object.join(); hull.name = 'car'
-g = Shape(); g.rings([outline(A * a, B * b, z) for z, a, b in glass] + [outline(A * .25, B * .26, 1.695)], (1, 1, 1), PLAIN, (False, True)); g.make('glass', 80)
-w = Shape(); ringy = lambda r, x: [(x, math.cos(t) * r, math.sin(t) * r) for t in np.linspace(0, 2 * math.pi, 26, endpoint=False)]
-w.rings([ringy(.2, -.1), ringy(.31, -.11), ringy(.335, -.08), ringy(.335, .07), ringy(.31, .1), ringy(.235, .105)], (.02, .022, .025), PLAIN, (True, False)); w.rings([ringy(.235, .105), ringy(.225, .085), ringy(.08, .095), ringy(.05, .11)], (.62, .66, .69), PLAIN, (False, True))
-for k in range(5): t = k * 2 * math.pi / 5; w.tube([(.1, math.cos(t) * .06, math.sin(t) * .06), (.095, math.cos(t) * .22, math.sin(t) * .22)], [.022, .03], (.2, .22, .24), n=5)
+g = Shape(); g.rings([ring(*t, 44) for t in glass] + [ring(1.73, .5, .45, 44), ring(1.738, .2, .2, 44)], (1, 1, 1), PLAIN, (False, True)); g.make('glass', 80)
+w = Shape(); ringy = lambda r, x, n=28: [(x, math.cos(t) * r, math.sin(t) * r) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+w.rings([ringy(.2, -.1), ringy(.3, -.115), ringy(.33, -.09), ringy(.335, -.05), ringy(.335, .05), ringy(.33, .085), ringy(.3, .11), ringy(.262, .112)], (.02, .022, .025), PLAIN, (True, False)); w.rings([ringy(.262, .112), ringy(.255, .1), ringy(.235, .118), ringy(.1, .13), ringy(.06, .128), ringy(.05, .135)], (.66, .69, .72), PLAIN, (False, True))
+for k in range(6):       # dark slots in a flat, aerodynamic wheel
+    t = k * math.pi / 3; pt = lambda r, a: (.1325 - abs(r - .16) * .05, math.cos(t + a) * r, math.sin(t + a) * r); w.add([pt(.225, -.2), pt(.225, 0), pt(.225, .2), pt(.12, .1), pt(.12, -.1)], [[0, 1, 2, 3, 4]], (.03, .034, .038))
 w.make('wheel', 40)
 
 # ---------------------------------------------------------------- the bus and the ordinary cars
@@ -148,65 +170,103 @@ car('hatch', [(-1.95, .68, .34, .66), (-1.9, .78, .26, .76), (-1.6, .85, .21, .8
 bus()
 
 # ---------------------------------------------------------------- people
-def person(name, pose, hair, skin, haircolor, legs, shoes=(.8, .82, .83), low=False):
-    s = Shape(); L, T, R, M = (5, 2, 9, 7) if low else (7, 3, 13, 9); sit = pose == 'sit'; up = .48 if sit else .88; lean = .1 if sit else 0     # height of the hips
-    at = lambda x, y, z: (x, y + lean * (z - .0) / .6 * .5, z + up)     # points measured from the hips
-    # The jacket: hips, waist, chest, shoulders, collar.
-    torso = [(-.03, .165, .117), (.02, .17, .118), (.14, .162, .112), (.27, .178, .12), (.4, .2, .122), (.485, .2, .108), (.535, .165, .09), (.565, .1, .072), (.585, .066, .062)]
-    s.rings([[at(*p) for p in outline(d, w, z, 10 if low else 14, 2.5)] for z, w, d in torso], WHITE, TINT)
+def grow(s, name, voxel, triangles, color, kind=PLAIN, smooth=6):
+    """Melts a pile of parts into one skin: fused, smoothed, and thinned to about so many triangles."""
+    ob = s.make(name, 60); bpy.context.view_layer.objects.active = ob
+    m = ob.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m = ob.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = smooth
+    for k in ('r', 's'): bpy.ops.object.modifier_apply(modifier=k)
+    n = sum(len(p.vertices) - 2 for p in ob.data.polygons); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, triangles / n); bpy.ops.object.modifier_apply(modifier='d')
+    me = ob.data; [me.color_attributes.remove(c) for c in list(me.color_attributes)]; col = me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER'); [setattr(c, 'color', (*color, kind)) for c in col.data]
+    for p in me.polygons: p.use_smooth = True
+    return ob
+def person(name, pose, look, low=False):
+    skin, haircolor, legs, hair, shoes = (look[k] for k in ('skin', 'hair', 'legs', 'cut', 'shoes')); woman = look.get('woman'); sit = pose == 'sit'; up = .48 if sit else .9; lean = .1 if sit else 0; q_ = .5 if low else 1; parts = []; V = .011
+    at = lambda x, y, z: (x, y + lean * z / .6 * .5, z + up)     # points measured from the hips
+    # Jacket and sleeves, with a hem, a collar and folds at the elbows.
+    c = Shape(); wide, waist = (.186, .142) if woman else (.206, .165)
+    c.rings([[at(*p) for p in outline(d, w, z, 20, 2.4)] for z, w, d in ((-.07, .172, .118), (-.03, .178, .124), (.05, .168, .118), (.16, waist, .108), (.28, waist + .02, .118), (.4, wide * .98, .124), (.47, wide * .95, .112), (.52, wide * .74, .094), (.555, .098, .078), (.58, .076, .074))], WHITE, TINT)
+    c.tube([at(math.cos(t) * .072, math.sin(t) * .07 - .008, .572 + .012 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)], [.022] * 9, WHITE, TINT, 6, steps=2)
+    hands = []
     for x in (-1, 1):
-        if sit: s.tube([at(x * .085, .02, .02), at(x * .11, -.24, .06), at(x * .115, -.43, .05), at(x * .115, -.47, -.12), at(x * .115, -.45, -.36)], [.092, .086, .075, .064, .05], legs, PLAIN, L, True, T); foot = at(x * .115, -.5, -.42)
-        else: s.tube([at(x * .085, 0, .02), at(x * .095, -.015, -.22), at(x * .1, -.01, -.42), at(x * .1, .015, -.62), at(x * .1, .02, -.79)], [.088, .082, .068, .062, .05], legs, PLAIN, L, True, T); foot = at(x * .105, -.035, -.835)
-        s.ball(foot, (.052, .125, .048), shoes, n=8, m=5)
-        if pose == 'call' and x == 1: arm = [at(.19, 0, .47), at(.29, -.03, .56), at(.33, -.05, .72), at(.29, -.07, .92)]
-        elif sit: arm = [at(x * .19, .0, .46), at(x * .25, .02, .3), at(x * .235, -.08, .17), at(x * .12, -.27, .15)]
-        elif x == -1 or pose == 'stand': arm = [at(x * .19, 0, .47), at(x * .245, .02, .3), at(x * .26, .0, .16), at(x * .245, -.07, -.02)]
-        s.tube(arm, [.064, .056, .05, .04], WHITE, TINT, L, True, T); d = (Vector(arm[-1]) - Vector(arm[-2])).normalized(); s.ball(Vector(arm[-1]) + d * .05, (.038, .038, .046), skin, n=6, m=4)
-    s.tube([at(0, .0, .55), at(0, -.01, .66)], [.056, .052], skin, n=8, ends=False)
-    h = at(0, -.02, .775); s.ball(h, (.1, .118, .135), skin, n=R, m=M)
-    s.ball(at(0, .0, -.01), (.158, .112, .1), legs, n=10, m=6)
-    s.ball((h[0], h[1] - .115, h[2] - .012), (.016, .022, .022), skin, n=6, m=4)
-    # Hair is a slightly larger head whose face side is pushed inside.
-    def crop(low):
-        def f(p):
-            face = p[1] < -.25 and p[2] < .42 or p[2] < low + max(0, -p[1]) * .5
-            return p * (.86 if face else 1.)
+        if pose == 'call' and x == 1: arm = [at(wide * .86, 0, .465), at(.285, -.03, .56), at(.325, -.05, .7), at(.29, -.075, .88)]
+        elif sit: arm = [at(x * wide * .86, .0, .455), at(x * .24, .025, .3), at(x * .232, -.05, .185), at(x * .13, -.24, .15)]
+        else: arm = [at(x * wide * .86, 0, .455), at(x * .236, .02, .3), at(x * .252, .005, .15), at(x * .24, -.06, .0)]
+        c.tube(arm, [.066, .056, .05, .043], WHITE, TINT, 12, True, 4); hands.append((Vector(arm[-1]), (Vector(arm[-1]) - Vector(arm[-2])).normalized(), x))
+    parts.append(grow(c, 'top', V, 430 * q_, WHITE, TINT))
+    # Trousers.
+    t = Shape(); t.ball(at(0, .0, -.03), (.158, .112, .1), legs, n=16, m=10); feet = []
+    for x in (-1, 1):
+        if sit: t.tube([at(x * .085, .02, .0), at(x * .1, -.2, .05), at(x * .105, -.42, .045), at(x * .108, -.465, -.08), at(x * .108, -.45, -.35)], [.092, .086, .072, .06, .05], legs, PLAIN, 12, True, 4); feet.append(at(x * .108, -.49, -.425))
+        else: s_ = x * (.02 if pose == 'call' else .05); t.tube([at(x * .086, 0, -.02), at(x * .098, -.02 - s_, -.24), at(x * .1, -.015 - s_, -.44), at(x * .1, .012 - s_, -.62), at(x * .1, .02 - s_, -.81)], [.094, .083, .066, .058, .05], legs, PLAIN, 12, True, 4); feet.append(at(x * .104, -.02 - s_, -.855))
+    parts.append(grow(t, 'legs', V, 330 * q_, legs))
+    for f in feet:
+        k = Shape(); k.ball((f[0], f[1] + .045, f[2] + .012), (.042, .055, .045), shoes, n=12, m=8); k.ball((f[0], f[1] - .045, f[2] - .005), (.046, .1, .034), shoes, n=12, m=8); parts.append(grow(k, 'shoe', .009, 70 * q_, shoes, smooth=3))
+        k = Shape(); k.rings([[(f[0] + x * r, f[1] - .018 + y * r, f[2] + z) for x, y, _ in outline(.128, .047, 0, 12, 2.6)] for z, r in ((-.044, .96), (-.026, 1.))], (.9, .9, .88)); parts.append(k.make('sole', 40))
+    # Head: skull, jaw, nose, ears and neck in one skin; hands with a thumb.
+    h = at(0, -.022, .765); k = Shape(); k.ball((h[0], h[1] + .008, h[2] + .02), (.094, .112, .108), skin, n=20, m=14); k.ball((h[0], h[1] - .022, h[2] - .062), (.07, .078, .068), skin, n=16, m=10); k.ball((h[0], h[1] - .112, h[2] - .02), (.015, .02, .026), skin, n=8, m=6)
+    [k.ball((h[0] + x * .094, h[1] + .01, h[2] - .012), (.014, .024, .032), skin, n=8, m=6) for x in (-1, 1)]; k.tube([at(0, .008, .5), at(0, -.004, .7)], [.054, .05], skin, n=12, ends=False); parts.append(grow(k, 'head', .0085, 330 * q_, skin, smooth=3))
+    for p, d, x in hands: k = Shape(); k.ball(p + d * .055, (.032, .034, .05) if abs(d.z) > .6 else (.034, .052, .026), skin, n=10, m=8); k.ball(p + d * .05 + Vector((-x * .025, -.018, .0)), (.013, .024, .018), skin, n=6, m=5); parts.append(grow(k, 'hand', .008, 60 * q_, skin, smooth=2))
+    if not low:
+        k = Shape(); [k.ball((h[0] + x * .036, h[1] - .098, h[2] + .012), (.012, .008, .009), (.03, .025, .025), n=8, m=5) for x in (-1, 1)]; [k.ball((h[0] + x * .037, h[1] - .1, h[2] + .036), (.02, .008, .005), haircolor, n=8, m=4) for x in (-1, 1)]; k.ball((h[0], h[1] - .097, h[2] - .068), (.024, .008, .006), (.45, .16, .14), n=8, m=4); parts.append(k.make('face', 60))
+    # Hair is its own volume over the skull, open at the face.
+    k = Shape(); H = Vector((h[0], h[1] + .016, h[2] + .03))
+    def over(low_, grow_=1.):
+        def f(p): face = p[1] < -.3 and p[2] < .5 or p[2] < low_ + max(0, -p[1]) * .6; return p * (.8 if face else grow_ * (1 + .02 * math.sin(p[0] * 17) * math.cos(p[1] * 13)))
         return f
-    H = (h[0], h[1] + .012, h[2] + .018)
-    if hair == 'short': s.ball(H, (.111, .125, .137), haircolor, n=R + 1, m=M + 2, warp=crop(-.3))
-    if hair == 'long':
-        s.ball(H, (.118, .13, .14), haircolor, n=R + 1, m=M + 2, warp=crop(-.75)); s.rings([[(H[0] + x, H[1] + .035 + y, H[2] + z) for x, y, _ in outline(d, w, 0, 14, 2.6)] for z, w, d in ((.02, .112, .085), (-.12, .118, .08), (-.22, .108, .06), (-.27, .08, .04))], haircolor)
-    if hair == 'bun': s.ball(H, (.113, .127, .138), haircolor, n=R + 1, m=M + 2, warp=crop(-.35)); s.ball((H[0], H[1] + .1, H[2] + .11), (.058, .058, .055), haircolor, n=10, m=7)
-    s.make(name, 60)
-SKIN = [(.62, .36, .24), (.76, .5, .36), (.36, .19, .12)]; HAIR = [(.035, .022, .016), (.16, .07, .03), (.012, .011, .012)]; LEGS = [(.035, .055, .1), (.07, .075, .085), (.24, .2, .15)]
-person('sit-a', 'sit', 'short', SKIN[0], HAIR[0], LEGS[0]); person('sit-b', 'sit', 'long', SKIN[1], HAIR[1], LEGS[1])
-person('call-a', 'call', 'short', SKIN[0], HAIR[0], LEGS[0]); person('call-b', 'call', 'long', SKIN[1], HAIR[1], LEGS[1])
-person('stand-a', 'stand', 'short', SKIN[0], HAIR[0], LEGS[0], low=True); person('stand-b', 'stand', 'long', SKIN[1], HAIR[1], LEGS[1], low=True)
+    k.ball(H, (.107, .124, .12), haircolor, n=24, m=18, warp=over({'short': -.35, 'long': -.8, 'bun': -.45, 'curly': -.5, 'cap': -.3}[hair], 1.1 if hair == 'curly' else 1.))
+    if hair == 'long': k.rings([[(H[0] + x, H[1] + .045 + y, H[2] + z) for x, y, _ in outline(d, w, 0, 16, 2.6)] for z, w, d in ((.03, .1, .07), (-.1, .115, .072), (-.2, .118, .06), (-.28, .1, .045), (-.31, .06, .03))], haircolor)
+    if hair == 'bun': k.ball((H[0], H[1] + .105, H[2] + .075), (.056, .056, .052), haircolor, n=14, m=10)
+    if hair == 'curly': [k.ball(H + Vector((math.sin(a) * math.cos(b) * .1, abs(math.sin(a) * math.sin(b)) * .11 - .02, math.cos(a) * .1 + .02)), (.036,) * 3, haircolor, n=8, m=6) for a in (.3, .9, 1.4) for b in np.arange(0, 6.2, .9)]
+    parts.append(grow(k, 'hair', .009, 300 * q_, haircolor, smooth=2))
+    if hair == 'cap': tone = (.75, .74, .7); k = Shape(); k.rings([[(H[0] + x * r, H[1] + y * r, H[2] + z) for x, y, _ in outline(.13, .115, 0, 20, 2.1)] for z, r in ((.02, 1), (.05, 1), (.09, .88), (.118, .6), (.13, .2))], tone); k.rings([[(H[0] + x, H[1] - .13 + y, H[2] + z - abs(x) * .12) for x, y, _ in outline(.085, .082, 0, 14, 2.4)] for z in (.018, .03)], tone); parts.append(k.make('cap', 50))
+    if look.get('beard'): k = Shape(); k.ball((h[0], h[1] - .034, h[2] - .078), (.073, .074, .056), haircolor, n=14, m=10); parts.append(grow(k, 'beard', .009, 70 * q_, haircolor, smooth=1))
+    if not sit and look.get('bag') == 'back': tone = look['bagtone']; k = Shape(); k.rings([[at(x, .165 + y, z) for x, y, _ in outline(d, w, 0, 14, 4)] for z, w, d in ((.06, .11, .05), (.09, .135, .07), (.3, .14, .075), (.42, .12, .06), (.45, .08, .03))], tone); [k.tube([at(x * .1, .12, .46), at(x * .105, -.03, .53), at(x * .11, -.125, .4), at(x * .13, -.08, .2), at(x * .13, .1, .12)], [.013] * 5, tone, n=5, steps=2) for x in (-1, 1)]; parts.append(k.make('bag', 45))
+    if not sit and look.get('bag') == 'side': tone = look['bagtone']; k = Shape(); k.rings([[at(-.25 + x, .02 + y, z) for x, y, _ in outline(.13, .045, 0, 12, 4)] for z in (-.18, .02)], tone); k.tube([at(-.24, -.07, .02), at(-.18, -.03, .42), at(-.12, .02, .53), at(-.17, .08, .42), at(-.24, .1, .02)], [.012] * 5, tone, n=5, steps=2); parts.append(k.make('bag', 45))
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); parts[0].name = parts[0].data.name = name
+LOOKS = {'a': dict(skin=(.62, .36, .24), hair=(.035, .022, .016), legs=(.035, .06, .12), cut='short', shoes=(.8, .82, .83), bag='back', bagtone=(.07, .08, .1), beard=True), 'b': dict(skin=(.78, .53, .4), hair=(.2, .09, .035), legs=(.07, .075, .085), cut='long', shoes=(.75, .72, .66), woman=True, bag='side', bagtone=(.5, .3, .16)),
+    'c': dict(skin=(.3, .16, .1), hair=(.014, .011, .01), legs=(.42, .37, .29), cut='bun', shoes=(.12, .12, .13), woman=True), 'd': dict(skin=(.7, .44, .31), hair=(.06, .035, .02), legs=(.1, .12, .1), cut='cap', shoes=(.7, .2, .14), bag='back', bagtone=(.3, .34, .22))}
+for k_, look_ in LOOKS.items(): person(f'sit-{k_}', 'sit', look_); person(f'call-{k_}', 'call', look_); person(f'stand-{k_}', 'stand', look_, low=True); person(f'ride-{k_}', 'sit', look_, low=True)
+
+# A lighter copy of the car for the traffic further away.
+far = hull.copy(); far.data = hull.data.copy(); bpy.context.collection.objects.link(far); far.name = far.data.name = 'car-far'; bpy.context.view_layer.objects.active = far; m = far.modifiers.new('d', 'DECIMATE'); m.ratio = .2; bpy.ops.object.modifier_apply(modifier='d')
+
+# Soft shade: how much open sky each point sees, worked out by Cycles and kept in the colours.
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 96; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = .7; sc.render.bake.target = 'VERTEX_COLORS'
+try: pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices(); [setattr(d, 'use', True) for d in pr.devices]; sc.cycles.device = 'GPU'
+except Exception as error: print('CPU', error)
+AO = {}; everything = list(bpy.data.objects); base_ = bpy.data.materials.new('ao')
+for o in everything:
+    for x in everything: x.hide_render = x is not o
+    if o.name in ('glass', 'bus-glass'): continue
+    o.data.materials.clear(); o.data.materials.append(base_); at_ = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = at_; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO')
+    at_ = o.data.color_attributes['AO']; AO[o.name] = np.array([d.color[0] for d in at_.data])
+for x in everything: x.hide_render = False
 # Each mesh as indexed triangles: positions in half millimetres, normals and colours in bytes (colours as display values).
 out, b64 = {}, lambda a: base64.b64encode(a.tobytes()).decode()
 for o in bpy.data.objects:
     m = o.data; m.calc_loop_triangles(); rows, index = {}, []; col = m.color_attributes['Color'].data
     for t in m.loop_triangles:
         for l in t.loops:
-            p, n, c = m.vertices[m.loops[l].vertex_index].co, m.corner_normals[l].vector, col[l].color
+            p, n, c = m.vertices[m.loops[l].vertex_index].co, m.corner_normals[l].vector, col[l].color; v_ = m.loops[l].vertex_index; k = 1 if o.name not in AO or .2 < c[3] < .6 else .3 + .7 * min(1, round(AO[o.name][v_] * 24) / 24 * 1.08); c = (c[0] * k, c[1] * k, c[2] * k, c[3])
             row = (round(p.x * 2000), round(p.z * 2000), round(-p.y * 2000), round(n.x * 127), round(n.z * 127), round(-n.y * 127), *[round(max(0, min(1, v)) ** (1 / 2.2) * 255) for v in c[:3]], round(c[3] * 255))
             index.append(rows.setdefault(row, len(rows)))
     r = np.array(list(rows)); out[o.name] = {'p': b64(r[:, :3].astype('<i2')), 'n': b64(r[:, 3:6].astype('i1')), 'c': b64(r[:, 6:].astype('u1')), 'i': b64(np.array(index, '<u2'))}; print(o.name, 'triangles', len(index) // 3, 'vertices', len(r))
 json.dump(out, open(args[0], 'w'), separators=(',', ':'))
 
 if len(args) > 1:
-    mat = bpy.data.materials.new('m'); mat.use_nodes = True; n = mat.node_tree.nodes; bsdf = n['Principled BSDF']; at = n.new('ShaderNodeVertexColor'); at.layer_name = 'Color'; mat.node_tree.links.new(at.outputs[0], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = .45
+    for o in bpy.data.objects:
+        if o.name in AO: m = o.data; sh = m.color_attributes.new('Shown', 'FLOAT_COLOR', 'CORNER'); c = m.color_attributes['Color'].data; TINTED = {'car': (.06, .5, .62), 'b': (.9, .5, .12), 'a': (.85, .13, .2), 'c': (.2, .55, .85), 'd': (.3, .62, .35)}; tone = TINTED.get(o.name if o.name == 'car' else o.name[-1], (1, 1, 1)); [setattr(sh.data[l.index], 'color', (*[c[l.index].color[i] * (tone[i] if .6 < c[l.index].color[3] < .9 else 1) * (.3 + .7 * AO[o.name][l.vertex_index]) for i in range(3)], 1)) for l in m.loops]
+    mat = bpy.data.materials.new('m'); mat.use_nodes = True; n = mat.node_tree.nodes; bsdf = n['Principled BSDF']; at = n.new('ShaderNodeVertexColor'); at.layer_name = 'Shown'; mat.node_tree.links.new(at.outputs[0], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = .45
     gm = bpy.data.materials.new('g'); gm.use_nodes = True; b = gm.node_tree.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = .16; b.inputs['Roughness'].default_value = .05; gm.surface_render_method = 'BLENDED' if hasattr(gm, 'surface_render_method') else None
     O = bpy.data.objects
     for o in O: o.data.materials.clear(); o.data.materials.append(gm if o.name == 'glass' else mat)
     for x in (-.83, .83):
         for y in (-1.3, 1.3): c = O['wheel'].copy(); bpy.context.collection.objects.link(c); c.location = (x, y, .335); c.rotation_euler.z = 0 if x > 0 else math.pi
     O['wheel'].hide_render = True
-    for i, (x, y, r, k) in enumerate(((-.36, -.92, math.pi, 'sit-a'), (.36, -.92, math.pi, 'sit-b'), (-.36, .92, 0, 'sit-b'), (.36, .92, 0, 'sit-a'))): c = O[k].copy(); bpy.context.collection.objects.link(c); c.location = (x, y, .1); c.rotation_euler.z = r
-    for k in ('sit-a', 'sit-b'): O[k].location = (2.2 + (k == 'sit-b') * .8, 1.4, 0)
-    O['bus'].location = O['bus-glass'].location = (-3.6, 1, 0); O['sedan'].location = (-6.4, -1, 0); O['hatch'].location = (-6.4, 4, 0); O['bus-glass'].data.materials[0] = gm
-    for i, k in enumerate(('call-a', 'call-b', 'stand-a', 'stand-b')): O[k].location = (1.7 + i * .75, -.6, 0)
-    bpy.ops.mesh.primitive_plane_add(size=40); sc = bpy.context.scene; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.55, .62, .68, 1)
+    for i, (x, y, r, k) in enumerate(((-.36, -.92, math.pi, 'sit-a'), (.36, -.92, math.pi, 'sit-b'), (-.36, .92, 0, 'sit-c'), (.36, .92, 0, 'sit-d'))): O[k].location = (x, y, .1); O[k].rotation_euler.z = r
+    for k in ('bus', 'bus-glass', 'sedan', 'hatch', 'car-far', *(f'ride-{i}' for i in 'abcd')): O[k].hide_render = True
+    for i, k in enumerate(('call-a', 'call-b', 'call-c', 'call-d', 'stand-a', 'stand-b', 'stand-c', 'stand-d')): O[k].location = (1.7 + (i % 4) * .8, -1.4 + (i // 4) * 1.5, 0)
+    bpy.ops.mesh.primitive_plane_add(size=40); sc = bpy.context.scene; sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.55, .62, .68, 1)
     sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sun.data.energy = 3; sun.rotation_euler = (.6, .4, .3); sc.collection.objects.link(sun)
-    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 60; cam.location = (3.5, -15, 11); cam.rotation_euler = (Vector((-1.8, 0, .7)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    sc.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [i.identifier for i in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE_NEXT'; sc.render.resolution_x, sc.render.resolution_y = 1500, 1000; sc.render.filepath = args[1]; bpy.ops.render.render(write_still=True)
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 60; cam.location = (3.2, -8.5, 6.2); cam.rotation_euler = (Vector((1.1, 0, .75)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    sc.cycles.samples = 64; sc.render.resolution_x, sc.render.resolution_y = 1700, 1000; sc.render.filepath = args[1]; bpy.ops.render.render(write_still=True)

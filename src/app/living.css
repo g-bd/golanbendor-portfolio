@@ -288,6 +288,7 @@ html:not([data-city=none]) .act-fallback { display: none !important; }
 .press-sheet[data-rank="0"] { z-index: 3; transform: translate(-50%, -50%) rotateX(calc(var(--ty, 0) * -9deg)) rotateY(calc(var(--tx, 0) * 12deg)) rotate(-1.2deg); }
 .press-sheet[data-rank="1"] { z-index: 2; transform: translate(calc(-50% + var(--desk) * .15), -53%) translateZ(-190px) rotateY(calc(-12deg + var(--tx, 0) * 7deg)) rotate(7deg); filter: brightness(.55); }
 .press-sheet[data-rank="2"] { z-index: 1; transform: translate(calc(-50% - var(--desk) * .15), -51%) translateZ(-260px) rotateY(calc(12deg + var(--tx, 0) * 7deg)) rotate(-8deg); filter: brightness(.42); }
+@media (max-width: 400px) { .press-sheet[data-rank="2"] { transform: translate(calc(-50% - var(--desk) * .21), -51%) translateZ(-260px) rotateY(calc(12deg + var(--tx, 0) * 7deg)) rotate(-8deg); } }
 [data-theme=light] .press-sheet[data-rank="1"] { filter: brightness(.9); } [data-theme=light] .press-sheet[data-rank="2"] { filter: brightness(.82); }
 .press-sheet:not([data-rank="0"]):hover { filter: brightness(.85); }
 .press-sheet > span { position: absolute; inset-inline-end: 12px; bottom: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #0b1a22; color: #fff; transition: opacity .3s; }
@@ -672,22 +673,25 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 [data-city=none] .person-figure > img { opacity: 1; }
 
 /* ---- The Tel Aviv area without private cars: one pinned map, three versions of the same morning ---- */
-.shared { position: relative; height: 640svh; }
+.shared { --over: 1; --near: 1; position: relative; height: 930svh; }
 .shared[data-still=true] { height: auto; }
 .shared-pin { position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: hidden; display: flex; align-items: center; padding: 84px var(--gutter) 28px; }
-.shared-pin .scene { position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 12% 88%, transparent); }
+.shared-pin .scene { position: absolute; inset: 0; opacity: var(--over); mask-image: linear-gradient(transparent, #000 calc(12% * var(--near)) calc(100% - 12% * var(--near)), transparent); }
 .shared-pin .scene-still { object-fit: contain; object-position: 100% 50%; } [dir=rtl] .shared-pin .scene-still { object-position: 0 50%; }
-.shared-pin::before { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(to right, var(--bg) 31%, transparent 50%); } [dir=rtl] .shared-pin::before { background: linear-gradient(to left, var(--bg) 36%, transparent 49%); }
+.shared-pin::before { content: ''; position: absolute; z-index: 1; inset: 0; opacity: calc(.35 + .65 * var(--near)); pointer-events: none; background: linear-gradient(to right, var(--bg) 31%, transparent 50%); } [dir=rtl] .shared-pin::before { background: linear-gradient(to left, var(--bg) 36%, transparent 49%); }
 .shared-cities { position: absolute; z-index: 1; inset: 0; direction: ltr; pointer-events: none; }
 .shared-cities span { position: absolute; left: 0; top: 0; opacity: 0; } .shared-cities b { position: absolute; transform: translate(-50%, -300%); padding: 1px 8px 2px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 82%, transparent); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .shared-cities [data-sea] b { background: none; color: var(--muted); font-weight: 400; letter-spacing: .02em; }
 .shared-copy { position: relative; z-index: 2; width: min(31rem, 38%); pointer-events: none; } .shared-copy :is(a, button) { pointer-events: auto; }
 .shared-copy h2 { font-size: clamp(38px, 4.4vw, 76px); line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+.shared-copy :is(.shared-modes, .shared-now, .fine) { opacity: var(--near); }
+/* The map of the chapter before stays in view behind this one until the scene has taken it over. */
+@media (min-width: 901px) { html[data-city=ready]:not(:has(.shared[data-still=true])) .after-city { padding-top: 0; background: none; } }
 .shared-text { font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; margin-top: 16px; }
 .shared-modes { display: flex; gap: 18px; margin-top: 24px; border-bottom: 1px solid var(--line); }
 .shared-modes button { min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 15px; color: var(--muted); white-space: nowrap; transition: color .3s, border-color .3s; }
 .shared-modes button[aria-pressed=true] { color: var(--text); font-weight: 500; border-color: var(--cyan); } .shared-modes button:nth-child(4)[aria-pressed=true] { border-color: var(--pink); }
-.shared-now { min-height: 19.5rem; padding-top: 20px; animation: line-in .55s cubic-bezier(.16, 1, .3, 1) both; }
+.shared-now { min-height: 19.5rem; padding-top: 20px; animation: line-in .55s cubic-bezier(.16, 1, .3, 1) backwards; }
 .shared-number b { display: block; width: fit-content; font-size: clamp(60px, 6.4vw, 112px); line-height: .95; font-weight: 400; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } [dir=rtl] .shared-number b { margin-inline-start: 0; }
 .shared-now b { color: var(--cyan); } .shared-now[data-step='3'] b { color: var(--pink); }
 .shared-number span { font-size: 19px; }
@@ -704,7 +708,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 [data-theme=light] .shared-riders li:nth-child(1) { --rider: #d81f4a; } [data-theme=light] .shared-riders li:nth-child(2) { --rider: #e58a00; } [data-theme=light] .shared-riders li:nth-child(3) { --rider: #0b87a6; } [data-theme=light] .shared-riders li:nth-child(4) { --rider: #3b8f47; }
 [data-city=none] .shared { height: auto; } [data-city=none] .shared-pin { position: relative; }
 @media (max-width: 900px) {
-  .shared { height: 560svh; } .shared-pin .scene { mask-image: none; } .shared-pin .scene-still, [dir=rtl] .shared-pin .scene-still { object-position: 50% 8%; }
+  .shared { height: 790svh; } .shared-pin .scene { mask-image: none; } .shared-pin .scene-still, [dir=rtl] .shared-pin .scene-still { object-position: 50% 8%; }
   .shared-pin { align-items: end; padding: 70px var(--gutter) 14px; }
   .shared-pin::before, [dir=rtl] .shared-pin::before { display: none; }
   .shared-copy::before { content: ''; position: absolute; z-index: -1; inset: -64px calc(var(--gutter) * -1) -20px; background: linear-gradient(to top, var(--bg) calc(100% - 96px), transparent); }

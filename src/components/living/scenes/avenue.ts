@@ -54,7 +54,7 @@ export async function avenueScene({ environment }: { environment: () => Texture 
             const key = `${d}` as '1' | '-1'; due[key] -= dt; busDue[key] -= dt;
             const clearAt = (lane: number, need: number) => !list.some(o => o.dir === d && !o.leaving && o.lane === lane && o.s < -LONG + need);
             if (busDue[key] <= 0 && clearAt(outer(), 11)) { list.push({ dir: d, s: -LONG - 7, v: 7, bus: true, lane: outer(), z: (outer() + .5) * LANE, kind: 0, coat: Math.floor(rnd() * 99), stop: 0, size: 1, leaving: false }); busDue[key] = 8.5 + rnd() * 2; }
-            else if (due[key] <= 0) { const from = mode === 2 ? 0 : rnd() < .5 ? 0 : 1, lane = [from, 1 - from].find(l => l < lanes() && clearAt(l, 4)); if (lane !== undefined) { list.push({ dir: d, s: -LONG - 3, v: 8, bus: false, lane, z: (lane + .5) * LANE, kind: Math.floor(rnd() * 2), coat: Math.floor(rnd() * 6), stop: -1, size: 1, leaving: false }); due[key] = (.6 + rnd() * .8) / ARRIVE[mode]; } }
+            else if (due[key] <= 0) { const from = mode === 2 ? 0 : rnd() < .5 ? 0 : 1, lane = [from, 1 - from].find(l => l < lanes() && clearAt(l, 4)); if (lane !== undefined) { list.push({ dir: d, s: -LONG - 3, v: 8, bus: false, lane, z: (lane + .5) * LANE, kind: Math.floor(rnd() * 4), coat: Math.floor(rnd() * 6), stop: -1, size: 1, leaving: false }); due[key] = (.6 + rnd() * .8) / ARRIVE[mode]; } }
         }
         for (const o of list) {
             let room = 60; const half = o.bus ? 6 : 2.3, stop = line(o.dir) - half + 2.4 - .6;

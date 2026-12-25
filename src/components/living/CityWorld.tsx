@@ -47,7 +47,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             const engine = createCity(el, replay, morphs);
             engine.setTheme(themeRef.current);
             const phone = () => window.innerWidth <= 900;
-            let phase = -1, target = 0, visible = 1, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;
+            let phase = -1, target = 0, visible = 1, leaving = false, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;
             let pointer: { x: number; y: number } | null = null, moved = false, px = 0, py = 0;
             let quality = Math.min(window.devicePixelRatio, phone() ? 1.75 : 2), slow = 0, seen = 0, dayScroll = 0, heroShift = .16;
             // Phones: how far the city still is under the portrait's screen (1 = a whole screen), how far it has turned on its way up, where the question's map fits, and how the map rides with its chapter's window.
@@ -84,7 +84,9 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 }
                 if (!motion) target = Math.round(target);
                 dayScroll = clamp((y - spans[1].top) / Math.max(1, spans[1].bottom - spans[1].top - vh));
-                visible = 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45));
+                // On a wide screen the next chapter takes this very map over (scenes/approach.ts), so it stays until it is covered.
+                const next = motion && !small ? document.getElementById('shared')?.getBoundingClientRect() : null, handed = !!next && next.height > vh * 1.5; leaving = handed && next.top < vh * .55;
+                visible = handed ? (next.top < -vh * 1.2 ? 0 : 1 - city.covered) : 1 - clamp((y - (spans[4].bottom - vh * .8)) / (vh * .45));
                 const figure = document.querySelector('.overture-portrait')?.getBoundingClientRect();
                 if (figure) heroShift = (figure.top + figure.height * .62) / vh - .5;
                 el.style.opacity = visible.toFixed(3);
@@ -128,8 +130,8 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                 else if (motion && city.playing) city.time = (city.time + dt * (clockTime < 6 && city.time < 31 ? 2.3 : .75)) % 96;
                 city.emit();
                 if (pointer && motion) { px += (pointer.x / window.innerWidth - .5 - px) * .04; py += (pointer.y / window.innerHeight - .5 - py) * .04; }
-                engine.render(compose());
-                labels.current?.querySelectorAll('p').forEach((label, i) => { label.dataset.on = String(Math.abs(phase - 2 - i) < .22 && visible > .6); });
+                engine.render(city.view = compose());
+                labels.current?.querySelectorAll('p').forEach((label, i) => { label.dataset.on = String(Math.abs(phase - 2 - i) < .22 && visible > .6 && !leaving); });
                 if (moved || hover >= 0) {
                     const jerusalem = Math.abs(phase - act) < .08 && ACTS[act].place === 0;
                     if (moved) hover = pointer ? engine.pick(pointer.x, pointer.y, jerusalem) : engine.pick(0, 0, false);
@@ -162,13 +164,13 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             window.addEventListener('scroll', onScroll, { passive: true });
             window.addEventListener('resize', resize);
             window.addEventListener('pointermove', onPointer, { passive: true });
-            window.addEventListener('city:redraw', wake);
+            window.addEventListener('city:redraw', wake); window.addEventListener('city:cover', onScroll);
             document.documentElement.addEventListener('pointerleave', onLeave);
             document.addEventListener('visibilitychange', wake);
             cleanup = () => {
                 cancelAnimationFrame(frame); engineRef.current = null; city.ready = false; city.probe(null);
                 delete document.documentElement.dataset.city;
-                window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointer); window.removeEventListener('city:redraw', wake);
+                window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointer); window.removeEventListener('city:redraw', wake); window.removeEventListener('city:cover', onScroll);
                 document.documentElement.removeEventListener('pointerleave', onLeave); document.removeEventListener('visibilitychange', wake);
                 engine.dispose();
             };

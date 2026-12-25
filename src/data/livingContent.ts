@@ -51,7 +51,7 @@ export const living: Record<Language, LivingContent> = {
         shared: {
             riding: ['Waiting', 'On board', 'Arrived'],
             title: 'Tel Aviv without private cars.', text: 'What if one shared, self-driving fleet replaced every private car in the metropolitan area?', choose: 'Move through the story',
-            note: 'From my MATSim runs with 10% of the population: one dot stands for ten cars. The shared fleet also carries today’s bus and train passengers. Buses, trucks and traffic from outside the area are not shown. Buildings and trees are drawn.', link: 'About the study', cities: ['Tel Aviv', 'Netanya', 'Rehovot', 'Ashdod', 'Mediterranean'],
+            note: 'From my MATSim runs with 10% of the population: one dot stands for ten cars. The shared fleet also carries today’s bus and train passengers. Buses, trucks and traffic from outside the area are not shown. Building outlines and heights: Tel Aviv-Yafo Municipality, slightly adapted. Facades, greenery and the coast line are drawn.', link: 'About the study', cities: ['Tel Aviv', 'Netanya', 'Rehovot', 'Ashdod', 'Mediterranean'],
             steps: [
                 { name: 'One ride', number: '4', unit: 'people share one car', line: 'This is one real trip from the simulation. Each passenger leaves a line of their own colour, so lines side by side are the stretches they share.', facts: [] },
                 { name: 'Streets', number: '2', unit: 'people in a car on average', line: 'Now every car around it is shared too. Today the average is 1.1.', facts: [] },
@@ -112,7 +112,7 @@ export const living: Record<Language, LivingContent> = {
         shared: {
             riding: ['בהמתנה', 'ברכב', 'ביעד'],
             title: 'תל אביב בלי רכב פרטי.', text: 'מה אם צי אחד, משותף ואוטונומי, היה מחליף את כל המכוניות הפרטיות במטרופולין?', choose: 'מעבר בין שלבי הסיפור',
-            note: 'מתוך הרצות ה־MATSim שלי עם 10% מהאוכלוסייה: כל נקודה מייצגת עשר מכוניות. הצי המשותף מסיע גם את מי שנוסעים היום באוטובוס וברכבת. אוטובוסים, משאיות ותנועה מחוץ לאזור אינם מוצגים. הבניינים והעצים מצוירים.', link: 'על המחקר', cities: ['תל אביב', 'נתניה', 'רחובות', 'אשדוד', 'הים התיכון'],
+            note: 'מתוך הרצות ה־MATSim שלי עם 10% מהאוכלוסייה: כל נקודה מייצגת עשר מכוניות. הצי המשותף מסיע גם את מי שנוסעים היום באוטובוס וברכבת. אוטובוסים, משאיות ותנועה מחוץ לאזור אינם מוצגים. מתאר הבניינים וגובהם: עיריית תל אביב־יפו, בהתאמות קלות. החזיתות, הירק וקו החוף מצוירים.', link: 'על המחקר', cities: ['תל אביב', 'נתניה', 'רחובות', 'אשדוד', 'הים התיכון'],
             steps: [
                 { name: 'נסיעה', number: '4', unit: 'אנשים ברכב אחד', line: 'זו נסיעה אמיתית אחת מתוך הסימולציה. כל נוסע משאיר קו בצבע שלו, וקווים זה לצד זה הם הקטעים שהם חולקים.', facts: [] },
                 { name: 'רחובות', number: '2', unit: 'אנשים ברכב בממוצע', line: 'עכשיו גם כל המכוניות מסביב משותפות. היום הממוצע הוא 1.1.', facts: [] },

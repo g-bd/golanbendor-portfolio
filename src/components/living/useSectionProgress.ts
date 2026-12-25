@@ -15,7 +15,7 @@ export function useSectionProgress(ref: RefObject<HTMLElement | null>, onChange:
 export const between = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 
 /** The channel from a section to its 3D scene. It changes every frame, so it is not React state. */
-export const makeSignal = (): Signal & { set(progress: number): number; fire(): void; listen(to: Pick<Signal, 'label' | 'place' | 'tell'>): void; look(at: number): void; rest(on: boolean): void } => ({
+export const makeSignal = (): Signal & { set(progress: number): number; fire(): void; listen(to: Pick<Signal, 'label' | 'place' | 'tell' | 'arrive'>): void; look(at: number): void; rest(on: boolean): void } => ({
     progress: 0, spin: 0, action: 0, focus: -1,
     listen(to) { Object.assign(this, to); },
     look(at) { this.focus = at; },

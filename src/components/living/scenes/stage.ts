@@ -17,6 +17,9 @@ export interface Signal {
     /** Where a named point is now, for labels that live in the page. */
     /** The four passengers of the shared ride: 0 waiting, 1 on board, 2 arrived. */
     tell?: (states: number[]) => void;
+    /** How far the scene has taken over from the page behind it (0…1), and how near it has come. */
+    arrive?: (over: number, near: number) => void;
+    over?: number;
     place?: (index: number, x: number, y: number, seen: number) => void;
 }
 export const signal = (): Signal => ({ progress: 0, spin: 0, action: 0 });

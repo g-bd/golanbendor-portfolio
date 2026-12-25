@@ -9,8 +9,8 @@ import { clamp, display, lerp, smooth } from './kit';
 import type { Cast } from './models';
 
 interface Ride { length: number; at: [number, number]; route: [t: number, x: number, z: number][]; riders: [on: number, off: number, x: number, z: number, x2: number, z2: number][] }
-/** The car is drawn about ten times larger than life, just wide enough for its lane. It starts shortly before the third pickup. */
-const SCALE = 25, SPEED = 30, CAR = .46, HOLD = 150, START = 575, LANE = .36;
+/** The car is drawn about five times larger than life, just wide enough for its lane. It starts shortly before the third pickup. */
+const SCALE = 25, SPEED = 30, CAR = .22, HOLD = 150, START = 575, LANE = .16;
 /** One colour per passenger. */
 export const RIDER_TINTS = { dark: ['#ff5c7c', '#ffb84d', '#5fd0ff', '#8be08f'], light: ['#d81f4a', '#e58a00', '#0b87a6', '#3b8f47'] };
 const LINE = /* glsl */`attribute float aTime; varying float vTime; void main() { vTime = aTime; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -29,15 +29,15 @@ export async function buildRide(cast: Cast) {
     const index = (t: number) => { let lo = 0, hi = pts.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].t <= t) lo = mid; else hi = mid; } return lo; };
     const where = (t: number, out: Vector3) => { const i = index(t), a = pts[i], b = pts[i + 1] ?? a, k = clamp((t - a.t) / Math.max(.01, b.t - a.t)); return out.set(lerp(a.x, b.x, k), 0, lerp(a.z, b.z, k)); };
     /** The pavement beside the car at a moment of the trip. */
-    const kerb = (t: number) => { const i = index(t), p = where(t, new Vector3()), [x, z] = side[i]; return p.set(p.x + x * .78, .07, p.z + z * .78); };
+    const kerb = (t: number) => { const i = index(t), p = where(t, new Vector3()), [x, z] = side[i]; return p.set(p.x + x * .36, .035, p.z + z * .36); };
 
     const now = { value: 0 }, fade = { value: 1 }, marker = mergeGeometries([new SphereGeometry(.3, 20, 14).translate(0, .82, 0).toNonIndexed(), new ConeGeometry(.262, .66, 20, 1, true).rotateX(Math.PI).translate(0, .37, 0).toNonIndexed()])!;
     const riders = data.riders.map(([on, off], i) => {
         const tint = { value: display('#000') }, coat = new Color(), paint = new MeshStandardMaterial({ roughness: .35 }), flat = new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
-        const ring = new Mesh(new RingGeometry(.2, .245, 48), flat), pin = new Mesh(marker, paint); ring.rotation.x = -Math.PI / 2; ring.position.copy(kerb(on)); ring.position.y += .015; ring.renderOrder = 4; pin.castShadow = true;
+        const ring = new Mesh(new RingGeometry(.09, .11, 48), flat), pin = new Mesh(marker, paint); ring.rotation.x = -Math.PI / 2; ring.position.copy(kerb(on)); ring.position.y += .015; ring.renderOrder = 4; pin.castShadow = true;
         // The line this person leaves on the road, in a strip of its own.
-        const part = pts.filter(p => p.t >= on && p.t <= off), xyz: number[] = [], time: number[] = [], order: number[] = [], lane = (i - 1.5) * .155;
-        part.forEach((p, k) => { const a = part[Math.max(0, k - 1)], b = part[Math.min(part.length - 1, k + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; for (const o of [lane - .066, lane + .066]) { xyz.push(p.x + nx * o, .02 + i * .003, p.z + nz * o); time.push(p.t); } if (k) { const v = k * 2; order.push(v - 2, v - 1, v, v, v - 1, v + 1); } });
+        const part = pts.filter(p => p.t >= on && p.t <= off), xyz: number[] = [], time: number[] = [], order: number[] = [], lane = (i - 1.5) * .07;
+        part.forEach((p, k) => { const a = part[Math.max(0, k - 1)], b = part[Math.min(part.length - 1, k + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; for (const o of [lane - .03, lane + .03]) { xyz.push(p.x + nx * o, (.01 + i * .0015), p.z + nz * o); time.push(p.t); } if (k) { const v = k * 2; order.push(v - 2, v - 1, v, v, v - 1, v + 1); } });
         const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(xyz), 3)).setAttribute('aTime', new BufferAttribute(new Float32Array(time), 1)); g.setIndex(order);
         const line = new Mesh(g, new ShaderMaterial({ vertexShader: LINE, fragmentShader: LINE_FRAGMENT, transparent: true, depthWrite: false, side: 2, uniforms: { uTint: tint, uNow: now, uFade: fade } })); line.frustumCulled = false; line.renderOrder = 2;
         group.add(ring, pin, line);
@@ -45,7 +45,7 @@ export async function buildRide(cast: Cast) {
     });
     const pos = new Vector3(), ahead = new Vector3(), look = new Vector3(), before = new Vector3(), spot = new Vector3(), paint = new Color(), state = [0, 0, 0, 0]; let clock = START, heading = 0, turned = 0, first = true;
     return {
-        group, at: data.at, look, state, reset: () => { first = true; },
+        group, at: data.at, look, at3: pos, state, reset: () => { first = true; },
         /** Moves the trip on and adds its car and people to the cast. `size` enlarges them, `lines` fades the lines. */
         step(f: Frame, size = 1, lines = 1) {
             // Time slows down around every pickup and drop-off, so they can be watched.
@@ -55,7 +55,7 @@ export async function buildRide(cast: Cast) {
             before.copy(pos); where(t, pos); where(Math.min(data.length, t + 5), ahead); const dx = ahead.x - pos.x, dz = ahead.z - pos.z;
             if (Math.hypot(dx, dz) > .03) { const turn = Math.atan2(dx, dz); if (first) heading = turn; else { let d = turn - heading; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; heading += d * Math.min(1, f.dt * 7); } }
             if (!first) turned += pos.distanceTo(before) / CAR;
-            if (first || !f.motion) look.copy(pos); else look.lerp(pos, 1 - Math.exp(-f.dt * 3.2));
+            if (first || !f.motion) look.copy(pos); else look.lerp(pos, 1 - Math.exp(-f.dt * 7));
             cast.car(pos.x, .005, pos.z, heading, big, paint, turned);
             const c = Math.cos(heading), s = Math.sin(heading);
             riders.forEach((r, i) => {
@@ -67,7 +67,7 @@ export async function buildRide(cast: Cast) {
                 if (on < 15) cast.stand(lerp(r.from.x, door.x, walk), lerp(r.from.y, .02, walk), lerp(r.from.z, door.z, walk), Math.atan2(door.x - r.from.x, door.z - r.from.z), CAR * 1.12 * size * seen * (1 - smooth(9, 15, on)), i, r.coat);
                 else if (off > 0) cast.stand(lerp(door.x, r.to.x, out), lerp(.02, r.to.y, out), lerp(door.z, r.to.z, out), heading - Math.PI / 2, CAR * 1.12 * size * smooth(1, 7, off) * smooth(total, total - 40, clock) * (last ? 1 : 1 - smooth(120, 160, off)), i, r.coat);
                 const pulse = f.motion ? (f.t * .7 + i * .3) % 1 : .4; r.ring.scale.setScalar(size * (1 + pulse * 1.9)); r.flat.opacity = seen * (1 - walk) * (1 - pulse) * lines; r.ring.visible = r.flat.opacity > .01;
-                const shown = sit * lines * smooth(1.35, 1.1, size); r.pin.position.set(r.to.x, .1 + (f.motion ? Math.sin(f.t * 2.2 + i) * .06 : 0) * size, r.to.z); r.pin.scale.setScalar(Math.max(.001, shown * size * .9)); r.pin.visible = shown > .01;
+                const shown = sit * lines * smooth(1.35, 1.1, size); r.pin.position.set(r.to.x, .05 + (f.motion ? Math.sin(f.t * 2.2 + i) * .03 : 0) * size, r.to.z); r.pin.scale.setScalar(Math.max(.001, shown * size * .42)); r.pin.visible = shown > .01;
             });
             first = false;
         },
@@ -81,5 +81,5 @@ export async function buildRide(cast: Cast) {
 /** Keeps the key light, and so the shadow it casts, over the car. `reach` is how far around it shadows are drawn. */
 export function follow(key: DirectionalLight, look: Vector3, reach: number) {
     key.position.set(look.x - 40, 70, look.z + 26); key.target.position.copy(look); key.target.updateMatrixWorld();
-    const c = key.shadow.camera; if (Math.abs(c.right - reach) / reach > .02) { Object.assign(c, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 84 + reach * 1.5 }); c.updateProjectionMatrix(); key.shadow.normalBias = Math.max(.05, reach * .0022); key.shadow.bias = -.0002; }
+    const c = key.shadow.camera; if (Math.abs(c.right - reach) / reach > .02) { Object.assign(c, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 84 + reach * 1.5 }); c.updateProjectionMatrix(); key.shadow.normalBias = Math.max(.018, reach * .0022); key.shadow.bias = -.0002; }
 }
