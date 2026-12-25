@@ -65,7 +65,7 @@ async function network(kind: 'google' | 'counts', dark: boolean): Promise<StageS
         update(f) {
             intro = f.motion ? Math.min(1, intro + f.dt / 2.6) : 1;
             const u = material.uniforms, turn = f.signal.spin + (f.motion ? Math.sin(f.t * .22) * 7 : 0);
-            orbit(camera, counts ? { azimuth: -28 + turn, polar: 52, distance: 290, aspect: f.aspect, z: 4 } : { azimuth: -20 + turn, polar: 47, distance: 275, aspect: f.aspect, x: -2 });
+            orbit(camera, counts ? { azimuth: -28 + turn, polar: 52, distance: 252, aspect: f.aspect, z: 4 } : { azimuth: -20 + turn, polar: 47, distance: 238, aspect: f.aspect, x: -2 });
             const found = f.over && f.motion && ground(camera, f.px, f.py, hit);
             lens = lerp(lens, found ? 1 : 0, .12); if (found) u.uLens.value.set(hit.x, hit.z, lens); else u.uLens.value.z = lens;
             // The check sweeps across by itself; holding the pointer over the map takes hold of it.

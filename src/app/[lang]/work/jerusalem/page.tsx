@@ -34,7 +34,7 @@ export default function JerusalemPage() {
         },
         'url': `https://drbendor.com/${language}/work/jerusalem/`,
         'mainEntityOfPage': `https://drbendor.com/${language}/work/jerusalem/`,
-        'image': 'https://drbendor.com/sim video high res thumbnail.jpg',
+        'image': 'https://drbendor.com/city/projects/jerusalem-share.jpg',
         'keywords': language === 'en'
             ? ['congestion pricing', 'Jerusalem', 'MATSim', 'agent-based modeling', 'transport simulation', 'shared autonomous vehicles']
             : ['אגרת גודש', 'ירושלים', 'MATSim', 'מודלים מבוססי סוכנים', 'סימולציה תחבורתית', 'רכבים אוטונומיים משותפים'],
@@ -101,7 +101,7 @@ export default function JerusalemPage() {
         },
         'image': {
             '@type': 'ImageObject',
-            'url': 'https://drbendor.com/sim video high res thumbnail.jpg',
+            'url': 'https://drbendor.com/sim%20video%20high%20res%20thumbnail.jpg',
             'width': 1400,
             'height': 1330
         },
@@ -126,7 +126,7 @@ export default function JerusalemPage() {
         'description': language === 'en'
             ? 'High-resolution visualization of agent-based traffic simulation showing congestion patterns and policy impacts in Jerusalem metropolitan area.'
             : 'הדמיה ברזולוציה גבוהה של סימולציית תנועה מבוססת סוכנים המציגה דפוסי עומס והשפעות מדיניות באזור המטרופוליני של ירושלים.',
-        'thumbnailUrl': 'https://drbendor.com/sim video high res thumbnail.jpg',
+        'thumbnailUrl': 'https://drbendor.com/sim%20video%20high%20res%20thumbnail.jpg',
         'uploadDate': '2024-05-01T00:00:00+03:00',
         'duration': 'PT15.333S',
         'contentUrl': 'https://drbendor.com/jerusalem-web.mp4',

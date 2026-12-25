@@ -80,8 +80,8 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                         <p>{a.hero_text}</p>
                         <a href="#overview" className="text-link">{w.scroll}<ArrowDown size={18} /></a>
                     </div>
-                    <div className={`case-hero-media ${slug === 'cordon' ? 'map-cover' : ''}`}>
-                        {slug === 'google' || slug === 'counts' || slug === 'beersheva' ? <SceneCanvas name={slug} still={slug} drag /> : slug === 'transit' ? <SceneCanvas name="bus" still="bus" drag /> : <Visual source={source} alt={a.title} />}
+                    <div className="case-hero-media">
+                        {slug === 'google' || slug === 'counts' || slug === 'beersheva' ? <SceneCanvas name={slug} still={slug} drag /> : slug === 'transit' ? <SceneCanvas name="bus" still="bus" drag /> : slug === 'cordon' ? <ProjectStill slug="cordon" sizes="(max-width: 760px) 100vw, 640px" /> : <Visual source={source} alt={a.title} />}
                         <span className="case-image-label eyebrow">{w.chapter} / {pad(projectOrder.indexOf(slug) + 1)}</span>
                     </div>
                 </div>
@@ -105,10 +105,10 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                     </div>)}
                 </dl>
 
-                <aside className="project-team">
+                <section className="project-team">
                     <Label>{a.project_team || a.research_team}</Label>
                     <p>{a.project_team_desc || a.research_team_desc}</p>
-                </aside>
+                </section>
 
                 {a.highlights && (
                     <div className="case-highlights">

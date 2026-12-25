@@ -15,7 +15,7 @@ export default function ValidationExample(){
  return <section className="evidence-explorer" aria-labelledby="validation-example-title">
   <div className="explorer-heading"><h3 id="validation-example-title">{t.title}</h3><p>{t.intro}</p></div>
   <div className="explorer-switch" role="group" aria-label="AM">{sample.rows.map(r=><button key={r.metric} aria-pressed={metric===r.metric} onClick={()=>setMetric(r.metric)}>{metrics[r.metric]}</button>)}</div>
-  <dl className="validation-values" aria-live="polite">{[[t.reported,row.reported],[t.reconstructed,row.reconstructed],[t.difference,Math.abs(row.reported-row.reconstructed)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd dir="ltr" key={`${metric}-${precise}`}>{format(Number(value))}</dd><span>{units[metric]} · AM</span></div>)}</dl>
+  <dl className="validation-values" aria-live="polite">{[[t.reported,row.reported],[t.reconstructed,row.reconstructed],[t.difference,Math.abs(row.reported-row.reconstructed)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd dir="ltr" key={`${metric}-${precise}`}>{format(Number(value))}</dd><dd className="unit">{units[metric]} · AM</dd></div>)}</dl>
   <label className="precision-toggle"><input type="checkbox" checked={precise} onChange={e=>setPrecise(e.target.checked)} />{t.precision}</label><small>{t.note}</small>
  </section>;
 }

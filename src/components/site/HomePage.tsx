@@ -17,6 +17,7 @@ import Papers from '@/components/living/Papers';
 import Library from '@/components/living/Library';
 import Person from '@/components/living/Person';
 import ProjectStill from '@/components/site/ProjectStill';
+import SharedCity from '@/components/living/SharedCity';
 import Transit from '@/components/living/Transit';
 import Finale from '@/components/living/Finale';
 import SceneCanvas from '@/components/living/SceneCanvas';
@@ -149,6 +150,7 @@ export default function HomePage() {
             </section>
 
             <div className="after-city">
+                <SharedCity motion={motion} />
                 <section className="shell more" aria-labelledby="more-title">
                     <div className="lead"><h2 id="more-title">{language === 'he' ? 'עוד פרויקטים' : 'More projects'}</h2><a className="text-link" href={`/${language}/work/`}>{t.more}<ArrowUpRight size={17} /></a></div>
                     <Transit />

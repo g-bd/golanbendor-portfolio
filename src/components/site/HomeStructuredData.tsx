@@ -319,6 +319,44 @@ export default function HomeStructuredData() {
               "sameAs": "https://doi.org/10.1016/j.simpat.2020.102233",
               "keywords": ["MATSim", "population scaling", "simulation accuracy", "Sioux Falls", "sample size"],
               "about": ["Traffic Simulation", "Model Scaling", "MATSim"]
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "ScholarlyArticle",
+              "headline": "Determining an Optimal Fleet Size for a Reliable Shared Automated Vehicle Ride-Sharing Service",
+              "alternativeHeadline": "A Shared Fleet for Tel Aviv",
+              "description": "How large a shared, automated, ride-sharing fleet the Tel Aviv metropolitan area would need if every private car were replaced.",
+              "author": [
+                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
+                { "@type": "Person", "name": "Eran Ben-Elia" },
+                { "@type": "Person", "name": "Itzhak Benenson" }
+              ],
+              "datePublished": "2019",
+              "image": "https://drbendor.com/paper%204.webp",
+              "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "151", "isPartOf": { "@type": "Periodical", "name": "Procedia Computer Science" } },
+              "pageStart": "878", "pageEnd": "883",
+              "url": "https://doi.org/10.1016/j.procs.2019.04.121",
+              "sameAs": "https://doi.org/10.1016/j.procs.2019.04.121",
+              "keywords": ["shared automated vehicles", "ride-sharing", "fleet size", "MATSim", "Tel Aviv"]
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "ScholarlyArticle",
+              "headline": "Assessing the Impacts of Dedicated Bus Lanes on Urban Traffic Congestion and Modal Split with an Agent-Based Model",
+              "alternativeHeadline": "Dedicated Bus Lanes",
+              "description": "Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network.",
+              "author": [
+                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
+                { "@type": "Person", "name": "Eran Ben-Elia" },
+                { "@type": "Person", "name": "Itzhak Benenson" }
+              ],
+              "datePublished": "2018",
+              "image": "https://drbendor.com/paper%205.webp",
+              "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "130", "isPartOf": { "@type": "Periodical", "name": "Procedia Computer Science" } },
+              "pageStart": "824", "pageEnd": "829",
+              "url": "https://doi.org/10.1016/j.procs.2018.04.071",
+              "sameAs": "https://doi.org/10.1016/j.procs.2018.04.071",
+              "keywords": ["dedicated bus lanes", "public transport", "modal split", "MATSim", "Sioux Falls"]
             }
           ])
         }}

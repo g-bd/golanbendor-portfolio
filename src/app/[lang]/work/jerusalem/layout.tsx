@@ -58,9 +58,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/sim%20video%20high%20res%20thumbnail.jpg',
-          width: 1400,
-          height: 1330,
+          url: 'https://drbendor.com/city/projects/jerusalem-share.jpg',
+          width: 1200,
+          height: 630,
           alt: isHebrew
             ? 'סימולציית תחבורה בירושלים - מודל MATSim'
             : 'Jerusalem Transport Simulation - MATSim Model',

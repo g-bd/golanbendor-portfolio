@@ -44,6 +44,34 @@ export const researchStories: { slug: string; doi: string; project?: string; cop
       { title: 'המשמעות המעשית', text: 'גודל מדגם האוכלוסייה הוא החלטת מידול שדורשת תיקוף בהתאם למטרת הניתוח. המאמר הוא נקודת מוצא לבחינת ההחלטה; מדגם שמתאים למודל אחד צריך להיבדק לפני שמשתמשים בו במודל אחר.' },
     ] },
   } },
+  { slug: 'shared-automated-fleet', doi: '10.1016/j.procs.2019.04.121', copy: {
+    en: { title: 'Replacing every private car in Tel Aviv', intro: 'How many shared, self-driving cars would the metropolitan area need if nobody drove their own?', sections: [
+      { title: 'The question', text: 'A shared fleet is only useful if a car arrives when it is needed. This study looks for the smallest fleet of four-seat automated cars that can serve the Tel Aviv metropolitan area door to door, with people travelling the same way sharing the ride.' },
+      { title: 'The approach', text: 'A MATSim model of the area, with 330,174 simulated travellers standing for a tenth of the population, was calibrated against 187 traffic counts. Every vehicle inside the area was then replaced by the shared fleet. Fleets of 50,000 to 150,000 cars were compared, with a wait of up to 12 minutes and a detour of up to one and a half times the direct trip.' },
+      { title: 'What came out', text: 'With 100,000 cars, 1.66% of requests were turned down, against 6% with 50,000. Larger fleets barely improved the service. Cars carried about two people on average, compared with 1.1 today. Trips between the core and the outskirts were the hardest to serve, with more than one in five refused.' },
+      { title: 'How to read it', text: 'This is a thought experiment about a city with no private cars or public transport inside it, not a forecast. It shows what fleet size and shared rides can and cannot do. The total distance driven stays close to today’s, so a smaller fleet does not empty the roads.' },
+    ] },
+    he: { title: 'להחליף את כל הרכבים הפרטיים בתל אביב', intro: 'כמה מכוניות אוטונומיות משותפות יידרשו למטרופולין אם אף אחד לא ינהג ברכב שלו?', sections: [
+      { title: 'השאלה', text: 'צי משותף מועיל רק אם הרכב מגיע כשצריך אותו. המחקר מחפש את הצי הקטן ביותר של מכוניות אוטונומיות בנות ארבעה מושבים שיכול לשרת את מטרופולין תל אביב מדלת לדלת, כשאנשים שנוסעים באותו כיוון חולקים נסיעה.' },
+      { title: 'הגישה', text: 'מודל MATSim של האזור, עם 330,174 נוסעים מדומים שמייצגים עשירית מהאוכלוסייה, כויל מול 187 ספירות תנועה. לאחר מכן הוחלפו כל כלי הרכב בתוך האזור בצי המשותף. הושוו ציים של 50,000 עד 150,000 מכוניות, עם המתנה של עד 12 דקות ומסלול ארוך עד פי אחד וחצי מהנסיעה הישירה.' },
+      { title: 'מה התקבל', text: 'עם 100,000 מכוניות נדחו 1.66% מהבקשות, לעומת 6% עם 50,000. צי גדול יותר כמעט לא שיפר את השירות. בכל רכב נסעו בממוצע כשני אנשים, לעומת 1.1 היום. הנסיעות בין הגלעין לשוליים היו הקשות ביותר לשירות, ויותר מאחת מכל חמש נדחתה.' },
+      { title: 'איך לקרוא את זה', text: 'זהו ניסוי מחשבתי על עיר בלי רכב פרטי ובלי תחבורה ציבורית בתוכה, ולא תחזית. הוא מראה מה גודל הצי והנסיעה המשותפת יכולים לעשות, ומה לא. הנסועה הכוללת נשארת קרובה לזו של היום, ולכן צי קטן יותר לא מרוקן את הכבישים.' },
+    ] },
+  } },
+  { slug: 'dedicated-bus-lanes', doi: '10.1016/j.procs.2018.04.071', copy: {
+    en: { title: 'What a bus lane does to a city', intro: 'Add a lane for buses, or take one from the cars? The two choices lead to different cities.', sections: [
+      { title: 'The question', text: 'A bus in mixed traffic is stuck with everyone else. A dedicated lane frees it, but the lane has to come from somewhere. This study compares three versions of the same road network: no bus lanes, bus lanes added beside the road, and existing lanes converted.' },
+      { title: 'The approach', text: 'The comparison runs in MATSim on Sioux Falls, a small network that transport researchers use to test ideas, with 84,440 travellers. It was repeated with the population doubled, to see what happens when roads are full. Travellers can change route, departure time and mode from one iteration to the next.' },
+      { title: 'What came out', text: 'With the doubled population, a bus needed about 45 minutes from end to end at peak hours without a lane, and about 12 with one. The share of trips by car fell from 58% to 49% when lanes were added, and to 35% when they were converted. The average car trip changed from 19 minutes to 18 with added lanes and to 24 with converted ones.' },
+      { title: 'How to read it', text: 'Converting a lane moves more people to the bus, and makes driving slower. Adding one helps both, but needs room that a real street may not have. Sioux Falls is a test network, so the direction of the change matters more than the exact numbers.' },
+    ] },
+    he: { title: 'מה נתיב לאוטובוסים עושה לעיר', intro: 'להוסיף נתיב לאוטובוסים, או לקחת אחד מהמכוניות? שתי הבחירות מובילות לערים שונות.', sections: [
+      { title: 'השאלה', text: 'אוטובוס בתנועה מעורבת עומד בפקק עם כולם. נתיב ייעודי משחרר אותו, אבל הנתיב צריך לבוא ממקום כלשהו. המחקר משווה שלוש גרסאות של אותה רשת דרכים: בלי נתיבים לאוטובוסים, עם נתיבים שנוספו לצד הדרך, ועם נתיבים קיימים שהוסבו.' },
+      { title: 'הגישה', text: 'ההשוואה רצה ב־MATSim על סו פולס, רשת קטנה שחוקרי תחבורה משתמשים בה לבחינת רעיונות, עם 84,440 נוסעים. היא נערכה שוב עם אוכלוסייה כפולה, כדי לראות מה קורה כשהדרכים מלאות. הנוסעים יכולים לשנות מסלול, שעת יציאה ואמצעי נסיעה מסבב לסבב.' },
+      { title: 'מה התקבל', text: 'עם אוכלוסייה כפולה, אוטובוס נזקק לכ־45 דקות מקצה לקצה בשעות השיא בלי נתיב, ולכ־12 דקות עם נתיב. חלקן של הנסיעות ברכב ירד מ־58% ל־49% כשנוספו נתיבים, ול־35% כשהוסבו נתיבים קיימים. הנסיעה הממוצעת ברכב השתנתה מ־19 דקות ל־18 עם נתיבים נוספים, ול־24 עם נתיבים שהוסבו.' },
+      { title: 'איך לקרוא את זה', text: 'הסבת נתיב מעבירה יותר אנשים לאוטובוס, ומאטה את הנסיעה ברכב. הוספת נתיב עוזרת לשניהם, אבל דורשת מקום שלא תמיד קיים ברחוב אמיתי. סו פולס היא רשת מבחן, ולכן כיוון השינוי חשוב יותר מהמספרים המדויקים.' },
+    ] },
+  } },
 ];
 
 export const fieldNotes: { slug: string; project: string; source?: string; copy: Record<Language, Story> }[] = [

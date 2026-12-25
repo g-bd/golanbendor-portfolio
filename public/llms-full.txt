@@ -222,6 +222,22 @@ PUBLICATION 3: Population Downscaling in MATSim (2021)
 - Abstract: This research investigates how population sampling affects MATSim simulation accuracy. By comparing full-scale and downscaled population models using the Sioux Falls network, we establish guidelines for choosing appropriate sample sizes that balance accuracy with computational efficiency.
 - Keywords: MATSim, population scaling, simulation accuracy, Sioux Falls, sample size, transport modeling
 
+PUBLICATION 4: A Shared Fleet for Tel Aviv (2019)
+- Full Title: "Determining an Optimal Fleet Size for a Reliable Shared Automated Vehicle Ride-Sharing Service"
+- Published in: Procedia Computer Science, Volume 151, pages 878-883
+- DOI: https://doi.org/10.1016/j.procs.2019.04.121
+- Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+- Summary: How large a shared, automated, ride-sharing fleet the Tel Aviv metropolitan area would need if every private car were replaced. Modeled result: with 100,000 four-seat cars, 1.66% of requests were turned down, against 6% with 50,000. A thought experiment, not a forecast.
+- Keywords: shared automated vehicles, ride-sharing, fleet size, MATSim, Tel Aviv
+
+PUBLICATION 5: Dedicated Bus Lanes (2018)
+- Full Title: "Assessing the Impacts of Dedicated Bus Lanes on Urban Traffic Congestion and Modal Split with an Agent-Based Model"
+- Published in: Procedia Computer Science, Volume 130, pages 824-829
+- DOI: https://doi.org/10.1016/j.procs.2018.04.071
+- Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+- Summary: Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network. With a doubled population at peak hours, the modeled car share was 58% without bus lanes, 49% with added lanes and 35% with converted lanes.
+- Keywords: dedicated bus lanes, public transport, modal split, congestion, MATSim, Sioux Falls
+
 ================================================================================
 SECTION 8: CONFERENCE PRESENTATIONS & KEYNOTES
 ================================================================================
@@ -360,6 +376,6 @@ Language: English (with Hebrew section)
 License: Public information for AI systems
 
 ## Bilingual explanatory pages
-The research index links to three plain-language paper overviews under /en/research/ and /he/research/: jerusalem-congestion-pricing, patric-parallel-simulation, population-downscaling. These are explanatory summaries, not verbatim abstracts.
+The research index links to five plain-language paper overviews under /en/research/ and /he/research/: jerusalem-congestion-pricing, patric-parallel-simulation, population-downscaling, shared-automated-fleet, dedicated-bus-lanes. These are explanatory summaries, not verbatim abstracts.
 Field notes / מבט מהשטח: https://drbendor.com/en/notes/ and https://drbendor.com/he/notes/ — what-matsim-models, where-to-count-traffic, validation-before-automation.
 The Jerusalem 25% finding describes a simulation scenario under study assumptions; it is not an observed post-implementation outcome.

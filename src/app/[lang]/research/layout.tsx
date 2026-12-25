@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return {
     title,
     description,
-    twitter: { card: 'summary_large_image', title, description, images: ['https://drbendor.com/og-image.jpg?v=3'] },
+    twitter: { card: 'summary_large_image', title, description, images: ['https://drbendor.com/city/projects/paper-1-share.jpg'] },
     alternates: {
       canonical: `https://drbendor.com/${lang}/research/`,
       languages: {
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       description,
       images: [
         {
-          url: 'https://drbendor.com/og-image.jpg?v=3',
+          url: 'https://drbendor.com/city/projects/paper-1-share.jpg',
           width: 1200,
           height: 630,
           alt: isHebrew ? 'ד״ר גולן בן-דור - מחקר ופרסומים' : 'Dr. Golan Ben-Dor - Research & Publications',

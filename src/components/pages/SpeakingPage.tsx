@@ -149,12 +149,12 @@ export default function SpeakingPage() {
                 </div>
             </section>
 
-            <aside className="speaking-cta">
+            <section className="speaking-cta">
                 <Label>{c.ctaLabel}</Label>
                 <h2>{c.ctaTitle}</h2>
                 <p>{c.ctaText}</p>
                 <a className="button" href={`/${language}/#contact`}>{c.ctaButton}<ArrowUpRight size={17} /></a>
-            </aside>
+            </section>
         </article>
     );
 }

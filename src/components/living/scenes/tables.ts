@@ -19,7 +19,7 @@ export async function tablesScene(): Promise<StageScene> {
     return {
         scene, camera,
         update(f) {
-            orbit(camera, { azimuth: -27 + f.signal.spin + (f.motion ? Math.sin(f.t * .2) * 6 : 0), polar: 49, distance: 335, aspect: f.aspect, y: 3 });
+            orbit(camera, { azimuth: -27 + f.signal.spin + (f.motion ? Math.sin(f.t * .2) * 6 : 0), polar: 49, distance: 292, aspect: f.aspect, y: 3 });
             const found = f.over && f.motion && ground(camera, f.px, f.py, hit); lens = lerp(lens, found ? 1 : 0, .1); if (found) near.lerp(hit, .25);
             const cycle = f.motion ? f.t % 13 : 7;
             places.forEach((p, i) => {

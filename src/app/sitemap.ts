@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...['notes', ...fieldNotes.map(note => `notes/${note.slug}`), ...researchStories.map(story => `research/${story.slug}`)].flatMap(path => ['en', 'he'].map(lang => ({
-      url: `${baseUrl}/${lang}/${path}/`, lastModified: new Date('2026-09-08'), changeFrequency: 'yearly' as const, priority: 0.6,
+      url: `${baseUrl}/${lang}/${path}/`, lastModified: new Date('2026-12-25'), changeFrequency: 'yearly' as const, priority: 0.6,
       alternates: { languages: { en: `${baseUrl}/en/${path}/`, he: `${baseUrl}/he/${path}/`, 'x-default': `${baseUrl}/he/${path}/` } },
     }))),
     {

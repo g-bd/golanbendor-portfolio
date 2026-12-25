@@ -8,6 +8,10 @@ export interface Signal {
     progress: number; spin: number; action: number;
     /** Something the reader picked outside the canvas (a city in the talks list), or -1. */
     focus?: number;
+    /** Behind another scene in the same place: stop drawing. */
+    asleep?: boolean;
+    /** The papers scene: keep the whole population instead of thinning it out. */
+    everyone?: boolean;
     /** A caption for one thing in the scene, at a position in the canvas (0…1), or null to hide it. */
     label?: (text: string | null, x: number, y: number) => void;
     /** Where a named point is now, for labels that live in the page. */
@@ -73,7 +77,7 @@ function tick(now: number) {
     const raw = last ? now - last : 16, dt = Math.min(.05, raw / 1000); last = now;
     let live = false;
     for (const entry of entries) {
-        if (!entry.visible) continue;
+        if (!entry.visible || entry.frame.signal.asleep) continue;
         const { frame, scene } = entry;
         if (frame.motion) { live = true; frame.dt = dt; frame.t += dt; }
         if (!entry.dirty && (!frame.motion || scene.awake?.(frame) === false)) continue;

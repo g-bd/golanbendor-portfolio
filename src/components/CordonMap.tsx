@@ -261,7 +261,7 @@ export default function CordonMap({ labels, motionEnabled = true }: { labels: Co
                                 >
                                     {activeLine.type === 'cordon' ? labels.type_cordon : labels.type_screenline}
                                 </span>
-                                <span className="text-[0.65rem] font-mono uppercase tracking-widest text-white/40">
+                                <span className="text-[0.65rem] font-mono uppercase tracking-widest text-white/70">
                                     {labels.regions[activeLine.ezor]}
                                 </span>
                             </div>
@@ -279,7 +279,7 @@ export default function CordonMap({ labels, motionEnabled = true }: { labels: Co
 
                 {/* Totals */}
                 <div className="glass-card rounded-2xl" style={{ padding: '1.25rem 1.5rem' }}>
-                    <p className="text-[0.65rem] font-mono uppercase tracking-[0.25em] text-white/40 mb-3">
+                    <p className="text-[0.65rem] font-mono uppercase tracking-[0.25em] text-white/70 mb-3">
                         {labels.total_label}
                     </p>
                     <div className="flex items-baseline gap-6">
@@ -296,10 +296,10 @@ export default function CordonMap({ labels, motionEnabled = true }: { labels: Co
                             <span className="text-xs font-mono text-[var(--text-secondary)] ms-2">{labels.km}</span>
                         </div>
                     </div>
-                    <p className="text-[0.7rem] font-mono text-white/30 mt-3">{labels.points_note}</p>
+                    <p className="text-[0.7rem] font-mono text-white/70 mt-3">{labels.points_note}</p>
                 </div>
 
-                <p className="text-xs font-mono text-white/30 text-center lg:text-start">{labels.hint}</p>
+                <p className="text-xs font-mono text-white/70 text-center lg:text-start">{labels.hint}</p>
             </div>
         </div>
     );

@@ -6,25 +6,29 @@ import { living } from '@/data/livingContent';
 import { asset } from '@/lib/site';
 import type { Paper } from '@/data/siteContent';
 import { useLanguage } from '@/context/LanguageContext';
+import { CrowdScene, LanesScene, useRest } from './PaperScene';
 import SceneCanvas from './SceneCanvas';
 import { makeSignal, useSectionProgress } from './useSectionProgress';
 
-/** The papers beside one 3D city that acts out the paper being read. */
+/** The papers beside a 3D scene that acts out the one being read: one city for the first three, then a crowd waiting for shared cars, then bus lanes. */
 export default function Papers({ papers }: { papers: Paper[] }) {
     const { language } = useLanguage();
     const t = living[language].papers;
-    const list = useRef<HTMLDivElement>(null);
+    const list = useRef<HTMLDivElement>(null), city = useRef<HTMLDivElement>(null);
     const [signal] = useState(makeSignal);
-    const [active, setActive] = useState(0);
-    const show = useCallback((i: number) => { signal.set(i); setActive(i); list.current?.parentElement?.querySelector('canvas')?.dispatchEvent(new Event('scene:redraw')); }, [signal]);
+    const [active, setActive] = useState(0), current = useRef(0);
+    const show = useCallback((i: number) => { signal.set(Math.min(2, i)); setActive(i); city.current?.querySelector('canvas')?.dispatchEvent(new Event('scene:redraw')); }, [signal]);
     useSectionProgress(list, useCallback((_: DOMRect, viewport: number) => {
         const line = viewport * (window.innerWidth <= 900 ? .72 : .5), rows = [...(list.current?.querySelectorAll('.papers-item') ?? [])].map(e => { const b = e.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - line); });
-        const nearest = rows.indexOf(Math.min(...rows)); if (nearest >= 0 && nearest !== signal.progress) show(nearest);
-    }, [show, signal]));
+        const nearest = rows.indexOf(Math.min(...rows)); if (nearest >= 0 && nearest !== current.current) { current.current = nearest; show(nearest); }
+    }, [show]));
+    useRest(city, signal, active < 3);
     return (
         <div className="papers">
-            <div className="papers-stage">
-                <SceneCanvas name="papers" signal={signal} still="papers" drag />
+            <div className="papers-stage" data-paper={active}>
+                <div className="papers-layer" data-on={active < 3} ref={city}><SceneCanvas name="papers" signal={signal} still="papers" drag /></div>
+                <div className="papers-layer" data-on={active === 3} inert={active !== 3}><CrowdScene on={active === 3} /></div>
+                <div className="papers-layer" data-on={active === 4} inert={active !== 4}><LanesScene on={active === 4} /></div>
                 <p className="papers-note" key={active}>{t.scenes[active]}</p>
             </div>
             <div className="papers-list" ref={list}>

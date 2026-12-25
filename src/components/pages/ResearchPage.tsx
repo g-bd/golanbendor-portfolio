@@ -9,7 +9,7 @@ import { asset, external, SCHOLAR } from '@/lib/site';
 import Label from '@/components/site/Label';
 import PageBreadcrumb from './PageBreadcrumb';
 
-// /[lang]/research — the three journal articles (Crossref facts from pagesContent.publications,
+// /[lang]/research — the journal articles and conference papers (Crossref facts from pagesContent.publications,
 // localized title/description from siteContent.papers), the two theses and the Scholar link.
 // Abstracts are English-only; on the Hebrew page they render LTR with a short note.
 export default function ResearchPage() {
@@ -59,7 +59,7 @@ export default function ResearchPage() {
                                     {pub && (
                                         <dl className="research-meta">
                                             <div><dt>{c.authors}</dt><dd lang="en" dir="ltr">{pub.authors.join(', ')}</dd></div>
-                                            <div><dt>{c.publishedIn}</dt><dd lang="en" dir="ltr">{pub.journal} · {c.volume} {pub.volume} · {c.article} {pub.article}</dd></div>
+                                            <div><dt>{c.publishedIn}</dt><dd lang="en" dir="ltr">{pub.journal} · {c.volume} {pub.volume} · {pub.article ? `${c.article} ${pub.article}` : `${c.pages} ${pub.pages}`}</dd></div>
                                         </dl>
                                     )}
                                     {pub?.abstract && (
@@ -107,12 +107,12 @@ export default function ResearchPage() {
                 <a className="button" href={SCHOLAR} {...external}>{c.scholarCta}<ArrowUpRight size={17} /></a>
             </section>
 
-            <aside className="research-cta">
+            <section className="research-cta">
                 <Label>{c.ctaLabel}</Label>
                 <h2>{c.ctaTitle}</h2>
                 <p>{c.ctaText}</p>
                 <a className="text-link" href={`/${language}/#contact`}>{c.ctaButton}<ArrowUpRight size={17} /></a>
-            </aside>
+            </section>
         </article>
     );
 }

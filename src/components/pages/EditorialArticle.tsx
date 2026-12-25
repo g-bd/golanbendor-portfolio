@@ -4,6 +4,8 @@ import { pageWords } from '@/data/siteContent';
 import type { Language } from '@/data/translations';
 import type { Publication } from '@/data/pagesContent';
 import { asset, external } from '@/lib/site';
+import { shareImage } from '@/lib/editorialMetadata';
+import ArticleScene from '@/components/living/ArticleScene';
 
 export default function EditorialArticle({ language, kind, slug, story, publication, project, source }: {
   language: Language; kind: 'research' | 'notes'; slug: string;
@@ -27,7 +29,7 @@ export default function EditorialArticle({ language, kind, slug, story, publicat
   } : {
     '@context': 'https://schema.org', '@type': 'Article', headline: story.title, description: story.intro,
     url, inLanguage: language, author: { '@type': 'Person', name: 'Golan Ben-Dor', url: 'https://drbendor.com' },
-    mainEntityOfPage: url,
+    mainEntityOfPage: url, image: shareImage(slug),
   };
   return <article className="editorial-page shell">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([schema, breadcrumbs]).replace(/</g, '\\u003c') }} />
@@ -36,23 +38,24 @@ export default function EditorialArticle({ language, kind, slug, story, publicat
     </nav>
     <header className="editorial-header">
       <p className="eyebrow">{publication ? `${publication.year} · ${w.context}` : w.notes}</p>
-      <h1>{story.title}</h1><p>{story.intro}</p>
+      <div><h1>{story.title}</h1><p>{story.intro}</p></div>
+      <ArticleScene slug={slug} language={language} />
     </header>
     <div className={`editorial-grid ${publication ? 'with-cover' : ''}`}>
-      {publication && <aside className="editorial-publication">
+      {publication && <div className="editorial-publication">
         <img src={asset(publication.cover)} alt="" width={300} height={400} />
         <p lang="en" dir="ltr">{publication.title}</p>
         <p lang="en" dir="ltr">{publication.authors.join(', ')}</p>
-        <p lang="en" dir="ltr">{publication.journal} · {publication.volume} · {publication.article}</p>
+        <p lang="en" dir="ltr">{publication.journal} · {publication.volume} · {publication.article ?? publication.pages}</p>
         <a className="text-link" href={`https://doi.org/${publication.doi}`} {...external}>DOI<ArrowUpRight size={16} /></a>
-      </aside>}
+      </div>}
       <div className="editorial-prose">
-        {story.sections.map((section, i) => <section key={section.title}><p className="eyebrow" dir="ltr">0{i + 1}</p><h2>{section.title}</h2><p>{section.text}</p></section>)}
-        <aside className="editorial-sources"><h2>{w.sources}</h2>
+        {story.sections.map((section, i) => <section key={section.title}><p className="eyebrow">0{i + 1}</p><h2>{section.title}</h2><p>{section.text}</p></section>)}
+        <section className="editorial-sources"><h2>{w.sources}</h2>
           {publication && <a href={`https://doi.org/${publication.doi}`} {...external}>{publication.title}<ArrowUpRight size={16} /></a>}
           {source && <a href={source} {...external}>MATSim<ArrowUpRight size={16} /></a>}
           {project && <a href={`/${language}/work/${project}/`}>{w.related}<ArrowUpRight size={16} /></a>}
-        </aside>
+        </section>
       </div>
     </div>
   </article>;

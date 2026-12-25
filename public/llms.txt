@@ -77,7 +77,7 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    - Focus: Pioneering AI-Native Development to accelerate simulation pipelines and automate complex spatial SQL queries.
 
 # Site Pages
-- Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — the three journal articles with authors, journals and DOIs, plus the PhD and master's theses (PDF).
+- Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and two conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
 - Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, scholarships and recognition, and the 16 cities where the work was presented.
 
 # Key Publications (titles and authors per Crossref)
@@ -95,6 +95,16 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
    DOI: https://doi.org/10.1016/j.simpat.2020.102233
    Topic: Comparing full and sampled populations in transport simulation
+
+4. "Determining an Optimal Fleet Size for a Reliable Shared Automated Vehicle Ride-Sharing Service" - Procedia Computer Science, vol. 151, pp. 878-883 (2019)
+   Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+   DOI: https://doi.org/10.1016/j.procs.2019.04.121
+   Topic: How large a shared, automated, ride-sharing fleet the Tel Aviv metropolitan area would need if every private car were replaced
+
+5. "Assessing the Impacts of Dedicated Bus Lanes on Urban Traffic Congestion and Modal Split with an Agent-Based Model" - Procedia Computer Science, vol. 130, pp. 824-829 (2018)
+   Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+   DOI: https://doi.org/10.1016/j.procs.2018.04.071
+   Topic: Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network
 
 # Awards & Recognition
 Dr. Golan Ben-Dor has received 13+ academic and professional honors, including:
@@ -136,6 +146,8 @@ Bilingual plain-language research overviews (publisher DOI remains the primary p
 - /en/research/jerusalem-congestion-pricing/ and /he/research/jerusalem-congestion-pricing/
 - /en/research/patric-parallel-simulation/ and /he/research/patric-parallel-simulation/
 - /en/research/population-downscaling/ and /he/research/population-downscaling/
+- /en/research/shared-automated-fleet/ and /he/research/shared-automated-fleet/
+- /en/research/dedicated-bus-lanes/ and /he/research/dedicated-bus-lanes/
 
 Field notes / מבט מהשטח: https://drbendor.com/en/notes/ and https://drbendor.com/he/notes/
 - what-matsim-models: daily plans, replanning and policy comparisons / תכניות יומיות והשוואת מדיניות

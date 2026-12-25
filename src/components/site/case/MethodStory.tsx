@@ -57,7 +57,6 @@ export default function MethodStory({ title, paragraphs, source, alt, renderVisu
             <div className="method-steps" ref={steps}>
                 {paragraphs.map((paragraph, i) => (
                     <article className={`method-step ${active === i ? 'active' : ''}`} data-index={i} id={`method-${i}`} key={i}>
-                        <span className="method-number" aria-hidden="true">0{i + 1}</span>
                         <p className="eyebrow">{w.method} / 0{i + 1}</p>
                         <p>{paragraph}</p>
                     </article>

@@ -8,7 +8,10 @@ export interface LivingContent {
     acts: { place: string; note: string }[]; times: string; expertise: string;
     report: { title: string; steps: { name: string; line: string }[]; note: string };
     library: { title: string; text: string; ask: string; note: string };
-    papers: { scenes: [string, string, string]; read: string; note: string };
+    papers: { scenes: string[]; read: string; note: string }; crowd: { choose: string; missed: string; note: string; steps: { name: string; missed: string }[] };
+    lanes: { choose: string; split: string; modes: string[]; bus: string; car: string; note: string; steps: { name: string; split: [number, number, number]; bus: string; car: string }[] };
+    shared: { title: string; text: string; choose: string; note: string; link: string; cities: string[]; steps: { name: string; number: string; unit: string; line: string; facts: [string, string][] }[] };
+    people: string; peopleNote: string;
     projects: Record<'google' | 'counts' | 'beersheva', { text: string; hint: string }>; again: string;
     day: { title: string; text: string; alt: string; note: string };
     transit: { title: string; text: string; open: string; note: string } & Record<'rail' | 'bus', { title: string; text: string; unit: string; alt: string }>;
@@ -40,7 +43,23 @@ export const living: Record<Language, LivingContent> = {
                 { name: 'Report', line: 'And the day becomes a curve you can plan with.' },
             ],
         },
-        papers: { scenes: ['A charge ring rises around the centre, and traffic inside it falls.', 'The network splits into clusters that run side by side.', 'Fewer people are simulated, and each stands for more of the city.'], read: 'Read the paper', note: 'The network and its 08:00 traffic come from my Jerusalem model. The changes illustrate each method; they are not results from the papers.' },
+        papers: { scenes: ['A charge ring rises around the centre, and traffic inside it falls.', 'The network splits into clusters that run side by side.', 'Fewer people are simulated, and each stands for more of the city.', 'A hundred people ask for a shared ride. The ones left in red are turned down.', 'The same morning three ways. Yellow buses wait with the cars, until they get a lane of their own.'], read: 'Read the paper', note: 'For the first three papers, the network and its 08:00 traffic come from my Jerusalem model, and the changes illustrate each method. The crowd shows the paper’s own rates. The bus lanes replay the original simulation runs, with roads and vehicles enlarged.' },
+        crowd: { choose: 'Choose a fleet size', missed: 'of ride requests are turned down', note: 'The rates are from the paper. The square is an illustration: one person stands for one request in a hundred, and one car for 5,000.', steps: [{ name: '50,000 cars', missed: '6%' }, { name: '100,000 cars', missed: '1.66%' }] },
+        lanes: { choose: 'Choose a version', split: 'How people travel at peak hours', modes: ['Car', 'Bus', 'Walk'], bus: 'Bus, end to end', car: 'Average car trip', note: 'Sioux Falls test network with a doubled population, peak hours, from the paper. Buses run where they ran in the simulation. The number of cars on each road and their speed come from it too. Roads and vehicles are enlarged.', steps: [
+            { name: 'No bus lane', split: [58, 18, 24], bus: '45 min', car: '19 min' }, { name: 'Add a lane', split: [49, 36, 14], bus: '12 min', car: '18 min' }, { name: 'Convert a lane', split: [35, 47, 18], bus: '12 min', car: '24 min' },
+        ] },
+        shared: {
+            title: 'Tel Aviv without private cars.', text: 'What if one shared, self-driving fleet replaced every private car in the metropolitan area?', choose: 'Move through the story',
+            note: 'From my MATSim runs with 10% of the population: one dot stands for ten cars. The shared fleet also carries today’s bus and train passengers. Buses, trucks and traffic from outside the area are not shown.', link: 'About the study', cities: ['Tel Aviv', 'Netanya', 'Rehovot', 'Ashdod', 'Mediterranean'],
+            steps: [
+                { name: 'One ride', number: '4', unit: 'people share one car', line: 'This is one real trip from the simulation. Each passenger leaves a line of their own colour, so lines side by side are the stretches they share.', facts: [] },
+                { name: 'Streets', number: '2', unit: 'people in a car on average', line: 'Now every car around it is shared too. Today the average is 1.1.', facts: [] },
+                { name: 'Whole area', number: '100,000', unit: 'shared cars carry everyone', line: 'Every dot is a shared car on the move at 08:00, picking people up at their door.', facts: [['Moving at 08:00', '38,000'], ['Driven in a day', '20.1M km'], ['Average wait', '12 min']] },
+                { name: 'Today', number: '696,000', unit: 'private cars on the same day', line: 'The same morning with everyone in their own car. That is seven cars for every shared one.', facts: [['Moving at 08:00', '63,000'], ['Driven in a day', '21.4M km']] },
+                { name: 'Stops', number: '75,000', unit: 'shared cars, if people walk', line: 'When the cars collect people at stops, the fleet shrinks and the wait is shorter. The price is walking.', facts: [['Moving at 08:00', '29,000'], ['Driven in a day', '17.8M km'], ['Average wait', '8 min'], ['Walk at each end', '18 min']] },
+            ],
+        },
+        people: 'Each dot stands for a person on the move. Together they make the traffic.', peopleNote: 'An illustration on the road network of my Jerusalem model.',
         library: { title: 'Every answer shows its page.', text: 'A knowledge base I built over the Ministry of Transport’s planning guidelines. Each tower is a document, and each sheet is one of its 5,971 pages. Ask a question, and the answer arrives with the pages it came from.', ask: 'Show an answer', note: 'Tower heights are the real page counts. The pages that light up are an example.' },
         projects: {
             google: { text: 'Every street checked against a real driving route. In the Tel Aviv area, 4,145 links matched and 114 were rejected.', hint: 'Move across the map to run the check.' },
@@ -84,7 +103,23 @@ export const living: Record<Language, LivingContent> = {
                 { name: 'דיווח', line: 'והיום הופך לעקומה שאפשר לתכנן איתה.' },
             ],
         },
-        papers: { scenes: ['טבעת אגרה עולה סביב המרכז, והתנועה בתוכה יורדת.', 'הרשת מתחלקת לאשכולות שרצים במקביל.', 'מדמים פחות אנשים, וכל אחד מייצג חלק גדול יותר מהעיר.'], read: 'למאמר', note: 'הרשת והתנועה בשעה 08:00 לקוחות ממודל ירושלים שלי. השינויים ממחישים את השיטה של כל מאמר, ואינם תוצאות מתוכו.' },
+        papers: { scenes: ['טבעת אגרה עולה סביב המרכז, והתנועה בתוכה יורדת.', 'הרשת מתחלקת לאשכולות שרצים במקביל.', 'מדמים פחות אנשים, וכל אחד מייצג חלק גדול יותר מהעיר.', 'מאה אנשים מבקשים נסיעה משותפת. מי שנשארים באדום נדחים.', 'אותו בוקר בשלוש גרסאות. האוטובוסים הצהובים עומדים עם המכוניות, עד שהם מקבלים נתיב משלהם.'], read: 'למאמר', note: 'בשלושת המאמרים הראשונים, הרשת והתנועה בשעה 08:00 לקוחות ממודל ירושלים שלי, והשינויים ממחישים את השיטה. הקהל מציג את השיעורים מהמאמר. נתיבי האוטובוס משחזרים את הרצות הסימולציה המקוריות, עם דרכים ורכבים מוגדלים.' },
+        crowd: { choose: 'בחירת גודל הצי', missed: 'מהבקשות לנסיעה נדחות', note: 'השיעורים לקוחים מהמאמר. הכיכר היא המחשה: אדם אחד מייצג בקשה אחת מתוך מאה, ורכב אחד מייצג 5,000.', steps: [{ name: '50,000 מכוניות', missed: '6%' }, { name: '100,000 מכוניות', missed: '1.66%' }] },
+        lanes: { choose: 'בחירת גרסה', split: 'איך אנשים נוסעים בשעות השיא', modes: ['רכב', 'אוטובוס', 'הליכה'], bus: 'אוטובוס, מקצה לקצה', car: 'נסיעה ממוצעת ברכב', note: 'רשת המבחן סו פולס עם אוכלוסייה כפולה, שעות השיא, מתוך המאמר. האוטובוסים נוסעים היכן שנסעו בסימולציה, וגם מספר המכוניות בכל דרך ומהירותן לקוחים ממנה. הדרכים והרכבים מוגדלים.', steps: [
+            { name: 'בלי נתיבים', split: [58, 18, 24], bus: '45 דק׳', car: '19 דק׳' }, { name: 'נתיב נוסף', split: [49, 36, 14], bus: '12 דק׳', car: '18 דק׳' }, { name: 'נתיב שהוסב', split: [35, 47, 18], bus: '12 דק׳', car: '24 דק׳' },
+        ] },
+        shared: {
+            title: 'תל אביב בלי רכב פרטי.', text: 'מה אם צי אחד, משותף ואוטונומי, היה מחליף את כל המכוניות הפרטיות במטרופולין?', choose: 'מעבר בין שלבי הסיפור',
+            note: 'מתוך הרצות ה־MATSim שלי עם 10% מהאוכלוסייה: כל נקודה מייצגת עשר מכוניות. הצי המשותף מסיע גם את מי שנוסעים היום באוטובוס וברכבת. אוטובוסים, משאיות ותנועה מחוץ לאזור אינם מוצגים.', link: 'על המחקר', cities: ['תל אביב', 'נתניה', 'רחובות', 'אשדוד', 'הים התיכון'],
+            steps: [
+                { name: 'נסיעה', number: '4', unit: 'אנשים ברכב אחד', line: 'זו נסיעה אמיתית אחת מתוך הסימולציה. כל נוסע משאיר קו בצבע שלו, וקווים זה לצד זה הם הקטעים שהם חולקים.', facts: [] },
+                { name: 'רחובות', number: '2', unit: 'אנשים ברכב בממוצע', line: 'עכשיו גם כל המכוניות מסביב משותפות. היום הממוצע הוא 1.1.', facts: [] },
+                { name: 'כל האזור', number: '100,000', unit: 'מכוניות משותפות מסיעות את כולם', line: 'כל נקודה היא רכב משותף שנמצא בדרך בשעה 08:00 ואוסף אנשים מפתח הבית.', facts: [['בדרך ב־08:00', '38,000'], ['נסועה ביום', '20.1 מיליון ק״מ'], ['המתנה ממוצעת', '12 דק׳']] },
+                { name: 'היום', number: '696,000', unit: 'מכוניות פרטיות באותו יום', line: 'אותו בוקר, כשכל אחד ברכב שלו. אלה שבע מכוניות על כל רכב משותף.', facts: [['בדרך ב־08:00', '63,000'], ['נסועה ביום', '21.4 מיליון ק״מ']] },
+                { name: 'עם תחנות', number: '75,000', unit: 'מכוניות משותפות, אם הולכים ברגל', line: 'כשהמכוניות אוספות אנשים בתחנות, הצי קטן יותר וההמתנה קצרה יותר. המחיר הוא הליכה.', facts: [['בדרך ב־08:00', '29,000'], ['נסועה ביום', '17.8 מיליון ק״מ'], ['המתנה ממוצעת', '8 דק׳'], ['הליכה בכל קצה', '18 דק׳']] },
+            ],
+        },
+        people: 'כל נקודה מייצגת אדם בדרך. יחד הם יוצרים את התנועה.', peopleNote: 'המחשה על רשת הדרכים של מודל ירושלים שלי.',
         library: { title: 'כל תשובה מראה את העמוד שלה.', text: 'מאגר ידע שבניתי על הנחיות התכנון של משרד התחבורה. כל מגדל הוא מסמך, וכל דף הוא אחד מ־5,971 העמודים. שואלים שאלה, והתשובה מגיעה עם העמודים שמהם נלקחה.', ask: 'הצגת תשובה', note: 'גובה המגדלים הוא מספר העמודים האמיתי. העמודים שנדלקים הם דוגמה.' },
         projects: {
             google: { text: 'כל רחוב נבדק מול מסלול נסיעה אמיתי. באזור תל אביב הותאמו 4,145 מקטעים ו־114 נדחו.', hint: 'הזיזו את העכבר על המפה כדי להריץ את הבדיקה.' },

@@ -18,7 +18,7 @@ export interface ResearchCopy {
   metaTitle: string; metaDescription: string;
   eyebrow: string; title: string; intro: string;
   papersLabel: string; papersTitle: string; papersDesc: string;
-  authors: string; publishedIn: string; volume: string; article: string; readOn: string; abstractLabel: string; abstractNote: string;
+  authors: string; publishedIn: string; volume: string; article: string; pages: string; readOn: string; abstractLabel: string; abstractNote: string;
   thesesLabel: string; thesesTitle: string; thesesDesc: string; openPdf: string;
   scholarLabel: string; scholarTitle: string; scholarText: string; scholarCta: string;
   ctaLabel: string; ctaTitle: string; ctaText: string; ctaButton: string;
@@ -57,8 +57,8 @@ export const researchCopy: Record<Language, ResearchCopy> = {
     metaDescription: 'Peer-reviewed research by Dr. Golan Ben-Dor on agent-based transport simulation: congestion pricing, large-scale MATSim and population downscaling, plus both theses.',
     eyebrow: 'RESEARCH', title: 'Research',
     intro: 'Peer-reviewed work on agent-based transport simulation: how to evaluate policy under uncertainty, how to run models at scale, and how much of a population a simulation really needs.',
-    papersLabel: 'PUBLICATIONS', papersTitle: 'Publications', papersDesc: 'Three journal articles, 2021–2024.',
-    authors: 'Authors', publishedIn: 'Published in', volume: 'Vol.', article: 'Art.', readOn: 'Read on the publisher site', abstractLabel: 'Abstract', abstractNote: '',
+    papersLabel: 'PUBLICATIONS', papersTitle: 'Publications', papersDesc: 'Three journal articles and two conference papers, 2018–2024.',
+    authors: 'Authors', publishedIn: 'Published in', volume: 'Vol.', article: 'Art.', pages: 'pp.', readOn: 'Read on the publisher site', abstractLabel: 'Abstract', abstractNote: '',
     thesesLabel: 'THESES', thesesTitle: 'Theses', thesesDesc: 'The doctoral and master’s theses, in full.', openPdf: 'Open PDF',
     scholarLabel: 'FULL LIST', scholarTitle: 'Full publication list', scholarText: 'Citations and the complete list on Google Scholar.', scholarCta: 'Google Scholar',
     ctaLabel: 'NEXT', ctaTitle: 'Discuss a research collaboration.', ctaText: 'Simulation studies, policy evaluation and methods for strategic transport models.', ctaButton: 'Get in touch',
@@ -68,8 +68,8 @@ export const researchCopy: Record<Language, ResearchCopy> = {
     metaDescription: 'פרסומים שפיטים של ד״ר גולן בן-דור על סימולציה תחבורתית מבוססת סוכנים: אגרת גודש בירושלים, מסגרת MATSim מקבילית בקנה מידה גדול והקטנת אוכלוסייה — וכן עבודות הדוקטורט והתזה.',
     eyebrow: 'מחקר', title: 'מחקר',
     intro: 'מאמרים שפיטים על סימולציה תחבורתית מבוססת סוכנים: איך מעריכים מדיניות בתנאי אי־ודאות, איך מריצים מודלים בקנה מידה גדול, וכמה מהאוכלוסייה סימולציה באמת צריכה.',
-    papersLabel: 'פרסומים', papersTitle: 'פרסומים', papersDesc: 'שלושה מאמרים בכתבי עת, 2021–2024.',
-    authors: 'מחברים', publishedIn: 'פורסם ב־', volume: 'Vol.', article: 'Art.', readOn: 'לקריאה באתר המוציא לאור', abstractLabel: 'תקציר', abstractNote: 'התקציר באנגלית',
+    papersLabel: 'פרסומים', papersTitle: 'פרסומים', papersDesc: 'שלושה מאמרים בכתבי עת ושני מאמרי כנס, 2018–2024.',
+    authors: 'מחברים', publishedIn: 'פורסם ב־', volume: 'Vol.', article: 'Art.', pages: 'pp.', readOn: 'לקריאה באתר המוציא לאור', abstractLabel: 'תקציר', abstractNote: 'התקציר באנגלית',
     thesesLabel: 'עבודות גמר', thesesTitle: 'עבודות גמר', thesesDesc: 'עבודת הדוקטורט ועבודת התזה, במלואן.', openPdf: 'לפתיחת ה־PDF',
     scholarLabel: 'הרשימה המלאה', scholarTitle: 'רשימת הפרסומים המלאה', scholarText: 'ציטוטים והרשימה המלאה ב־Google Scholar.', scholarCta: 'Google Scholar',
     ctaLabel: 'הצעד הבא', ctaTitle: 'נדבר על שיתוף פעולה מחקרי.', ctaText: 'מחקרי סימולציה, הערכת מדיניות ושיטות למודלים תחבורתיים אסטרטגיים.', ctaButton: 'לשיחה',
@@ -86,7 +86,8 @@ export interface Publication {
   authors: string[];      // given + family, in published order
   journal: string;        // container-title
   volume: string;
-  article: string;        // article number (Elsevier journals have no page range)
+  article?: string;       // article number (Elsevier journals have no page range)
+  pages?: string;         // page range (conference proceedings)
   year: number;
   month: number;
   cover: string;          // image in /public, referenced with asset()
@@ -117,6 +118,23 @@ export const publications: Publication[] = [
     journal: 'Simulation Modelling Practice and Theory',
     volume: '108', article: '102233', year: 2021, month: 4,
     cover: 'paper 3.webp',
+  },
+  // The two conference papers: facts from the first page of the published PDFs.
+  {
+    doi: '10.1016/j.procs.2019.04.121',
+    title: 'Determining an Optimal Fleet Size for a Reliable Shared Automated Vehicle Ride-Sharing Service',
+    authors: ['Golan Ben-Dor', 'Eran Ben-Elia', 'Itzhak Benenson'],
+    journal: 'Procedia Computer Science',
+    volume: '151', pages: '878–883', year: 2019, month: 4,
+    cover: 'paper 4.webp',
+  },
+  {
+    doi: '10.1016/j.procs.2018.04.071',
+    title: 'Assessing the Impacts of Dedicated Bus Lanes on Urban Traffic Congestion and Modal Split with an Agent-Based Model',
+    authors: ['Golan Ben-Dor', 'Eran Ben-Elia', 'Itzhak Benenson'],
+    journal: 'Procedia Computer Science',
+    volume: '130', pages: '824–829', year: 2018, month: 5,
+    cover: 'paper 5.webp',
   },
 ];
 

@@ -24,7 +24,7 @@ export default function BrtPage() {
         'dateModified': '2026-07-03',
         'publisher': { '@type': 'Person', 'name': 'Dr. Golan Ben-Dor', 'url': 'https://drbendor.com' },
         'mainEntityOfPage': { '@type': 'WebPage', '@id': `https://drbendor.com/${language}/work/brt/` },
-        'image': { '@type': 'ImageObject', 'url': 'https://drbendor.com/brt-thumbnail.jpg', 'width': 1224, 'height': 832 },
+        'image': { '@type': 'ImageObject', 'url': 'https://drbendor.com/city/projects/brt-share.jpg', 'width': 1200, 'height': 630 },
         'inLanguage': language === 'en' ? 'en-US' : 'he-IL',
     };
 

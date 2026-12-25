@@ -240,7 +240,7 @@ export default function CountsMap({ labels }: { labels: CountsMapLabels }) {
                                     }}
                                 />
                                 <span className="uppercase">{labels.metros[key]}</span>
-                                <span className="ms-auto opacity-60">{count} {labels.links_label}</span>
+                                <span className="ms-auto opacity-80">{count} {labels.links_label}</span>
                             </button>
                         );
                     })}
@@ -266,7 +266,7 @@ export default function CountsMap({ labels }: { labels: CountsMapLabels }) {
                                         {labels.road_label} {active.link.r}
                                     </span>
                                 )}
-                                <span className="text-[0.65rem] font-mono uppercase tracking-widest text-white/40">
+                                <span className="text-[0.65rem] font-mono uppercase tracking-widest text-white/70">
                                     {labels.metros[metro]}
                                 </span>
                             </div>
@@ -300,7 +300,7 @@ export default function CountsMap({ labels }: { labels: CountsMapLabels }) {
                     ) : (
                         <>
                             <p className="text-sm text-[var(--text-secondary)] font-mono mb-4">{labels.select_prompt}</p>
-                            <p className="text-xs font-mono text-white/40">
+                            <p className="text-xs font-mono text-white/70">
                                 <span className="text-[var(--pop-cyan)] font-bold">{METRO_ELIGIBLE[metro].toLocaleString()}</span>{' '}
                                 {labels.eligible_label}
                                 {' · '}
@@ -314,7 +314,7 @@ export default function CountsMap({ labels }: { labels: CountsMapLabels }) {
 
                 {/* Legend — ramp follows reading direction so "low" sits at the cyan end */}
                 <div className="glass-card rounded-2xl" style={{ padding: '1.25rem 1.5rem' }}>
-                    <div className="flex items-center gap-3 font-mono text-[0.65rem] text-white/50">
+                    <div className="flex items-center gap-3 font-mono text-[0.65rem] text-white/70">
                         <span>{labels.legend_low}</span>
                         <div
                             className="h-1.5 flex-1 rounded-full"
@@ -324,7 +324,7 @@ export default function CountsMap({ labels }: { labels: CountsMapLabels }) {
                     </div>
                 </div>
 
-                <p className="text-xs font-mono text-white/30 text-center lg:text-start">{labels.hint}</p>
+                <p className="text-xs font-mono text-white/70 text-center lg:text-start">{labels.hint}</p>
             </div>
         </div>
     );

@@ -89,9 +89,10 @@ export async function papersScene(): Promise<StageScene> {
             const now = Math.round(f.signal.progress); if (now !== last) { last = now; clock = 0; } clock += f.dt; if (!f.motion) clock = 5;
             const show = uniforms.uShow.value as { x: number; y: number; z: number }; [show.x, show.y, show.z] = [0, 1, 2].map(i => { const k = clamp(1 - Math.abs(shown - i)); return k * k * (3 - 2 * k); }); const all = show.x + show.y + show.z || 1; show.x /= all; show.y /= all; show.z /= all;
             const t = clock % 11, charge = smooth(1, 3, t) - smooth(9.4, 10.8, t), apart = smooth(.5, 2.4, t) - smooth(8.4, 10.6, t), share = Math.exp(lerp(0, Math.log(.25), smooth(1.6, 3, t)) + lerp(0, Math.log(.4), smooth(4.8, 6.2, t)) - Math.log(.1) * smooth(9.4, 10.8, t));
-            uniforms.uCharge.value = charge; uniforms.uApart.value = apart; uniforms.uShare.value = clamp(share, .1, 1); uniforms.uTime.value = f.t; uniforms.uSize.value = f.height * 1.9;
+            uniforms.uCharge.value = charge; uniforms.uApart.value = apart; uniforms.uShare.value = f.signal.everyone ? 1 : clamp(share, .1, 1); uniforms.uTime.value = f.t; uniforms.uSize.value = f.height * 1.9;
             const on = show.x * smooth(.2, 1.6, t + (charge > .5 ? 9 : 0)) * (1 - smooth(9.8, 10.9, t)); ring.scale.set(1, .01 + 21 * charge * show.x, 1); curtain.uniforms.uOn.value = on; (foot.material as MeshBasicMaterial).opacity = on * .9; ring.visible = foot.visible = on > .01;
-            orbit(camera, { azimuth: -24 + shown * 22 + f.signal.spin + (f.motion ? Math.sin(f.t * .2) * 6 : 0) + (f.over ? f.px * 5 : 0), polar: 50 - show.z * 12, distance: 330 + show.y * 34 + show.z * 14, aspect: f.aspect, fit: 1.12, x: -2, z: 12, y: 2 });
+            const wide = f.aspect > 1.2; // The network's long western tail needs room on a wide picture.
+            orbit(camera, { azimuth: -24 + shown * 22 + f.signal.spin + (f.motion ? Math.sin(f.t * .2) * 6 : 0) + (f.over ? f.px * 5 : 0), polar: 50 - show.z * 12, distance: (330 + show.y * 34 + show.z * 14) * (wide ? 1.07 : 1), aspect: f.aspect, fit: 1.12, x: -2, z: 12, y: 2, sx: wide ? .055 : 0, sy: wide ? -.04 * show.x : 0 });
         },
         theme(dark) {
             const c = palette(dark); for (const k of ['dim', 'mid', 'cyan', 'hot', 'white', 'bg'] as const) (uniforms[`u${k[0].toUpperCase()}${k.slice(1)}`].value as ReturnType<typeof display>).copy(display(c[k])); uniforms.uLight.value = +!dark;

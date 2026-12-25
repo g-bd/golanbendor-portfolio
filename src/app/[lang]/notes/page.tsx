@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { fieldNotes, editorialWords } from '@/data/editorialContent';
 import { pageWords } from '@/data/siteContent';
-import { editorialMetadata } from '@/lib/editorialMetadata';
+import { ARTICLE_STILLS, editorialMetadata } from '@/lib/editorialMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params; const w = editorialWords[lang === 'he' ? 'he' : 'en'];
@@ -14,6 +14,6 @@ export default async function Notes({ params }: { params: Promise<{ lang: string
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
     <nav className="breadcrumbs" aria-label={language === 'he' ? 'מיקום באתר' : 'Breadcrumb'}><a href={`/${language}/`}>{pageWords[language].home}</a><span>/</span><span aria-current="page">{w.notes}</span></nav>
     <header className="editorial-header"><p className="eyebrow">{w.notes}</p><h1>{w.notes}</h1><p>{w.intro}</p></header>
-    <div className="notes-list">{fieldNotes.map((note, i) => <a href={`/${language}/notes/${note.slug}/`} key={note.slug}><span className="eyebrow" dir="ltr">0{i + 1}</span><div><h2>{note.copy[language].title}</h2><p>{note.copy[language].intro}</p></div><ArrowUpRight aria-hidden="true" /></a>)}</div>
+    <div className="notes-list">{fieldNotes.map((note, i) => <a href={`/${language}/notes/${note.slug}/`} key={note.slug}><span className="eyebrow" dir="ltr">0{i + 1}</span><span className="note-picture">{['dark', 'light'].map(theme => <img key={theme} className={`theme-only-${theme}`} src={`/city/projects/${ARTICLE_STILLS[note.slug]}-${theme}-sm.webp`} alt="" loading="lazy" />)}</span><div><h2>{note.copy[language].title}</h2><p>{note.copy[language].intro}</p></div><ArrowUpRight aria-hidden="true" /></a>)}</div>
   </article>;
 }
