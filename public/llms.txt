@@ -77,6 +77,8 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    - Focus: Pioneering AI-Native Development to accelerate simulation pipelines and automate complex spatial SQL queries.
 
 # Site Pages
+- Transport simulation & MATSim consulting: https://drbendor.com/en/services/transport-simulation/ (Hebrew: https://drbendor.com/he/services/transport-simulation/)
+- AI workshops & workflow consulting for organizations: https://drbendor.com/en/services/ai-workshops/ (Hebrew: https://drbendor.com/he/services/ai-workshops/)
 - Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and two conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
 - Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, scholarships and recognition, and the 16 cities where the work was presented.
 

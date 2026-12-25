@@ -13,7 +13,7 @@ export default function Library({ motion }: { motion: boolean }) {
     const [signal] = useState(makeSignal);
     const ask = () => { signal.fire(); };
     return (
-        <div className="library">
+        <div className="library" id="library">
             <SceneCanvas name="docs" signal={signal} still="docs" drag />
             <div className="library-copy">
                 <h3>{t.title}</h3><p>{t.text}</p>

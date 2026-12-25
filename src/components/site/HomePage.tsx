@@ -7,6 +7,7 @@ import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
 import { living } from '@/data/livingContent';
 import { editorialWords } from '@/data/editorialContent';
+import { serviceSlugs } from '@/data/servicesContent';
 import { EMAIL, external, HOME_SECTIONS, logo, WHATSAPP } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import CityWorld from '@/components/living/CityWorld';
@@ -125,6 +126,26 @@ export default function HomePage() {
                 </div>
             </section>
 
+            {/* What he does, right after the opening. The city changes from Jerusalem to the national survey behind it. */}
+            <section id="expertise" className="offers-band">
+                <div className="shell">
+                    <h2>{l.expertise}</h2>
+                    <div className="offers">
+                        {t.services.map((service, i) => (
+                            <article key={service.title}>
+                                <h3><a href={`/${language}/services/${serviceSlugs[i]}/`}>{service.title}<ArrowUpRight size={24} /></a></h3>
+                                <p>{service.desc}</p>
+                                <ul>{service.items.map(item => <li key={item}>{item}</li>)}</ul>
+                            </article>
+                        ))}
+                    </div>
+                    <div className="partners">
+                        <p>{l.partners}</p>
+                        <ul>{PARTNER_LOGOS.map(([file, width], i) => <li key={file}><span className="partner-mark"><img src={`/logos/${file}`} style={{ width }} alt="" loading="lazy" /></span><span>{t.organizations[i]}</span></li>)}</ul>
+                    </div>
+                </div>
+            </section>
+
             <section id="work" className="acts">
                 {t.projects.map((p, i) => (
                     <article key={p.id} id={p.id} className="act">
@@ -173,25 +194,8 @@ export default function HomePage() {
                         <h3>{l.tools.title}</h3>
                         <ul>{l.tools.items.map(tool => <li key={tool.href}><a href={tool.href} {...external}><strong>{tool.name}</strong><span>{tool.text}</span><ArrowUpRight size={20} /></a></li>)}</ul>
                     </div>
-                    <div className="partners">
-                        <p>{l.partners}</p>
-                        <ul>{PARTNER_LOGOS.map(([file, width], i) => <li key={file}><span className="partner-mark"><img src={`/logos/${file}`} style={{ width }} alt="" loading="lazy" /></span><span>{t.organizations[i]}</span></li>)}</ul>
-                    </div>
                 </section>
 
-                <section id="expertise" className="shell chapter">
-                    <div className="lead"><h2>{l.expertise}</h2><p>{t.expertiseDesc}</p></div>
-                    <div className="offers">
-                        {t.services.map(service => (
-                            <article key={service.title} className="reveal">
-                                <h3>{service.title}</h3>
-                                <p>{service.desc}</p>
-                                <ul>{service.items.map(item => <li key={item}>{item}</li>)}</ul>
-                                <a href={`mailto:${EMAIL}?subject=${encodeURIComponent(service.title)}`} className="text-link">{service.cta}<ArrowUpRight size={18} /></a>
-                            </article>
-                        ))}
-                    </div>
-                </section>
                 <AiStory motion={motion} />
                 <div className="shell"><Library motion={motion} /></div>
 

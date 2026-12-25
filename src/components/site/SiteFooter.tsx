@@ -6,6 +6,7 @@ import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
 import { researchCopy, speakingCopy } from '@/data/pagesContent';
 import { editorialWords } from '@/data/editorialContent';
+import { serviceSlugs, servicesContent } from '@/data/servicesContent';
 import { external, GITHUB, LINKEDIN } from '@/lib/site';
 
 export default function SiteFooter() {
@@ -20,6 +21,7 @@ export default function SiteFooter() {
                 <span>{t.name}</span>
             </a>
             <div className="footer-links">
+                {serviceSlugs.map(slug => <a key={slug} href={`/${language}/services/${slug}/`}>{servicesContent[slug][language].name}</a>)}
                 <a href={`/${language}/work/`}>{t.allProjects}</a>
                 <a href={`/${language}/speaking/`}>{speakingCopy[language].title}</a>
                 <a href={`/${language}/research/`}>{researchCopy[language].title}</a>

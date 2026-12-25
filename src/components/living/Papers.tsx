@@ -33,7 +33,7 @@ export default function Papers({ papers }: { papers: Paper[] }) {
             </div>
             <div className="papers-list" ref={list}>
                 {papers.map((paper, i) => (
-                    <a className="papers-item" data-on={i === active} key={paper.doi} href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" onPointerEnter={event => { if (event.pointerType === 'mouse') show(i); }} onFocus={() => show(i)}>
+                    <a className="papers-item" data-on={i === active} key={paper.doi} href={`/${language}/research/${paper.slug}/`} onPointerEnter={event => { if (event.pointerType === 'mouse') show(i); }} onFocus={() => show(i)}>
                         <span className="papers-year" dir="ltr">{paper.year}</span>
                         <h3>{paper.title}</h3><p>{paper.desc}</p>
                         <span className="papers-source"><img src={asset(`paper ${i + 1}.webp`)} alt="" loading="lazy" /><span><i dir="ltr">{paper.journal}</i><b>{t.read}<ArrowUpRight size={17} /></b></span></span>

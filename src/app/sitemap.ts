@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { serviceSlugs } from '@/data/servicesContent'
 import { researchStories, fieldNotes } from '@/data/editorialContent'
 
 export const dynamic = 'force-static'
@@ -7,6 +8,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://drbendor.com'
 
   return [
+    ...serviceSlugs.flatMap(slug => ['en', 'he'].map(lang => ({
+      url: `${baseUrl}/${lang}/services/${slug}/`, lastModified: new Date('2026-12-25'), changeFrequency: 'monthly' as const, priority: 0.9,
+      alternates: { languages: { en: `${baseUrl}/en/services/${slug}/`, he: `${baseUrl}/he/services/${slug}/`, 'x-default': `${baseUrl}/he/services/${slug}/` } },
+    }))),
     ...['notes', ...fieldNotes.map(note => `notes/${note.slug}`), ...researchStories.map(story => `research/${story.slug}`)].flatMap(path => ['en', 'he'].map(lang => ({
       url: `${baseUrl}/${lang}/${path}/`, lastModified: new Date('2026-12-25'), changeFrequency: 'yearly' as const, priority: 0.6,
       alternates: { languages: { en: `${baseUrl}/en/${path}/`, he: `${baseUrl}/he/${path}/`, 'x-default': `${baseUrl}/he/${path}/` } },

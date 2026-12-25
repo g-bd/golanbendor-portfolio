@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { living } from '@/data/livingContent';
 import { useLanguage } from '@/context/LanguageContext';
@@ -23,6 +23,8 @@ export default function Finale({ motion, children }: { motion: boolean; children
         setArrived(signal.progress > .9); setShown(small || signal.progress > .28);
     }, [motion, signal]);
     useSectionProgress(root, onChange);
+    // The menu's Contact link lands here from anywhere, so the road's code is fetched once the page has settled.
+    useEffect(() => { const timer = setTimeout(() => { import('./scenes/stage').then(() => import('./scenes/finale')).catch(() => {}); }, 4000); return () => clearTimeout(timer); }, []);
     return (
         <section ref={root} id="contact" className="finale" data-still={!motion}>
             <div className="finale-pin">

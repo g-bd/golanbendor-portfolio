@@ -48,7 +48,7 @@ export default function TalksMap({ motion }: { motion: boolean }) {
                 <div ref={labels} className="globe-labels" aria-hidden="true">{names.map((name, i) => <span key={name} data-home={i === 0} data-on={active === i}><b>{name}</b></span>)}</div>
             </figure>
             <div className="talks-copy">
-                <p className="talks-now" key={active}><strong>{active > 0 ? names[active] : <><span dir="ltr">{names.length - 1}</span> {t.cities}</>}</strong><span>{active > 0 ? '' : `${t.farthest} ${names[shown]}, `}<b dir="ltr">{map.cities[shown].km.toLocaleString('en-US')}</b> {t.km} {t.from}</span></p>
+                <p className="talks-now" key={active}><strong>{active > 0 ? names[active] : <><span dir="ltr">{names.length}</span> {t.cities}</>}</strong><span>{active > 0 ? '' : `${t.farthest} ${names[shown]}, `}<b dir="ltr">{map.cities[shown].km.toLocaleString('en-US')}</b> {t.km} {t.from}</span></p>
                 <ul onPointerLeave={event => { if (event.pointerType === 'mouse') pick(-1); }}>
                     {names.slice(1).map((name, k) => (
                         <li key={name}><button aria-pressed={active === k + 1} onPointerEnter={event => { if (event.pointerType === 'mouse') pick(k + 1); }} onFocus={() => pick(k + 1)} onClick={() => pick(k + 1)}>{name}</button></li>

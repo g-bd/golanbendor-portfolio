@@ -506,7 +506,7 @@ export default function HomeStructuredData() {
             ],
             "availableLanguage": ["en", "he"],
             "deliveryMethod": "Corporate Training, Workshops, Keynotes",
-            "url": "https://drbendor.com#consulting"
+            "url": "https://drbendor.com/en/services/ai-workshops/"
           })
         }}
       />

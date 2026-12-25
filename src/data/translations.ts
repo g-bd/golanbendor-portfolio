@@ -67,7 +67,7 @@ export const translations = {
         },
         globe: {
             label: "// GLOBAL REACH",
-            title: "Presented in 15+ cities worldwide",
+            title: "Presented in 16 cities worldwide",
             cities: "Chicago · Singapore · Munich · London · Stockholm · Warsaw · Lyon · Porto · Leuven · Vilnius · Limassol · Manchester · Orlando · Berlin · Tel Aviv",
             aria: "Interactive globe showing cities where Dr. Golan Ben-Dor has presented his research"
         },
@@ -454,7 +454,7 @@ export const translations = {
             },
 
             stats: {
-                tables_value: "10+",
+                tables_value: "22",
                 tables_label: "Reconstructed Tables",
                 periods_value: "3",
                 periods_label: "Time Periods Validated",
@@ -829,7 +829,7 @@ export const translations = {
         },
         globe: {
             label: "// נוכחות גלובלית",
-            title: "הרצאות וכנסים ביותר מ-15 ערים ברחבי העולם",
+            title: "הרצאות וכנסים ב-16 ערים ברחבי העולם",
             cities: "שיקגו · סינגפור · מינכן · לונדון · שטוקהולם · ורשה · ליון · פורטו · לוון · וילנה · לימסול · מנצ'סטר · אורלנדו · ברלין · תל אביב",
             aria: "גלובוס אינטראקטיבי המציג ערים בהן הציג ד\"ר גולן בן-דור את מחקריו"
         },
@@ -1216,7 +1216,7 @@ export const translations = {
             },
 
             stats: {
-                tables_value: "10+",
+                tables_value: "22",
                 tables_label: "טבלאות שוחזרו",
                 periods_value: "3",
                 periods_label: "תקופות זמן אומתו",

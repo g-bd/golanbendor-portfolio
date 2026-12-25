@@ -38,7 +38,7 @@ export default function ProjectIndex() {
             '@type': 'ItemList',
             'itemListElement': [
                 ...projectOrder.map((key, i) => ({ '@type': 'ListItem', 'position': i + 1, 'name': index?.projects?.[key]?.title, 'url': `https://drbendor.com/${language}/work/${key}/` })),
-                { '@type': 'ListItem', 'position': projectOrder.length + 1, 'name': index?.projects?.ai_workflows?.title, 'url': `https://drbendor.com/${language}/#expertise` },
+                { '@type': 'ListItem', 'position': projectOrder.length + 1, 'name': index?.projects?.ai_workflows?.title, 'url': `https://drbendor.com/${language}/services/ai-workshops/` },
             ],
         },
     };
@@ -103,7 +103,7 @@ export default function ProjectIndex() {
                     <button className="text-link" onClick={() => { setQuery(''); setFilter('all'); }}>{w.reset}</button>
                 </div>
             )}
-            <a className="directory-ai" href={`/${language}/#expertise`}>
+            <a className="directory-ai" href={`/${language}/services/ai-workshops/`}>
                 <div>
                     <Label>AI / {index.projects.ai_workflows.status}</Label>
                     <h2>{index.projects.ai_workflows.title}</h2>

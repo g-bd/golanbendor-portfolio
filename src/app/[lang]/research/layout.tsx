@@ -18,7 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const description = copy.metaDescription;
 
   return {
-    title,
+    // The template keeps the name in the titles of the pages below this one.
+    title: { default: title, template: isHebrew ? '%s | ד״ר גולן בן-דור' : '%s | Dr. Golan Ben-Dor' },
     description,
     twitter: { card: 'summary_large_image', title, description, images: ['https://drbendor.com/city/projects/paper-1-share.jpg'] },
     alternates: {

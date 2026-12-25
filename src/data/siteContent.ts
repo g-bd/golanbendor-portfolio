@@ -11,7 +11,7 @@ export interface StoryProject {
   path: ProjectSlug; color: Accent; caseLink: string; finding: string;
 }
 export interface Service { title: string; desc: string; items: string[]; cta: string; }
-export interface Paper { title: string; desc: string; journal: string; year: string; doi: string; }
+export interface Paper { title: string; desc: string; journal: string; year: string; doi: string; slug: string; }
 export interface OtherProject { title: string; category: string; image: string; path: ProjectSlug; }
 
 export interface HomeContent {
@@ -36,7 +36,7 @@ export interface HomeContent {
 export const content: Record<Language, HomeContent> = {
   en: {
     name: 'Golan Ben-Dor', fullName: 'Dr. Golan Ben-Dor',
-    nav: ['Work', 'Expertise', 'About', 'Speaking', 'Media', 'Contact'],
+    nav: ['Expertise', 'Work', 'About', 'Speaking', 'Media', 'Contact'],
     menu: 'Open navigation', close: 'Close', skip: 'Skip to content',
     role: 'URBAN MOBILITY SCIENTIST · AI WORKFLOW CONSULTANT',
     hero: ['SIMULATING', 'THE FUTURE'],
@@ -81,14 +81,14 @@ export const content: Record<Language, HomeContent> = {
     aboutText2: 'The thread through it all: making complex ideas useful. From evaluating transport policy to helping teams find better ways to work with AI.',
     aboutPhoto: 'Discussing traffic count sampling research at ISTRC 2026', aboutCaption: 'RESEARCH INTO CONVERSATION',
     resume: 'View résumé', scholar: 'Google Scholar',
-    proof: ['PhD · Tel Aviv University', '13+ academic & professional honors', 'Presented in 15+ cities'],
+    proof: ['PhD · Tel Aviv University', '13+ academic & professional honors', 'Presented in 16 cities'],
     researchLabel: 'EVIDENCE WORTH SHARING', researchTitle: 'Ideas that travel further.',
     papers: [
-      { title: 'Robust Policy Evaluation', desc: 'Congestion pricing and parking policy in Jerusalem.', journal: 'Transportation Research Part A', year: '2024', doi: '10.1016/j.tra.2024.104061' },
-      { title: 'Agent-Based Modeling at Scale', desc: 'A parallel framework for large-scale transport simulation.', journal: 'Simulation Modelling Practice and Theory', year: '2023', doi: '10.1016/j.simpat.2023.102775' },
-      { title: 'Population Downscaling in MATSim', desc: 'Understanding the trade-offs between scale and accuracy.', journal: 'Simulation Modelling Practice and Theory', year: '2021', doi: '10.1016/j.simpat.2020.102233' },
-      { title: 'A Shared Fleet for Tel Aviv', desc: 'How many shared self-driving cars could replace every private car?', journal: 'Procedia Computer Science', year: '2019', doi: '10.1016/j.procs.2019.04.121' },
-      { title: 'Dedicated Bus Lanes', desc: 'What a bus lane does to traffic, and to the way people choose to travel.', journal: 'Procedia Computer Science', year: '2018', doi: '10.1016/j.procs.2018.04.071' },
+      { title: 'Robust Policy Evaluation', desc: 'Congestion pricing and parking policy in Jerusalem.', journal: 'Transportation Research Part A', year: '2024', doi: '10.1016/j.tra.2024.104061', slug: 'jerusalem-congestion-pricing' },
+      { title: 'Agent-Based Modeling at Scale', desc: 'A parallel framework for large-scale transport simulation.', journal: 'Simulation Modelling Practice and Theory', year: '2023', doi: '10.1016/j.simpat.2023.102775', slug: 'patric-parallel-simulation' },
+      { title: 'Population Downscaling in MATSim', desc: 'Understanding the trade-offs between scale and accuracy.', journal: 'Simulation Modelling Practice and Theory', year: '2021', doi: '10.1016/j.simpat.2020.102233', slug: 'population-downscaling' },
+      { title: 'A Shared Fleet for Tel Aviv', desc: 'How many shared self-driving cars could replace every private car?', journal: 'Procedia Computer Science', year: '2019', doi: '10.1016/j.procs.2019.04.121', slug: 'shared-automated-fleet' },
+      { title: 'Dedicated Bus Lanes', desc: 'What a bus lane does to traffic, and to the way people choose to travel.', journal: 'Procedia Computer Science', year: '2018', doi: '10.1016/j.procs.2018.04.071', slug: 'dedicated-bus-lanes' },
     ],
     contactLabel: '06 — THE NEXT CHAPTER', contactTitle: ['What could we', 'move forward?'],
     contactDesc: 'A transport challenge. An idea for an AI workflow. A research question worth exploring. Let’s start a conversation.',
@@ -101,7 +101,7 @@ export const content: Record<Language, HomeContent> = {
   },
   he: {
     name: 'גולן בן־דור', fullName: 'ד״ר גולן בן־דור',
-    nav: ['פרויקטים', 'התמחות', 'אודות', 'הרצאות', 'מדיה', 'יצירת קשר'],
+    nav: ['התמחות', 'פרויקטים', 'אודות', 'הרצאות', 'מדיה', 'יצירת קשר'],
     menu: 'פתיחת תפריט ניווט', close: 'סגירה', skip: 'דילוג לתוכן',
     role: 'חוקר תחבורה, נתונים ו־AI · יועץ לתהליכי עבודה',
     hero: ['מדע שמניע', 'ערים קדימה'],
@@ -143,14 +143,14 @@ export const content: Record<Language, HomeContent> = {
     aboutText2: 'החוט המקשר: להפוך רעיונות מורכבים לכלים שימושיים. מהערכת מדיניות תחבורה ועד סיוע לצוותים במציאת דרכים טובות יותר לעבוד עם AI.',
     aboutPhoto: 'דיון על מחקר דגימת ספירות תנועה בכנס ISTRC 2026', aboutCaption: 'ממחקר לשיחה',
     resume: 'לקורות החיים', scholar: 'Google Scholar',
-    proof: ['דוקטורט · אוניברסיטת תל אביב', 'מעל 13 אותות הוקרה אקדמיים ומקצועיים', 'הרצאות ביותר מ־15 ערים בעולם'],
+    proof: ['דוקטורט · אוניברסיטת תל אביב', 'מעל 13 אותות הוקרה אקדמיים ומקצועיים', 'הרצאות ב־16 ערים בעולם'],
     researchLabel: 'ידע שכדאי לשתף', researchTitle: 'רעיונות שמגיעים רחוק.',
     papers: [
-      { title: 'הערכת מדיניות חסינה', desc: 'תמחור גודש ומדיניות חניה בירושלים.', journal: 'Transportation Research Part A', year: '2024', doi: '10.1016/j.tra.2024.104061' },
-      { title: 'מודלים מבוססי סוכנים בקנה מידה גדול', desc: 'מסגרת מקבילית לסימולציה תחבורתית רחבת היקף.', journal: 'Simulation Modelling Practice and Theory', year: '2023', doi: '10.1016/j.simpat.2023.102775' },
-      { title: 'הקטנת אוכלוסייה ב־MATSim', desc: 'הבנת הפשרות בין קנה מידה לדיוק.', journal: 'Simulation Modelling Practice and Theory', year: '2021', doi: '10.1016/j.simpat.2020.102233' },
-      { title: 'צי משותף לתל אביב', desc: 'כמה מכוניות אוטונומיות משותפות יכולות להחליף את כל הרכבים הפרטיים?', journal: 'Procedia Computer Science', year: '2019', doi: '10.1016/j.procs.2019.04.121' },
-      { title: 'נתיבי תחבורה ציבורית', desc: 'מה נתיב לאוטובוסים עושה לתנועה, ולדרך שבה אנשים בוחרים לנסוע.', journal: 'Procedia Computer Science', year: '2018', doi: '10.1016/j.procs.2018.04.071' },
+      { title: 'הערכת מדיניות חסינה', desc: 'תמחור גודש ומדיניות חניה בירושלים.', journal: 'Transportation Research Part A', year: '2024', doi: '10.1016/j.tra.2024.104061', slug: 'jerusalem-congestion-pricing' },
+      { title: 'מודלים מבוססי סוכנים בקנה מידה גדול', desc: 'מסגרת מקבילית לסימולציה תחבורתית רחבת היקף.', journal: 'Simulation Modelling Practice and Theory', year: '2023', doi: '10.1016/j.simpat.2023.102775', slug: 'patric-parallel-simulation' },
+      { title: 'הקטנת אוכלוסייה ב־MATSim', desc: 'הבנת הפשרות בין קנה מידה לדיוק.', journal: 'Simulation Modelling Practice and Theory', year: '2021', doi: '10.1016/j.simpat.2020.102233', slug: 'population-downscaling' },
+      { title: 'צי משותף לתל אביב', desc: 'כמה מכוניות אוטונומיות משותפות יכולות להחליף את כל הרכבים הפרטיים?', journal: 'Procedia Computer Science', year: '2019', doi: '10.1016/j.procs.2019.04.121', slug: 'shared-automated-fleet' },
+      { title: 'נתיבי תחבורה ציבורית', desc: 'מה נתיב לאוטובוסים עושה לתנועה, ולדרך שבה אנשים בוחרים לנסוע.', journal: 'Procedia Computer Science', year: '2018', doi: '10.1016/j.procs.2018.04.071', slug: 'dedicated-bus-lanes' },
     ],
     contactLabel: '06 — הפרק הבא', contactTitle: ['מה נוכל', 'לקדם יחד?'],
     contactDesc: 'אתגר תחבורתי. רעיון לתהליך עבודה עם AI. שאלת מחקר שכדאי לבחון. בואו נתחיל בשיחה.',

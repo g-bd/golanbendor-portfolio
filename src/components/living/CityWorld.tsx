@@ -59,17 +59,18 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             const measure = () => {
                 const vh = window.innerHeight, y = window.scrollY;
                 const spans = ACTS.map(({ id }) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? { top: r.top + y, bottom: r.bottom + y } : { top: 0, bottom: 0 }; });
+                const small = phone();
                 const hold = spans.map(({ top, bottom }, i): [number, number] => {
                     if (i === 0) return [0, vh * .12];
                     if (i === 1) return [top - vh * .1, Math.max(top, bottom - vh * 1.02)];
-                    const a = top - vh * .3; return [a, i === 4 ? Infinity : Math.max(a, bottom - vh * .78)];
+                    const a = top - vh * (i === 2 ? small ? 1.05 : .55 : .3); return [a, i === 4 ? Infinity : Math.max(a, bottom - vh * .78)];
                 });
-                const small = phone(), pin = document.querySelector<HTMLElement>('.overture-pin'), pinned = small && motion && !!pin && getComputedStyle(pin).position === 'sticky'; played = pinned;
+                const pin = document.querySelector<HTMLElement>('.overture-pin'), pinned = small && motion && !!pin && getComputedStyle(pin).position === 'sticky'; played = pinned;
                 if (played) { hold[0][1] = spans[1].top - vh * .42; hold[1][0] = spans[1].top - vh * .1; }
                 if (small) {
                     // Each map scrolls away with its own window, and the next one is swapped in while neither is on screen.
                     const tops = ACTS.map(({ id }, i) => i < 2 ? 0 : (document.querySelector(`#${id} .act-window`)?.getBoundingClientRect().top ?? 0) / vh);
-                    ride = tops.map((top, i) => i < 2 ? 0 : clamp(i === 2 ? Math.min(0, top) : top, -1.4, 1.4));
+                    ride = tops.map((top, i) => i < 2 ? 0 : clamp(top, -1.4, 1.4));
                     for (const i of [2, 3]) { hold[i][1] = y + tops[i] * vh + vh * .64; hold[i + 1][0] = hold[i][1] + vh * .3; }
                     const words = document.querySelector('.question-pin .day-readout')?.getBoundingClientRect(), page = document.querySelector('.question-pin')?.getBoundingClientRect();
                     if (words && page) { const used = clamp((words.bottom - page.top) / vh, .3, .75); ask = { sy: used / 2 - .01, far: Math.max(1, .54 / (1 - used)) }; }
@@ -148,7 +149,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
             const onScroll = () => { measure(); wake(); };
             const onPointer = (event: PointerEvent) => {
                 if (event.pointerType !== 'mouse') return;
-                const free = !(event.target as Element).closest?.('a, button, input, video, .site-header, .road-nav, .act-copy, .after-city, .finale, dialog');
+                const free = !(event.target as Element).closest?.('a, button, input, video, .site-header, .road-nav, .act-copy, .offers-band, .after-city, .finale, dialog');
                 pointer = { x: event.clientX, y: event.clientY }; moved = true;
                 if (!free) { hover = engine.pick(0, 0, false); city.probe(null); moved = false; }
                 wake();
