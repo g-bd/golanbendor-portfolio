@@ -1,23 +1,28 @@
 // Everything modelled in Blender for the shared-fleet and bus-lane scenes (scripts/living/ride.py), and the
 // instanced "cast" that draws any number of them. Colours live in the vertices; their alpha says which parts
 // take the instance's own colour (paint, a passenger's jacket) and which are lamps.
-import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DataTexture, DynamicDrawUsage, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RGBAFormat, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carParts } from './car';
 import { breather, picture } from './warm';
 
-type Packed = { p: string; n: string; c?: string; u?: string; i: string };
+type Packed = { p: string; n: string; c?: string; u?: string; b?: string; w?: string; i: string };
+/** The people's skeletons at every moment of what they do. */
+type Moves = { wide: number; rows: number; data: string; frames: Record<string, number>; stride: number[] };
 const bytes = (text: string) => { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out.buffer; };
-const unpack = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return Object.entries(await r.json() as Record<string, Packed>).map(([name, m]) => {
+const read = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
+const unpack = (file: Record<string, Packed>) => Object.entries(file).map(([name, m]) => {
     const g = new BufferGeometry(), p = new Int16Array(bytes(m.p)), xyz = new Float32Array(p.length); for (let i = 0; i < p.length; i++) xyz[i] = p[i] / 2000;
-    g.setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('normal', new BufferAttribute(new Int8Array(bytes(m.n)), 3, true)); if (m.c) g.setAttribute('aCol', new BufferAttribute(new Uint8Array(bytes(m.c)), 4, true)); if (m.u) g.setAttribute('uv', new BufferAttribute(new Uint16Array(bytes(m.u)), 2, true));
+    g.setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('normal', new BufferAttribute(new Int8Array(bytes(m.n)), 3, true)); if (m.c) g.setAttribute('aCol', new BufferAttribute(new Uint8Array(bytes(m.c)), 4, true)); if (m.u) g.setAttribute('uv', new BufferAttribute(new Uint16Array(bytes(m.u)), 2, true)); if (m.b) g.setAttribute('aBone', new BufferAttribute(new Uint8Array(bytes(m.b)), 4)); if (m.w) g.setAttribute('aHold', new BufferAttribute(new Uint8Array(bytes(m.w)), 4, true));
     g.setIndex(new BufferAttribute(new Uint16Array(bytes(m.i)), 1)); return [name, g] as const;
-}); };
-let store: Promise<{ shapes: Record<string, BufferGeometry>; dress: Texture[] }> | null = null;
+});
+let store: Promise<{ shapes: Record<string, BufferGeometry>; dress: Texture[]; moves: Moves; skeletons: DataTexture }> | null = null;
 /** The vehicles, the people, and the two pictures the people wear (scripts/living/people.py): colour with the light in its folds, and relief. */
 const models = () => (store ??= (async () => {
     const wear = (name: string) => picture(`/${name}${innerWidth < 900 ? '-sm' : ''}.webp`).then(t => { t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; return t; });
-    const [cars, people, ...dress] = await Promise.all([unpack('/ride-models.json'), unpack('/ride-people.json'), wear('ride-people'), wear('ride-people-n')]); return { shapes: Object.fromEntries([...cars, ...people]), dress };
+    const [cars, people, ...dress] = await Promise.all([read('/ride-models.json') as Promise<Record<string, Packed>>, read('/ride-people.json') as Promise<{ shapes: Record<string, Packed>; moves: Moves }>, wear('ride-people'), wear('ride-people-n')]);
+    const { moves } = people, skeletons = new DataTexture(new Uint16Array(bytes(moves.data)), moves.wide, moves.rows, RGBAFormat, HalfFloatType); skeletons.minFilter = skeletons.magFilter = LinearFilter; skeletons.needsUpdate = true;
+    return { shapes: Object.fromEntries([...unpack(cars), ...unpack(people.shapes)]), dress, moves, skeletons };
 })().catch(error => { store = null; throw error; }));
 
 /** A street scene whose light was calculated in Blender (scripts/living/diorama.py): geometry, and one picture of the light by day and one by night. */
@@ -53,16 +58,22 @@ const clip = (material: Material, edge: Vector2, first?: Material['onBeforeCompi
     };
     return material;
 };
-/** A walk, worked out from where a point of the body is: legs swing from the hip and bend at the knee, arms swing against them. aMove: phase of the step, and how much of it. */
-const STRIDE = /* glsl */`
-attribute vec2 aMove;
-void bend(inout vec3 p, inout vec3 n, float from, float angle) { float c = cos(angle), s = sin(angle), y = p.y - from; p = vec3(p.x, from + y * c + p.z * s, p.z * c - y * s); n = vec3(n.x, n.y * c + n.z * s, n.z * c - n.y * s); }
+/** How people move: every point follows up to four bones of its skeleton. uMoves holds the skeletons, a row for each moment; the last row of a movement is its first again.
+    aMove: where in the walk they are (0…1), how much of it they walk, a number of the person's own, and whose skeleton with what it does while it waits (4 × who + 0 stands, 1 hails, 2 sits).
+    aCoat.w: how far they have sat down. uLife is the time, which moves those who only wait. */
+const STRIDE = (m: Moves) => { const f = Object.values(m.frames), rows = f.reduce((a, b) => a + b + 1, 0), from = f.map((_, i) => f.slice(0, i).reduce((a, b) => a + b + 1, 0)); return /* glsl */`
+attribute vec4 aMove; attribute vec4 aBone; attribute vec4 aHold; uniform float uLife; uniform highp sampler2D uMoves;
+void bones(inout mat4 sum, float row, float much) {
+    if (much < 0.003) return; row = (row + 0.5) / ${m.rows.toFixed(1)};
+    for (int i = 0; i < 4; i++) { float h = aHold[i] * much, x = aBone[i] * 3.0; if (h > 0.0) sum += h * mat4(texture2D(uMoves, vec2((x + 0.5) / ${m.wide.toFixed(1)}, row)), texture2D(uMoves, vec2((x + 1.5) / ${m.wide.toFixed(1)}, row)), texture2D(uMoves, vec2((x + 2.5) / ${m.wide.toFixed(1)}, row)), vec4(0.0)); }
+}
 void stride(inout vec3 p, inout vec3 n) {
-    if (aMove.y < 0.004) return;
-    float side = p.x > 0.0 ? 1.0 : -1.0, y = p.y, swing = sin(aMove.x) * side, arm = smoothstep(0.172, 0.212, abs(p.x)) * smoothstep(1.4, 1.27, y) * step(0.7, y), leg = smoothstep(0.93, 0.76, y) * (1.0 - arm);
-    bend(p, n, 0.47, -max(0.0, cos(aMove.x) * side) * 0.95 * aMove.y * smoothstep(0.55, 0.4, y)); bend(p, n, 0.88, swing * 0.44 * aMove.y * leg); bend(p, n, 1.36, -swing * 0.46 * aMove.y * arm);
-    p.y += (abs(cos(aMove.x)) - 0.8) * 0.045 * aMove.y;
-}`;
+    float whose = floor(aMove.w / 4.0), what = aMove.w - whose * 4.0, first = whose * ${rows.toFixed(1)}, own = fract(aMove.z * 0.377), pace = aMove.y, sat = what > 1.5 ? 0.0 : aCoat.w; mat4 all = mat4(0.0);
+    vec2 wait = what < 0.5 ? vec2(${from[1]}.0, ${f[1]}.0) : what < 1.5 ? vec2(${from[2]}.0, ${f[2]}.0) : vec2(${from[3]}.0, ${f[3]}.0);
+    bones(all, first + wait.x + fract(uLife / (what > 0.5 && what < 1.5 ? 4.6 : 8.0 + own * 3.0) + own) * wait.y, (1.0 - pace) * (1.0 - sat));
+    bones(all, first + aMove.x * ${f[0]}.0, pace * (1.0 - sat)); bones(all, first + ${from[3]}.0 + own * ${f[3]}.0, sat);
+    p = (vec4(p, 1.0) * all).xyz; n = normalize((vec4(n, 0.0) * all).xyz);
+}`; };
 /** Teaches a standard material to read the vertex colours and the instance's own colour. */
 function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2) {
     clip(material, edge, shader => {
@@ -75,22 +86,38 @@ function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2) {
     }, 'coated');
     return material;
 }
+type Walk = { code: string; uniforms: { uLife: { value: number }; uMoves: { value: Texture } } };
 /** The same for people: they wear a picture, its relief catches the light, and they walk. */
-function dressed(material: MeshStandardMaterial, [tone, relief]: Texture[], self: { value: number }, edge: Vector2) {
+function dressed(material: MeshStandardMaterial, [tone, relief]: Texture[], self: { value: number }, walk: Walk, rim: { value: Color }, edge: Vector2) {
     clip(material, edge, shader => {
-        Object.assign(shader.uniforms, { uTone: { value: tone }, uRelief: { value: relief }, uSelf: self });
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCoat; varying vec3 vCoat; varying vec2 vWorn;${STRIDE}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 strode = position; stride(strode, objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoat = aCoat.rgb; vWorn = uv; transformed = strode;');
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTone; uniform sampler2D uRelief; uniform float uSelf; varying vec3 vCoat; varying vec2 vWorn;')
-            .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 worn = texture2D(uRelief, vWorn).rgb, own = pow(texture2D(uTone, vWorn).rgb, vec3(2.2)); diffuseColor.rgb = mix(own, own * 1.15 * vCoat, worn.b);')
+        Object.assign(shader.uniforms, walk.uniforms, { uRim: rim, uTone: { value: tone }, uRelief: { value: relief }, uSelf: self });
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCoat; varying vec3 vCoat; varying vec2 vWorn;${walk.code}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 strode = position; stride(strode, objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoat = aCoat.rgb; vWorn = uv; transformed = strode;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTone; uniform sampler2D uRelief; uniform float uSelf; uniform vec3 uRim; varying vec3 vCoat; varying vec2 vWorn;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 worn = texture2D(uRelief, vWorn).rgb, own = pow(texture2D(uTone, vWorn).rgb, vec3(2.2)); float coat = smoothstep(0.58, 0.95, worn.b), flesh = smoothstep(0.28, 0.45, worn.b) * smoothstep(0.72, 0.58, worn.b); diffuseColor.rgb = mix(own, own * 1.15 * vCoat, coat);')
+            .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.46, flesh);')
             .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
-    vec2 r = (worn.xy * 2.0 - 1.0) * 1.15, s = dFdx(vWorn), t = dFdy(vWorn); vec3 px = cross(dFdy(-vViewPosition), normal), py = cross(normal, dFdx(-vViewPosition)), T = px * s.x + py * t.x, B = px * s.y + py * t.y; float most = max(dot(T, T), dot(B, B)); r *= most > 0.0 ? inversesqrt(most) : 0.0;
+    vec2 r = (worn.xy * 2.0 - 1.0) * mix(0.85, 1.1, flesh), s = dFdx(vWorn), t = dFdy(vWorn); vec3 px = cross(dFdy(-vViewPosition), normal), py = cross(normal, dFdx(-vViewPosition)), T = px * s.x + py * t.x, B = px * s.y + py * t.y; float most = max(dot(T, T), dot(B, B)); r *= most > 0.0 ? inversesqrt(most) : 0.0;
     normal = normalize(T * r.x + B * r.y + normal * max(0.25, sqrt(max(0.0, 1.0 - dot(worn.xy * 2.0 - 1.0, worn.xy * 2.0 - 1.0)))));
 }`)
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (uSelf + pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.3);');
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// A light from behind draws the outline: strongest where the surface turns away from us and upwards.
+float brim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * smoothstep(-0.5, 0.7, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).y * normal.y);
+totalEmissiveRadiance += diffuseColor.rgb * uSelf + (diffuseColor.rgb + 0.06) * uRim * brim;`)
+            .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+{
+    // Light wanders through skin before it comes out again, red the furthest: it reaches past the edge of the shadow.
+    float nl = dot(normal, directionalLights[0].direction); vec3 far = vec3(0.5, 0.2, 0.12), soft = clamp((vec3(nl) + far) / (1.0 + far), 0.0, 1.0); soft *= soft;
+    reflectedLight.directDiffuse += flesh * max(vec3(0.0), soft - max(nl, 0.0) * 0.8) * directionalLights[0].color * diffuseColor.rgb * RECIPROCAL_PI * 0.75;
+}
+#endif`);
     }, 'dressed');
     return material;
 }
+
+/** Their shadows walk with them. */
+const shadowOf = (walk: Walk) => { const depth = new MeshDepthMaterial(); depth.customProgramCacheKey = () => 'striding'; depth.onBeforeCompile = shader => { Object.assign(shader.uniforms, walk.uniforms); shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCoat;${walk.code}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 out_ = vec3(0.0, 1.0, 0.0); stride(transformed, out_);'); }; return depth; };
 
 /** People's own cars: the car that drives beside the page (scripts/living/car.py), in three bodies. The skin keeps its painted detail; mirrors and wheels go with the plain parts. */
 const BODIES: ((x: number, y: number, z: number) => [number, number, number])[] = [
@@ -133,34 +160,37 @@ export const DOORS = [4.73, .35];
 const WHEELS: [number, number][] = [[.83, 1.3], [-.83, 1.3], [.83, -1.3], [-.83, -1.3]];
 export type Cast = Awaited<ReturnType<typeof buildCast>>;
 
-/** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
 /** How many radians of the step somebody has turned after walking so many metres. */
 export const steps = (metres: number) => metres * Math.PI / .72;
+/** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
 export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
-    const { shapes, dress } = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 };
-    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = dressed(new MeshStandardMaterial({ roughness: .78 }), dress, inner, edge);
+    const { shapes, dress, moves, skeletons } = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 }, life = { value: 0 }, rim = { value: new Color() }, walking: Walk = { code: STRIDE(moves), uniforms: { uLife: life, uMoves: { value: skeletons } } }, striding = shadowOf(walking);
+    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = dressed(new MeshStandardMaterial({ roughness: .78, envMap: environment, envMapIntensity: .3 }), dress, inner, walking, rim, edge);
     const glass = new MeshPhysicalMaterial({ color: '#9fd4e2', roughness: .04, metalness: 0, envMap: environment, envMapIntensity: 1.1, transparent: true, opacity: .16, depthWrite: false }); clip(glass, edge);
     // The pool of light in front of a vehicle at night.
     const beam = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uEdge: { value: edge } }, vertexShader: 'varying vec2 vAt; varying vec2 vPlace; void main() { vAt = vec2(position.x, position.z); vec4 w = instanceMatrix * vec4(position, 1.0); vPlace = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }', fragmentShader: 'uniform vec2 uEdge; varying vec2 vAt; varying vec2 vPlace; void main() { if (abs(vPlace.x) > uEdge.x || abs(vPlace.y) > uEdge.y) discard; float far = vAt.y + 0.5, wide = 0.1 + far * 0.3, a = (vAt.x - 0.12 * (1.0 + far)) / wide, b = (vAt.x + 0.12 * (1.0 + far)) / wide; float v = (exp(-a * a * 3.0) + exp(-b * b * 3.0)) * pow(1.0 - far, 1.6) * smoothstep(0.0, 0.05, far) * smoothstep(0.5, 0.36, abs(vAt.x)); gl_FragColor = vec4(0.86, 0.94, 1.0, v * 0.42); }' });
-    const part = (name: string | BufferGeometry, count: number, material: Material, casts = true) => {
-        const g = (name === 'beam' ? new PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : typeof name === 'string' ? shapes[name] : name).clone(), coat = new InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(DynamicDrawUsage), move = material === cloth ? new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage) : null; g.setAttribute('aCoat', coat); if (move) g.setAttribute('aMove', move);
-        const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; group.add(mesh); return { mesh, coat, move };
+    const part = (name: string | BufferGeometry, count: number, material: Material, casts = true, whose = 0) => {
+        const g = (name === 'beam' ? new PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : typeof name === 'string' ? shapes[name] : name).clone(), coat = new InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(DynamicDrawUsage), move = material === cloth ? new InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(DynamicDrawUsage) : null; g.setAttribute('aCoat', coat); if (move) g.setAttribute('aMove', move);
+        const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; if (move) mesh.customDepthMaterial = striding; group.add(mesh); return { mesh, coat, move, whose };
     };
     type Part = ReturnType<typeof part>;
-    const stand = room.low ? 'stand' : 'call', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (name: string, count: number) => ['a', 'b', 'c', 'd'].map(k => part(`${name}-${k}`, count, cloth, name !== 'ride')), distant = room.far ? part('car-far', room.far, shell) : null, sit = four(room.low || room.plain ? 'ride' : 'sit', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('ride', room.far * 2) : sit, up = four(stand, room.standing); roof.mesh.renderOrder = 8;
+    const crowd = room.low || room.plain ? innerWidth < 900 ? 'far' : 'crowd' : 'near', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (does: 'stand' | 'hail' | 'sit', name: 'near' | 'crowd' | 'far', count: number) => ['a', 'b', 'c', 'd'].map((k, i) => part(`${name}-${k}`, count, cloth, name !== 'far' || does !== 'sit', i * 4 + { stand: 0, hail: 1, sit: 2 }[does])), distant = room.far ? part('car-far', room.far, shell) : null, sit = four('sit', room.low || room.plain ? 'far' : 'near', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('sit', 'far', room.far * 2) : sit, up = four(room.low ? 'stand' : 'hail', crowd, room.standing); roof.mesh.renderOrder = 8;
     const panes = ['a', 'b'].map(k => part(`car-pane-${k}`, room.cars, glass, false)), doors = ['a', 'b'].map(k => part(`car-door-${k}`, room.cars, shell)), kept = room.private ? await privateCars(environment, edge, glow) : null, own = kept ? [...kept.skins.map(g => part(g, room.private!, kept.paint)), ...kept.plain.map(g => part(g, room.private!, shell)), part(kept.wheel, room.private! * 4, shell)] : [];
-    const buses = room.buses ?? 0, bus = buses ? [part('bus', buses, shell), part('bus-glass', buses, glass, false), part('bus-leaf', buses * 4, shell), part('bus-pane', buses * 4, glass, false), part('bus-wheel', buses * 4, shell)] : [], onBus = buses ? four('ride', buses * 14) : []; [bus[1], bus[3], ...panes].forEach(p => { if (p) p.mesh.renderOrder = 8; });
-    const calm = room.calm ? four('stand', room.calm) : up; let away = false;
+    const buses = room.buses ?? 0, bus = buses ? [part('bus', buses, shell), part('bus-glass', buses, glass, false), part('bus-leaf', buses * 4, shell), part('bus-pane', buses * 4, glass, false), part('bus-wheel', buses * 4, shell)] : [], onBus = buses ? four('sit', 'far', buses * 14) : []; [bus[1], bus[3], ...panes].forEach(p => { if (p) p.mesh.renderOrder = 8; });
+    const calm = room.calm ? four('stand', crowd, room.calm) : up; let away = false;
     const beams = part('beam', room.cars + (room.private ?? 0) + (room.buses ?? 0), beam, false); beams.mesh.renderOrder = 3; let lit = true;
     const pool = (long: number, nose: number) => { if (lit) add(beams, m.compose(at.set(0, .03, nose + long / 2), q.identity(), size.set(long * .75, 1, long)).premultiply(base), plain); };
     const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...panes, ...doors, ...onBus, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
-    const add = (p: Part, matrix: Matrix4, coat: Color, extra = 0, phase = 0, stride = 0) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZW(i, coat.r, coat.g, coat.b, extra); p.move?.setXY(i, phase, stride); p.mesh.count = i + 1; };
+    // Everybody's own step is a little longer or shorter.
+    const round = (phase: number, kind: number) => { const k = phase * .72 / Math.PI / moves.stride[kind & 3]; return k - Math.floor(k); };
+    const add = (p: Part, matrix: Matrix4, coat: Color, extra = 0, phase = 0, stride = 0, who = 0) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZW(i, coat.r, coat.g, coat.b, extra); p.move?.setXYZW(i, phase, stride, who, p.whose); p.mesh.count = i + 1; };
     const still = roll.clone(), local = (p: Part, x: number, y: number, z: number, coat: Color, sx = 1, sz = 1) => add(p, m.compose(at.set(x, y, z), still, size.set(sx, 1, sz)).premultiply(base), coat);
     const spin = (p: Part, x: number, y: number, z: number, radius: number, metres: number) => add(p, m.compose(at.set(x, y, z), roll.setFromAxisAngle(X, x > 0 ? metres / radius : -metres / radius).premultiply(q.setFromAxisAngle(Y, x > 0 ? 0 : Math.PI)), size.setScalar(1)).premultiply(base), plain);
     return {
         group, glow, shell, cloth,
-        begin() { all.forEach(p => { p.mesh.count = 0; }); },
+        /** `time` keeps those who wait alive: they breathe, look about and wave. */
+        begin(time = 0) { life.value = time; all.forEach(p => { p.mesh.count = 0; }); },
         /** A car; `turned` is how far its wheels have rolled, in metres, and `far` picks the lighter model. Seats are then filled with `seat`, which refers to the last car. */
         car(x: number, y: number, z: number, heading: number, scale: number, coat: Color, turned = 0, far = false, open = 0, brake = 0) {
             away = far && !!distant;
@@ -176,13 +206,13 @@ export async function buildCast(environment: Texture, room: { cars: number; far?
             for (const b of AXLES) for (const a of [1.08, -1.08]) spin(bus[4], a, .485, b, .485, turned); add(onBus[2], m.compose(at.set(.55, FLOOR - .02, 4.75), still, size.setScalar(1)).premultiply(base), plain); pool(8, 5.7);
         },
         /** Someone in the bus just added, in place `i` of PLACES. */
-        rider(i: number, kind: number, coat: Color) { const [x, z, seated] = PLACES[i % PLACES.length]; add((seated ? onBus : calm)[kind & 3], m.compose(at.set(x, FLOOR, z), q.setFromAxisAngle(Y, seated ? 0 : (kind % 2 ? 1 : -1) * 1.2), size.setScalar(1)).premultiply(base), coat); },
-        seat(i: number, kind: number, coat: Color, grown = 1) { if (grown < .02) return; const [x, z, turn] = SEATS[i]; add((away ? back : sit)[kind & 3], m.compose(at.set(x, .1 - (1 - grown) * .1, z), q.setFromAxisAngle(Y, turn), size.setScalar(grown)).premultiply(base), coat); },
-        /** Somebody on foot. `phase` and `pace` (0…1) make them walk; a step is .72 m. */
-        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, tall = 1) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.set(scale, scale * tall, scale)), coat, 0, phase, pace); },
+        rider(i: number, kind: number, coat: Color) { const [x, z, seated] = PLACES[i % PLACES.length]; add((seated ? onBus : calm)[kind & 3], m.compose(at.set(x, FLOOR, z), q.setFromAxisAngle(Y, seated ? 0 : (kind % 2 ? 1 : -1) * 1.2), size.setScalar(1)).premultiply(base), coat, 0, 0, 0, i * 1.7); },
+        seat(i: number, kind: number, coat: Color, grown = 1) { if (grown < .02) return; const [x, z, turn] = SEATS[i]; add((away ? back : sit)[kind & 3], m.compose(at.set(x, .1 - (1 - grown) * .1, z), q.setFromAxisAngle(Y, turn), size.setScalar(grown)).premultiply(base), coat, 0, 0, 0, i * 1.7 + kind); },
+        /** Somebody on foot. `phase` and `pace` (0…1) make them walk, see `steps`; `sat` (0…1) sits them down. */
+        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, sat = 0) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat, sat, round(phase, kind), pace, kind * 1.9 + coat.b * 5); },
         /** Somebody who is only passing by, with both arms down. */
-        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, tall = 1) { if (scale < .005) return; add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.set(scale, scale * tall, scale)), coat, 0, phase, pace); },
+        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, sat = 0) { if (scale < .005) return; add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat, sat, round(phase, kind), pace, kind * 1.9 + coat.b * 5); },
         end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; if (p.move) p.move.needsUpdate = true; }); },
-        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.value = dark ? .32 : .06; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
+        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.value = dark ? .24 : .02; rim.value.set(dark ? '#8fe6ff' : '#fff1dc').multiplyScalar(dark ? 1.5 : .9); cloth.envMapIntensity = dark ? .4 : .35; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
     };
 }

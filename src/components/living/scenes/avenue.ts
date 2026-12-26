@@ -101,7 +101,7 @@ export async function avenueScene({ environment }: { environment: () => Texture 
             const pick = clamp(Math.round(f.signal.focus ?? 0), 0, 2); if (pick !== mode) { act = 0; if (f.motion) change(pick, false); else settle(pick); }
             if (f.motion) { const dt = Math.min(.05, f.dt); advance(dt); act += dt; open = lerp(open, +(mode === 1), 1 - Math.exp(-dt * 2.6)); paint = clamp(paint + dt * (mode ? .55 : -1.6)); }
             const half = KERB + open * LANE; far.position.z = -open * LANE; near.position.z = open * LANE; ground.uniforms.uHalf.value = half; ground.uniforms.uPaint.value = smooth(0, 1, paint); base.scale.z = half / KERB;
-            cast.begin();
+            cast.begin(f.motion ? f.t : 0);
             for (const o of list) {
                 const x = o.s * o.dir, z = (o.z + .12) * o.dir, turn = o.dir * Math.PI / 2;
                 if (o.bus) { cast.bus(x, z, turn, smooth(0, 8.5, LONG - Math.abs(x)), yellow, o.s, o.stop < DWELL ? smooth(.1, .7, o.stop) * (1 - smooth(DWELL - .7, DWELL - .15, o.stop)) : 0, o.slow); for (const who of o.on) cast.rider(who.place, who.kind, coats[who.coat]); }

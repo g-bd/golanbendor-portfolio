@@ -118,13 +118,13 @@ export async function gridScene({ environment }: { environment: () => Texture })
         update(f) {
             const pick = clamp(Math.round(f.signal.focus ?? 0), 0, 1); if (pick !== fleet) { fleet = pick; if (!f.motion) restart(pick); }
             if (f.motion) advance(Math.min(.05, f.dt));
-            cast.begin(); let r = 0, x = 0; const azimuth = 37 + clamp(f.signal.spin, -60, 60) + (f.motion ? Math.sin(f.t * .13) * 7 : 0);
+            cast.begin(f.motion ? f.t : 0); let r = 0, x = 0; const azimuth = 37 + clamp(f.signal.spin, -60, 60) + (f.motion ? Math.sin(f.t * .13) * 7 : 0);
             for (const c of cars) {
                 at(c.path, c.s, a); cast.car(a.x, .01, a.z, c.heading, CAR * smooth(0, 4.2, HALF - Math.max(Math.abs(a.x), Math.abs(a.z))), paint, c.turned, false, c.hold > 0 ? smooth(WALK + .5, WALK + .15, c.hold) * smooth(0, .4, c.hold) : 0, c.hold > 0 || c.v < 1 ? 1 : 0);
                 c.seats.forEach((who, i) => { if (!who) return; if (who.walk >= WALK) { cast.seat(i, who.kind, coats[who.coat]); return; }
                     // From the pavement to the open door, then ducking in to the seat.
                     const co = Math.cos(c.heading), si = Math.sin(c.heading), spot = (lx: number, lz: number): P => [a.x + (co * lx + si * lz) * CAR, a.z + (co * lz - si * lx) * CAR], door = spot(-1.12, 0), chair = spot(SEATS[i][0], SEATS[i][1] * .8), go = smooth(.3, 1.2, who.walk), get = smooth(1.15, WALK, who.walk), from: P = go < 1 ? [who.x, who.z] : door, to: P = go < 1 ? door : chair, k = go < 1 ? go : get;
-                    cast.stand(lerp(from[0], to[0], k), lerp(.16, .1 * CAR, go) , lerp(from[1], to[1], k), Math.atan2(to[0] - from[0], to[1] - from[1]), lerp(MAN, CAR, Math.max(go * .6, get)), who.kind, coats[who.coat], steps((go * 1.6 + get) / 1.3), Math.min(1, who.walk * 4) * (1 - smooth(.7, 1, get)), 1 - get * .24); });
+                    cast.stand(lerp(from[0], to[0], k), lerp(.16, .1 * CAR, go) , lerp(from[1], to[1], k), Math.atan2(to[0] - from[0], to[1] - from[1]), lerp(MAN, CAR, Math.max(go * .6, get)), who.kind, coats[who.coat], steps((go * 1.6 + get) / 1.3), Math.min(1, who.walk * 4) * (1 - smooth(.7, 1, get)), get); });
             }
             for (const w of people) {
                 if (w.walk >= 0) continue;

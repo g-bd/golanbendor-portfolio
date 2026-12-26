@@ -145,7 +145,7 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             // Leaving vehicles go first; the next run follows behind them.
             const shown = runs[mode] ? mode : 1;
             runs.forEach((run, i) => { if (run) run.show.value = f.motion && city > .3 ? clamp(run.show.value + f.dt * (i === shown ? .42 : -.7)) : +(i === shown); });
-            cast.begin(); const near = streets * (1 - smooth(.12, .34, city)), whole = near > 0 && city < .4; runs.forEach(run => run?.move(clock, f.motion ? Math.min(1, f.dt * (whole ? 6 : 11) + (seam < .02 ? 1 : 0)) : 1, whole));
+            cast.begin(f.motion ? f.t : 0); const near = streets * (1 - smooth(.12, .34, city)), whole = near > 0 && city < .4; runs.forEach(run => run?.move(clock, f.motion ? Math.min(1, f.dt * (whole ? 6 : 11) + (seam < .02 ? 1 : 0)) : 1, whole));
             drive(.42 * grow * near * seam, f.motion ? f.dt : 0);
             // The way in: 0 is the map of the chapter before, 1 is beside the car. The town grows out of the map on the way down.
             const into = f.motion ? clamp(see + 1) : 1, fall = smooth(.06, 1, into), town = smooth(.34, .62, into), rise = smooth(.4, .84, into); f.signal.arrive?.(smooth(0, .05, into), smooth(.6, .92, into)); f.signal.over = into > .001 ? 1 : 0;
