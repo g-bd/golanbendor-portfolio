@@ -194,7 +194,7 @@ diffuseColor.rgb *= mix(vec3(0.82, 0.95, 0.72), vec3(1.16, 1.06, 0.86), vTree) *
     { const before = group.children.length; await scatter(new PlaneGeometry(1, 1).scale(2, 2, 1).rotateX(-Math.PI / 2), strings, tops[3].map(x => x.clone().multiply(new Matrix4().makeScale(.34, 1, .34).setPosition(0, .108, 0))), false, 1, details, under); group.children.slice(before).forEach(c => glow.add(c)); }
 
     // The rest can wait until the town is on the page: trees in the yards, leaves for the crowns near by, and balconies. They are added one in a frame and then fade in.
-    const balconies: Mesh[] = [], frame = () => new Promise<void>(done => requestAnimationFrame(() => setTimeout(done))); let gone = false, asked = false;
+    const balconies: Mesh[] = [], still = matchMedia('(prefers-reduced-motion: reduce)').matches, frame = still ? pause : () => new Promise<void>(done => requestAnimationFrame(() => setTimeout(done))); let gone = false, asked = false;
     const grow = async () => {
         const more: Matrix4[] = [], stems: Matrix4[] = [], fresh: InstancedMesh[] = [];
         // And between the houses, where the yards are, there are trees: beside a wall, inside a block, in nobody's way.
@@ -225,11 +225,11 @@ diffuseColor.rgb *= mix(vec3(0.82, 0.95, 0.72), vec3(1.16, 1.06, 0.86), vTree) *
         if (gone) return; step = async () => { await frame(); const last = group.children[group.children.length - 1]; last.frustumCulled = true; };
         await scatter(crown, later, more, true, 0, fresh, self(2)); await scatter(trunk, heater, stems, false, 0, details, self(2.2)); await step(); step = pause; if (gone) return;
         const known = whole.length, added = fresh.map(wood), front = whole.splice(known); woods.push(...added); const fine = leaved(small ? 220 : 520); await frame(); woods.forEach(w => { w.fine = shared(fine).setAttribute('aMid', w.near.getAttribute('aMid')); });
-        later.depthWrite = ledge.depthWrite = true; const from = performance.now(); while (ripe < 1 && !gone) { await frame(); ripe = Math.min(1, (performance.now() - from) / 900); }
+        later.depthWrite = ledge.depthWrite = true; if (still) ripe = 1; const from = performance.now(); while (ripe < 1 && !gone) { await frame(); ripe = Math.min(1, (performance.now() - from) / 900); }
         balconies.forEach(b => { b.castShadow = true; }); leafy.push(...fresh); whole.push(...front);
     };
     let ripe = 0; later.depthWrite = ledge.depthWrite = false;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { asked = true; await grow(); }   // drawn only once there, so it has to be whole
+    if (still) { asked = true; await grow(); }   // drawn only once there, so it has to be whole
 
     return {
         group, blocks: data.blocks, planted: data.trees,
