@@ -1,0 +1,59 @@
+// Ambient occlusion: the soft shade where things meet, under a car, in a doorway, between two houses. A scene is drawn
+// once with its depth; the shade is worked out from the depth at half size, smoothed, and laid over the picture.
+import { Camera, DepthTexture, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+
+/** `radius` is how far the shade reaches, in the scene's own units; `power` is how dark it gets. */
+export interface Shade { radius: number; power: number }
+
+const FULL = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const PLACE = /* glsl */`
+precision highp float; varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 uBack; uniform vec2 uUsed;
+float deep(vec2 uv) { return textureLod(tDepth, uv * uUsed, 0.0).r; }
+vec3 place(vec2 uv, float d) { vec4 p = uBack * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+vec3 place(vec2 uv) { return place(uv, deep(uv)); }`;
+const SHADE = /* glsl */`${PLACE}
+uniform vec2 uStep; uniform float uRadius; uniform float uScale;
+void main() {
+    float d = deep(vUv); if (d > 0.99999) { gl_FragColor = vec4(1.0); return; }
+    vec3 p = place(vUv, d), l = p - place(vUv - vec2(uStep.x, 0.0)), r = place(vUv + vec2(uStep.x, 0.0)) - p, b = p - place(vUv - vec2(0.0, uStep.y)), t = place(vUv + vec2(0.0, uStep.y)) - p;
+    vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
+    float reach = uRadius * uScale / -p.z, sum = 0.0; if (reach < 1.5) { gl_FragColor = vec4(1.0); return; }
+    reach = min(reach, 90.0); float turn = mod(mod(gl_FragCoord.x - 0.5, 4.0) * 5.0 + mod(gl_FragCoord.y - 0.5, 4.0) * 4.0, 16.0) / 16.0 * 6.2832;
+    for (int i = 0; i < 14; i++) {
+        float k = (float(i) + 0.5) / 14.0, a = turn + float(i) * 2.39996; vec2 uv = vUv + vec2(cos(a), sin(a)) * sqrt(k) * reach * uStep; if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) continue;
+        vec3 v = place(uv) - p; float far = dot(v, v) / (uRadius * uRadius); sum += max(0.0, dot(v, n) / sqrt(dot(v, v) + 1e-9) - 0.12) * max(0.0, 1.0 - far);
+    }
+    gl_FragColor = vec4(vec3(clamp(1.0 - sum / 14.0 * 2.6, 0.0, 1.0)), 1.0);
+}`;
+const LAY = /* glsl */`${PLACE}
+uniform sampler2D tPicture; uniform sampler2D tShade; uniform vec2 uStep; uniform float uPower; uniform float uRadius;
+void main() {
+    vec4 c = texture2D(tPicture, vUv * uUsed); float d = deep(vUv); if (d > 0.99999 || c.a < 0.004) { gl_FragColor = c; return; }
+    float z = place(vUv, d).z, sum = 0.0, all = 0.0;
+    for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec2 uv = vUv + (vec2(float(x), float(y)) + 0.5) * uStep; float w = exp(-abs(place(uv).z - z) / uRadius * 3.0) + 0.001; sum += textureLod(tShade, uv * uUsed, 0.0).r * w; all += w; }
+    // What shines by itself, a lit window or a lamp, stays bright.
+    float shade = pow(sum / all, uPower), shine = smoothstep(0.62, 0.95, max(c.r, c.g) / max(c.a, 0.01)) * smoothstep(0.12, 0.4, (max(c.r, c.g) - c.b) / max(c.a, 0.01));
+    gl_FragColor = vec4(c.rgb * mix(shade, 1.0, shine), c.a);
+}`;
+
+export function createShade(renderer: WebGLRenderer) {
+    const picture = new WebGLRenderTarget(4, 4, { samples: 4, depthTexture: new DepthTexture(4, 4, UnsignedIntType), generateMipmaps: false }), half = new WebGLRenderTarget(2, 2, { depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter });
+    // Marked like a headset's own target, so that three.js writes the same display colours here as on a canvas.
+    (picture as WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true; picture.texture.colorSpace = SRGBColorSpace; picture.texture.internalFormat = 'RGBA8';
+    const shared = { tDepth: { value: picture.depthTexture }, uBack: { value: new Matrix4() }, uUsed: { value: new Vector2(1, 1) }, uRadius: { value: 1 } }, step = new Vector2(), fine = new Vector2();
+    const material = (fragmentShader: string, extra: Record<string, { value: unknown }>) => new ShaderMaterial({ vertexShader: FULL, fragmentShader, uniforms: { ...shared, ...extra }, blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
+    const scale = { value: 1 }, power = { value: 1 }, one = material(SHADE, { uStep: { value: step }, uScale: scale }), two = material(LAY, { tPicture: { value: picture.texture }, tShade: { value: half.texture }, uStep: { value: fine }, uPower: power });
+    const sheet = new Mesh(new PlaneGeometry(2, 2), one), stage = new Scene(), eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1); sheet.frustumCulled = false; stage.add(sheet);
+    return {
+        /** Draws `scene` into the lower left w × h of the renderer's canvas. */
+        render(scene: Scene, camera: Camera, w: number, h: number, { radius, power: dark }: Shade) {
+            if (picture.width < w || picture.height < h) { const W = Math.max(w, picture.width), H = Math.max(h, picture.height); picture.setSize(W, H); half.setSize(Math.ceil(W / 2), Math.ceil(H / 2)); }
+            const auto = renderer.shadowMap.autoUpdate; picture.viewport.set(0, 0, w, h); picture.scissor.set(0, 0, w, h); picture.scissorTest = true;
+            renderer.setRenderTarget(picture); renderer.render(scene, camera);
+            shared.uBack.value.copy(camera.projectionMatrixInverse); shared.uUsed.value.set(w / picture.width, h / picture.height); shared.uRadius.value = radius; power.value = dark;
+            const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); step.set(1 / hw, 1 / hh); fine.set(2 / w, 2 / h); scale.value = camera.projectionMatrix.elements[5] * hh / 2;
+            renderer.shadowMap.autoUpdate = false; half.viewport.set(0, 0, hw, hh); half.scissor.set(0, 0, hw, hh); half.scissorTest = true; sheet.material = one; renderer.setRenderTarget(half); renderer.render(stage, eye);
+            sheet.material = two; renderer.setRenderTarget(null); renderer.render(stage, eye); renderer.shadowMap.autoUpdate = auto;
+        },
+    };
+}

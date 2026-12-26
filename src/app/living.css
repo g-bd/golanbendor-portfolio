@@ -23,6 +23,10 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .portfolio :is(h1, h2, h3) { letter-spacing: -.03em; font-weight: 500; }
 [dir=rtl].portfolio :is(h1, h2, h3), [dir=rtl] .portfolio :is(h1, h2, h3) { letter-spacing: -.02em; }
 .portfolio .eyebrow:not(#_) { font-size: 13px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+/* Method notes stay closed until somebody asks. */
+.note summary { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; list-style: none; font-size: 14px; color: var(--muted); } .note summary::-webkit-details-marker { display: none; }
+.note summary::before { content: '+'; font-size: 17px; line-height: 1; color: var(--cyan); } .note[open] summary::before { content: '−'; } .note summary:hover { color: var(--text); } .note .fine { padding-top: 4px; }
+.shared-more { margin-bottom: 4px; font-size: 15px; } .shared-more svg { display: inline; vertical-align: -3px; margin-inline-start: 5px; }
 .fine { font-size: 13px; line-height: 1.55; color: var(--muted); max-width: 46rem; }
 .portfolio .shell { width: min(1360px, calc(100% - var(--gutter) * 2)); }
 .portfolio .button { border-radius: 3px; min-height: 52px; gap: 14px; font-size: 16px; font-weight: 500; box-shadow: none; background: var(--text); border-color: var(--text); color: var(--bg); }
@@ -476,7 +480,7 @@ html .portfolio .event-filmstrip button:is(:hover, .selected) { transform: none 
 .transit-pair h4 { font-size: clamp(23px, 1.95vw, 34px); font-weight: 500; letter-spacing: -.028em; line-height: 1.16; margin: 6px 0 0; }
 .transit-pair h4 + p { font-size: 17px; line-height: 1.6; margin-top: 12px; max-width: var(--measure); }
 .transit-pair .text-link { margin-top: 12px; min-height: 44px; }
-.transit > .fine { margin-top: 22px; }
+.transit > .note { margin-top: 22px; }
 .transit-scene { position: relative; }
 .transit-scene .scene { aspect-ratio: .98; }
 .transit-scene .scene-still { object-fit: contain; }
@@ -507,7 +511,7 @@ html .portfolio .event-filmstrip button:is(:hover, .selected) { transform: none 
 .case-hero-media .scene { position: absolute; inset: 0; }
 
 /* AI story: one pinned shot */
-.ai-story { position: relative; height: 400svh; margin-top: var(--chapter); }
+.ai-story { position: relative; height: 340svh; margin-top: var(--chapter); }
 .ai-story[data-still=true] { height: auto; }
 .ai-pin { position: sticky; top: 0; height: 100svh; min-height: 540px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 100px var(--gutter) 40px; }
 .ai-pin .scene { position: absolute; inset: 0; }
@@ -673,7 +677,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 [data-city=none] .person-figure > img { opacity: 1; }
 
 /* ---- The Tel Aviv area without private cars: one pinned map, three versions of the same morning ---- */
-.shared { --over: 1; --near: 1; position: relative; height: 930svh; }
+.shared { --over: 1; --near: 1; position: relative; height: 760svh; }
 .shared[data-still=true] { height: auto; }
 .shared-pin { position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: hidden; display: flex; align-items: center; padding: 84px var(--gutter) 28px; }
 .shared-pin .scene { position: absolute; inset: 0; opacity: var(--over); mask-image: linear-gradient(transparent, #000 calc(12% * var(--near)) calc(100% - 12% * var(--near)), transparent); }
@@ -682,9 +686,9 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .shared-cities { position: absolute; z-index: 1; inset: 0; direction: ltr; pointer-events: none; }
 .shared-cities span { position: absolute; left: 0; top: 0; opacity: 0; } .shared-cities b { position: absolute; transform: translate(-50%, -300%); padding: 1px 8px 2px; border-radius: 3px; background: color-mix(in srgb, var(--bg) 82%, transparent); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .shared-cities [data-sea] b { background: none; color: var(--muted); font-weight: 400; letter-spacing: .02em; }
-.shared-copy { position: relative; z-index: 2; width: min(31rem, 38%); pointer-events: none; } .shared-copy :is(a, button) { pointer-events: auto; }
+.shared-copy { position: relative; z-index: 2; width: min(31rem, 38%); pointer-events: none; } .shared-copy :is(a, button, summary, .note .fine) { pointer-events: auto; }
 .shared-copy h2 { font-size: clamp(38px, 4.4vw, 76px); line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
-.shared-copy :is(.shared-modes, .shared-now, .fine) { opacity: var(--near); }
+.shared-copy :is(.shared-modes, .shared-now, .shared-more, .note) { opacity: var(--near); }
 /* The map of the chapter before stays in view behind this one until the scene has taken it over. */
 @media (min-width: 901px) { html[data-city=ready]:not(:has(.shared[data-still=true])) .after-city { padding-top: 0; background: none; } }
 .shared-text { font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; margin-top: 16px; }
@@ -698,7 +702,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .shared-line { font-size: 16px; line-height: 1.5; margin-top: 12px; color: var(--muted); }
 .shared-now dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; margin: 14px 0 0; }
 .shared-now dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .shared-now dt { color: var(--muted); } .shared-now dd { margin: 0; font-weight: 500; white-space: nowrap; }
-.shared-copy .fine { font-size: 13px; line-height: 1.5; } .shared-copy .fine a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; } .shared-copy .fine svg { display: inline; vertical-align: -2px; margin-inline-start: 3px; } [dir=rtl] .shared-copy .fine svg { transform: scaleX(-1); }
+.shared-copy .fine { font-size: 13px; line-height: 1.5; } .shared-more a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; } .shared-copy .fine svg { display: inline; vertical-align: -2px; margin-inline-start: 3px; } [dir=rtl] .shared-copy .fine svg { transform: scaleX(-1); }
 .reduce-motion .shared-now { animation: none; }
 .shared-riders { list-style: none; margin: 20px 0 0; padding: 0; display: flex; gap: 8px; }
 .shared-riders li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 2px solid var(--line); font-size: 13px; line-height: 1.2; color: var(--muted); transition: border-color .5s, color .5s; }
@@ -708,7 +712,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 [data-theme=light] .shared-riders li:nth-child(1) { --rider: #d81f4a; } [data-theme=light] .shared-riders li:nth-child(2) { --rider: #e58a00; } [data-theme=light] .shared-riders li:nth-child(3) { --rider: #0b87a6; } [data-theme=light] .shared-riders li:nth-child(4) { --rider: #3b8f47; }
 [data-city=none] .shared { height: auto; } [data-city=none] .shared-pin { position: relative; }
 @media (max-width: 900px) {
-  .shared { height: 790svh; } .shared-pin .scene { mask-image: none; } .shared-pin .scene-still, [dir=rtl] .shared-pin .scene-still { object-position: 50% 8%; }
+  .shared { height: 660svh; } .shared-pin .scene { mask-image: none; } .shared-pin .scene-still, [dir=rtl] .shared-pin .scene-still { object-position: 50% 8%; }
   .shared-pin { align-items: end; padding: 70px var(--gutter) 14px; }
   .shared-pin::before, [dir=rtl] .shared-pin::before { display: none; }
   .shared-copy::before { content: ''; position: absolute; z-index: -1; inset: -64px calc(var(--gutter) * -1) -20px; background: linear-gradient(to top, var(--bg) calc(100% - 96px), transparent); }
@@ -778,7 +782,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .papers-source i { display: block; font-style: normal; color: var(--muted); }
 .papers-source b { display: inline-flex; align-items: center; gap: 8px; margin-top: 7px; font-weight: 500; color: var(--cyan); }
 [dir=rtl] .papers-source b svg { transform: scaleX(-1); }
-.papers-list > .fine { max-width: 30rem; padding-inline-start: 28px; }
+.papers-list > .note { max-width: 30rem; padding-inline-start: 28px; }
 .reduce-motion .papers-note { animation: none; }
 @media (max-width: 900px) {
   .papers { display: block; }
@@ -793,7 +797,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
   .papers-item { min-height: 50svh; justify-content: start; padding-top: 24px; }
   .papers-item::before, .papers-item::after { inset-block: 28px 40px; }
   .papers-item:last-of-type { min-height: 40svh; }
-  .papers-list > .fine { margin-top: 32px; }
+  .papers-list > .note { margin-top: 32px; }
 }
 
 /* Low, wide windows: the hero's words shrink with the height, and always keep clear of the clock. */

@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { living } from '@/data/livingContent';
 import { external, VIEWERS } from '@/lib/site';
 import { useLanguage } from '@/context/LanguageContext';
+import Note from './Note';
 import SceneCanvas from './SceneCanvas';
 import { between, makeSignal, useSectionProgress } from './useSectionProgress';
 
@@ -49,7 +50,7 @@ export default function Transit() {
                     </div>
                 ))}
             </div>
-            <p className="fine">{t.note}</p>
+            <Note>{t.note}</Note>
         </article>
     );
 }

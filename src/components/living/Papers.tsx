@@ -7,6 +7,7 @@ import { asset } from '@/lib/site';
 import type { Paper } from '@/data/siteContent';
 import { useLanguage } from '@/context/LanguageContext';
 import { CrowdScene, LanesScene, useRest } from './PaperScene';
+import Note from './Note';
 import SceneCanvas from './SceneCanvas';
 import { makeSignal, useSectionProgress } from './useSectionProgress';
 
@@ -39,7 +40,7 @@ export default function Papers({ papers }: { papers: Paper[] }) {
                         <span className="papers-source"><img src={asset(`paper ${i + 1}.webp`)} alt="" loading="lazy" /><span><i dir="ltr">{paper.journal}</i><b>{t.read}<ArrowUpRight size={17} /></b></span></span>
                     </a>
                 ))}
-                <p className="fine">{t.note}</p>
+                <Note>{t.note}</Note>
             </div>
         </div>
     );

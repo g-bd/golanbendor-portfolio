@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
+import Note from './Note';
 import { living } from '@/data/livingContent';
 import { clock } from './cityStore';
 
@@ -37,7 +38,7 @@ export default function DayFilm({ motion }: { motion: boolean }) {
             </div>
             <div className="shell day-film-copy">
                 <b ref={time} dir="ltr" aria-hidden="true">07:45</b>
-                <div><h2 id="day-film-title">{t.title}</h2><p>{t.text}</p><p className="fine">{t.note}</p></div>
+                <div><h2 id="day-film-title">{t.title}</h2><p>{t.text}</p><Note>{t.note}</Note></div>
             </div>
         </section>
     );

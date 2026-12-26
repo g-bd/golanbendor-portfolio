@@ -6,10 +6,10 @@ import { BoxGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, Instanc
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { StageScene } from './stage';
 import { clamp, display, free, lerp, lights, noise, orbit, smooth } from './kit';
-import { buildCast, diorama } from './models';
+import { buildCast, diorama, SEATS, steps } from './models';
 
 type P = [number, number];
-const HALF = 23, MID = 10.5, LANE = 1.7, KERB = 4.15, BOX = 3.5, SPEED = 7.2, PATIENCE = 15, WALK = 1.1, FLEET = [5, 10], ASK = 1.4, CAR = 1.16, MAN = 1.5;
+const HALF = 23, MID = 10.5, LANE = 1.7, KERB = 4.15, BOX = 3.5, SPEED = 7.2, PATIENCE = 15, WALK = 2, FLEET = [5, 10], ASK = 1.4, CAR = 1.16, MAN = 1.5;
 const right = ([x, z]: P): P => [-z, x], node = (i: number): P => [i & 1 ? MID : -MID, i & 2 ? MID : -MID];
 interface Path { x: Float32Array; z: Float32Array; n: number; cross: { node: number; from: number; to: number }[]; legs: { a: P; d: P; from: number; to: number }[] }
 interface Person { x: number; z: number; leg: { a: P; d: P }; along: number; born: number; kind: number; coat: number; car: Car | null; walk: number; no: number }
@@ -39,7 +39,7 @@ const drives: Path[] = [];
 gates.forEach(g => { const go = (list: number[]) => { const last = list[list.length - 1]; gates.forEach(o => { if (o.at === last && o !== g) drives.push(drive(g.p, list, o.p)); }); if (list.length < 3) for (const n of [last ^ 1, last ^ 2]) if (!list.includes(n)) go([...list, n]); }; go([g.at]); });
 
 export async function gridScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
-    const [cast, model] = await Promise.all([buildCast(environment(), { cars: 12, standing: 40, calm: 10, edge: [HALF, HALF] }), diorama('grid')]);
+    const [cast, model] = await Promise.all([buildCast(environment(), { cars: 12, standing: 40, calm: 10, plain: true, edge: [HALF, HALF] }), diorama('grid')]);
     const scene = new Scene(), camera = new PerspectiveCamera(24, 1, 10, 600), rig = lights(scene, 34, [-40, 70, 26]); scene.traverse(o => { if (o instanceof Mesh) o.visible = false; }); scene.add(...model.parts, cast.group);
 
     // The waiting ring: an arc that fills up, and turns from blue through amber to red.
@@ -97,7 +97,7 @@ export async function gridScene({ environment }: { environment: () => Texture })
             const goal = c.hold > 0 ? 0 : clamp(Math.sqrt(Math.max(0, room - .05) * 7), 0, SPEED); c.v = goal < c.v ? Math.max(goal, c.v - 12 * dt) : Math.min(goal, c.v + 5 * dt); const step = Math.min(c.v * dt, Math.max(0, room)); c.s += step; c.turned += step / CAR; at(c.path, c.s, a); at(c.path, c.s + .6, b).sub(a); if (b.lengthSq() > .01) c.heading = Math.atan2(b.x, b.z);
             if (c.hold > 0) { c.hold -= dt; continue; }
             c.stuck = c.v < .2 ? c.stuck + dt : 0;
-            if (c.stops.length && c.stops[0].s - c.s < .12) { const { who } = c.stops.shift()!; if (who.no < 0) { who.walk = 0; c.hold = WALK + .25; c.v = 0; const free = c.seats.findIndex(x => !x); c.seats[Math.max(0, free)] = who; } }
+            if (c.stops.length && c.stops[0].s - c.s < .12) { const { who } = c.stops.shift()!; if (who.no < 0) { who.walk = 0; c.hold = WALK + .5; c.v = 0; const free = c.seats.findIndex(x => !x); c.seats[Math.max(0, free)] = who; } }
         }
         cars = cars.filter(c => { const done = c.s > c.path.n * .25 - .6 || c.stuck > 40; if (done) { inside.forEach((list, i) => { inside[i] = list.filter(x => x.car !== c); }); c.stops.forEach(x => { x.who.car = null; }); } return !done; });
         for (const w of people) { if (w.walk >= 0) w.walk += dt; else if (w.no >= 0) w.no += dt; else if (clock - w.born > PATIENCE) { w.no = 0; if (w.car) { w.car.stops = w.car.stops.filter(x => x.who !== w); w.car = null; } } }
@@ -114,22 +114,26 @@ export async function gridScene({ environment }: { environment: () => Texture })
 
     const coats = ['#000', '#000', '#000', '#000'].map(c => new Color(c)), paint = new Color(), red = new Color(), grey = new Color(), tone = new Color(), m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), size = new Vector3();
     return {
-        scene, camera, film: true,
+        scene, camera, film: true, shade: { radius: 1.6, power: 1.1 },
         update(f) {
             const pick = clamp(Math.round(f.signal.focus ?? 0), 0, 1); if (pick !== fleet) { fleet = pick; if (!f.motion) restart(pick); }
             if (f.motion) advance(Math.min(.05, f.dt));
             cast.begin(); let r = 0, x = 0; const azimuth = 37 + clamp(f.signal.spin, -60, 60) + (f.motion ? Math.sin(f.t * .13) * 7 : 0);
             for (const c of cars) {
-                at(c.path, c.s, a); cast.car(a.x, .01, a.z, c.heading, CAR * smooth(0, 4.2, HALF - Math.max(Math.abs(a.x), Math.abs(a.z))), paint, c.turned);
-                c.seats.forEach((who, i) => { if (who) cast.seat(i, who.kind, coats[who.coat], smooth(WALK * .55, WALK, who.walk)); });
+                at(c.path, c.s, a); cast.car(a.x, .01, a.z, c.heading, CAR * smooth(0, 4.2, HALF - Math.max(Math.abs(a.x), Math.abs(a.z))), paint, c.turned, false, c.hold > 0 ? smooth(WALK + .5, WALK + .15, c.hold) * smooth(0, .4, c.hold) : 0, c.hold > 0 || c.v < 1 ? 1 : 0);
+                c.seats.forEach((who, i) => { if (!who) return; if (who.walk >= WALK) { cast.seat(i, who.kind, coats[who.coat]); return; }
+                    // From the pavement to the open door, then ducking in to the seat.
+                    const co = Math.cos(c.heading), si = Math.sin(c.heading), spot = (lx: number, lz: number): P => [a.x + (co * lx + si * lz) * CAR, a.z + (co * lz - si * lx) * CAR], door = spot(-1.12, 0), chair = spot(SEATS[i][0], SEATS[i][1] * .8), go = smooth(.3, 1.2, who.walk), get = smooth(1.15, WALK, who.walk), from: P = go < 1 ? [who.x, who.z] : door, to: P = go < 1 ? door : chair, k = go < 1 ? go : get;
+                    cast.stand(lerp(from[0], to[0], k), lerp(.16, .1 * CAR, go) , lerp(from[1], to[1], k), Math.atan2(to[0] - from[0], to[1] - from[1]), lerp(MAN, CAR, Math.max(go * .6, get)), who.kind, coats[who.coat], steps((go * 1.6 + get) / 1.3), Math.min(1, who.walk * 4) * (1 - smooth(.7, 1, get)), 1 - get * .24); });
             }
             for (const w of people) {
-                const age = clock - w.born, grown = smooth(0, .5, age) * (1 - smooth(2.9, 3.6, w.no)), go = w.walk < 0 ? 0 : smooth(0, WALK * .8, w.walk), face = Math.atan2(-right(w.leg.d)[0], -right(w.leg.d)[1]), dx = -right(w.leg.d)[0] * go * 1.35, dz = -right(w.leg.d)[1] * go * 1.35;
-                cast.stand(w.x + dx, .16 * (1 - go), w.z + dz, face, MAN * grown * (1 - smooth(WALK * .6, WALK, w.walk)), w.kind, tone.copy(coats[w.coat]).lerp(red, smooth(0, .25, w.no)));
-                if (r < RINGS) { state.setXY(r, w.no >= 0 ? 1 : Math.min(.999, age / PATIENCE), grown * (1 - go)); rings.setMatrixAt(r++, m.compose(size.set(w.x, .19, w.z), q.identity(), new Vector3(1.38, 1, 1.38))); }
+                if (w.walk >= 0) continue;
+                const age = clock - w.born, grown = smooth(0, .5, age) * (1 - smooth(2.9, 3.6, w.no)), face = Math.atan2(-right(w.leg.d)[0], -right(w.leg.d)[1]);
+                cast.stand(w.x, .16, w.z, face, MAN * grown, w.kind, tone.copy(coats[w.coat]).lerp(red, smooth(0, .25, w.no)));
+                if (r < RINGS) { state.setXY(r, w.no >= 0 ? 1 : Math.min(.999, age / PATIENCE), grown); rings.setMatrixAt(r++, m.compose(size.set(w.x, .19, w.z), q.identity(), new Vector3(1.38, 1, 1.38))); }
                 if (w.no >= 0 && x < 12) cross.setMatrixAt(x++, m.compose(size.set(w.x, 3.75 + Math.sin(f.t * 3) * .08, w.z), q.setFromAxisAngle(up, azimuth * Math.PI / 180), new Vector3().setScalar(smooth(0, .3, w.no) * grown * 1.05)));
             }
-            for (const w of stroll) { const [px, pz, dx, dz] = round(w, f.motion ? f.t : 0), way = Math.sign(w.v); cast.walk(px, .16 + Math.abs(Math.sin(f.t * 5 + w.kind)) * .05, pz, Math.atan2(dx * way, dz * way), MAN * .92, w.kind, grey); }
+            for (const w of stroll) { const [px, pz, dx, dz] = round(w, f.motion ? f.t : 0), way = Math.sign(w.v); cast.walk(px, .16, pz, Math.atan2(dx * way, dz * way), MAN * .92, w.kind, grey, steps(f.t * Math.abs(w.v) / MAN / .92), 1); }
             rings.count = r; cross.count = x; rings.visible = r > 0; cross.visible = x > 0; rings.instanceMatrix.needsUpdate = cross.instanceMatrix.needsUpdate = state.needsUpdate = true; cast.end();
             orbit(camera, { azimuth, polar: 49, distance: small ? 137 : 129, x: 0, y: small ? 1.2 : -.4, z: 0, aspect: f.aspect, fit: 1.28 });
         },

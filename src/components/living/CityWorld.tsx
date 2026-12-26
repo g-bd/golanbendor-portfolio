@@ -14,9 +14,9 @@ interface Act { id: string; place: Place; azimuth: number; polar: number; distan
 const ACTS: Act[] = [
     { id: 'intro', place: 0, azimuth: -24, polar: 57, distance: 385, tx: 16, tz: 8, sx: .2, sy: -.05, height: 34, phone: { distance: 640, sy: .16 } },
     { id: 'question', place: 0, azimuth: 0, polar: 14, distance: 505, tx: 14, tz: 4, sx: .2, sy: .02, height: 15, phone: { distance: 980, sy: .2 } },
-    { id: 'read', place: 1, azimuth: -8, polar: 40, distance: 500, tx: 0, tz: 0, sx: .21, sy: .02, height: 9, phone: { distance: 900, sy: -.18 } },
+    { id: 'read', place: 1, azimuth: -8, polar: 40, distance: 500, tx: 0, tz: 0, sx: .21, sy: .02, height: 3, phone: { distance: 900, sy: -.18 } },
     { id: 'test', place: 0, azimuth: 46, polar: 54, distance: 456, tx: 18, tz: 14, sx: .21, sy: .0, height: 34, phone: { distance: 760, sy: -.17 } },
-    { id: 'build', place: 2, azimuth: -14, polar: 48, distance: 520, tx: 0, tz: 6, sx: .19, sy: .0, height: 30, phone: { distance: 860, sy: -.17 } },
+    { id: 'build', place: 2, azimuth: -14, polar: 48, distance: 520, tx: 0, tz: 6, sx: .19, sy: .0, height: 2.5, phone: { distance: 860, sy: -.17 } },
 ];
 /** How far the camera travels round each map, and how much it leans in, while its section scrolls by. */
 const TRAVEL = [[0, 0], [16, 10], [36, 12], [30, 8], [32, 10]];
@@ -114,7 +114,7 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
                     from: a.place, to: b.place, mix: t,
                     azimuth: lerp(a.azimuth + travel(i, 0) + (i === 0 ? reveal * 46 : 0), b.azimuth + travel(i + 1, 0), e) * mirror + sway + px * 5 * k, polar: lerp(a.polar + travel(i, 1) - (i === 0 ? reveal * 9 : 0), b.polar + travel(i + 1, 1), e) + py * 2.5 * k,
                     distance: (small ? lerp(far(i), far(i + 1), e) : pick('distance')) * wide, tx: lerp(a.tx, b.tx, e), tz: lerp(a.tz, b.tz, e), sx: small ? lerp(aside(i), aside(i + 1), e) : lerp(side(a), side(b), e), sy: !small ? pick('sy') : i >= 2 && t > 0 ? place(i + 1) : lerp(place(i), place(i + 1), e),
-                    height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 0,
+                    height: lerp(a.height, b.height, e) * (motion ? ease(clamp((clockTime - started) / 2.4)) : 1), bin: city.time, clockTime: motion ? clockTime : 3,
                 };
             };
             const tick = (now: number) => {

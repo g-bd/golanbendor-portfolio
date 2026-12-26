@@ -47,7 +47,7 @@ const ROADS = /* glsl */`attribute float aFlow; varying float vFlow; void main()
 const ROADS_FRAGMENT = /* glsl */`uniform vec3 uDim; uniform vec3 uMid; uniform float uBase; varying float vFlow; void main() { gl_FragColor = vec4(mix(uDim, uMid, vFlow), uBase + (0.9 - uBase) * vFlow); }`;
 
 export async function fleetScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
-    const CAP = innerWidth < 900 ? 24 : 56, cast = await buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4 }), [data, ride, streets3d, town3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
+    const CAP = innerWidth < 900 ? 24 : 56, cast = await buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4, calm: 4 }), [data, ride, streets3d, town3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
     const X = (n: number) => nodes[n * 2] / UNIT, Z = (n: number) => nodes[n * 2 + 1] / UNIT;
     // Links leaving each junction, in the order the file counts them.
     const first = new Int32Array(nodes.length / 2 + 1); A.forEach(a => first[a + 1]++); for (let i = 1; i < first.length; i++) first[i] += first[i - 1];
@@ -132,9 +132,9 @@ export async function fleetScene({ environment }: { environment: () => Texture }
 
     // Names on the map, in map units; the last one is the sea.
     const NAMES: [number, number][] = [[-14, 0], [12, -114], [-6, 80], [-66, 124], [-62, 8]], aim = new Vector3();
-    let clock = 0, see = 0, started = false;
+    let clock = 0, see = 0, started = false; const shade = { radius: .3, power: 1.2 };
     return {
-        scene, camera, film: true,
+        scene, camera, film: true, shade,
         update(f) {
             const step = clamp(Math.round(f.signal.focus ?? 0), 0, 4), want = clamp(f.signal.progress, -1, 5), narrow = f.aspect < 1, mode = RUNS[step];
             if (step > 1) fetchStops();
@@ -149,7 +149,7 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             drive(.42 * grow * near * seam, f.motion ? f.dt : 0);
             // The way in: 0 is the map of the chapter before, 1 is beside the car. The town grows out of the map on the way down.
             const into = f.motion ? clamp(see + 1) : 1, fall = smooth(.06, 1, into), town = smooth(.34, .62, into), rise = smooth(.4, .84, into); f.signal.arrive?.(smooth(0, .05, into), smooth(.6, .92, into)); f.signal.over = into > .001 ? 1 : 0;
-            const high = camera.position.y * 1.3 / (narrow ? 1.7 : 1), detail = 1 - smooth(75, 150, high), ground = (1 - smooth(PAUSE + .02, PAUSE + .17, city)) * town; town3d.update(f.t, ground, detail, rise); streets3d.update(ground * detail, rise, ride.at3, smooth(.7, 1, into) * (1 - streets), camera.position.y * 1.3); (plate.material as MeshBasicMaterial[]).forEach(m => { m.opacity = smooth(.12, .4, into); }); plate.visible = into > .12; rim.material.opacity = .8 * (1 - ground); rim.visible = ground < .99 && into > .5; network.visible = into > .5; ride.group.visible = city < .42 && into > .3; if (ride.group.visible) ride.step(f, lerp(1, 2.1, streets) * grow * (1 - smooth(.18, .4, city)), 1 - smooth(.12, .4, city));
+            const high = camera.position.y * 1.3 / (narrow ? 1.7 : 1), detail = 1 - smooth(75, 150, high), ground = (1 - smooth(PAUSE + .02, PAUSE + .17, city)) * town; town3d.update(f.t, ground, detail, rise); streets3d.update(ground * detail, rise, ride.at3, smooth(.7, 1, into) * (1 - streets), camera.position.y * 1.3, camera.position); (plate.material as MeshBasicMaterial[]).forEach(m => { m.opacity = smooth(.12, .4, into); }); plate.visible = into > .12; rim.material.opacity = .8 * (1 - ground); rim.visible = ground < .99 && into > .5; network.visible = into > .5; ride.group.visible = city < .42 && into > .3; if (ride.group.visible) ride.step(f, lerp(1, 2.1, streets) * grow * (1 - smooth(.18, .4, city)), 1 - smooth(.12, .4, city));
             cast.end(); f.signal.tell?.(ride.state);
             if (!started || !f.motion) aim.copy(ride.look); else aim.lerp(ride.look, 1 - Math.exp(-f.dt * 16)); started = true; follow(rig.key, city > .4 ? ride.look : aim, lerp(6.5, 40, streets));
             // One move: the distance grows evenly to the eye, and the aim slides to the middle of the map only as fast as the view widens.
@@ -161,12 +161,12 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             let near2 = d;
             if (into < 1) {
                 // Start exactly where the page's own camera stands, and let the target slide to the car only as fast as the view narrows.
-                const v = narrow || !page.view ? { azimuth: f.rtl && !narrow ? 14 : -14, polar: narrow ? 40 : 48, distance: narrow ? 880 : 520, tx: 0, tz: 6, sx: narrow ? 0 : f.rtl ? -.19 : .19, sy: narrow ? -.16 : 0, height: 30 } : page.view, s = APPROACH_SCALE * MAP;
+                const v = narrow || !page.view ? { azimuth: f.rtl && !narrow ? 14 : -14, polar: narrow ? 40 : 48, distance: narrow ? 880 : 520, tx: 0, tz: 6, sx: narrow ? 0 : f.rtl ? -.19 : .19, sy: narrow ? -.16 : 0, height: 2.5 } : page.view, s = APPROACH_SCALE * MAP;
                 const start = v.distance * s, end = d * Math.max(1, goal.fit / f.aspect); near2 = Math.exp(lerp(Math.log(start), Math.log(end), fall)); const wide2 = clamp((near2 - end) / (start - end)), turn = smooth(.1, 1, into), [hx, hz] = approach.flat(v.tx, v.tz);
                 Object.assign(goal, { azimuth: lerp(v.azimuth, goal.azimuth, turn), polar: lerp(v.polar, goal.polar, turn), distance: near2, fit: .01, x: lerp(goal.x, hx * MAP + map.position.x, wide2), z: lerp(goal.z, hz * MAP + map.position.z, wide2), sx: lerp(v.sx, goal.sx, fall), sy: lerp(v.sy, goal.sy, fall) });
-                approach.update(f.t, smooth(.14, .56, into), 1 - smooth(.5, .74, into), f.height * f.aspect, f.height, Math.min(devicePixelRatio, 2), near2, v.height);
+                approach.update(page.view?.clockTime ?? f.t, smooth(.14, .56, into), 1 - smooth(.5, .74, into), f.height * f.aspect, f.height, Math.min(devicePixelRatio, 2), near2, v.height);
             } else approach.group.visible = false;
-            camera.near = near2 * .12; camera.far = near2 * 5; orbit(camera, goal);
+            shade.radius = into < .5 ? 0 : .3 * (1 - smooth(60, 130, near2)); camera.near = near2 * .12; camera.far = near2 * 5; orbit(camera, goal);
             pixel.value = d / MAP * Math.max(1, (narrow ? .92 : 1.5) / f.aspect) * .536 * (narrow ? .0014 : .0021) * (1 + .5 * ground);
             // A name never lands on the text beside the map (or, on phones, below it).
             NAMES.forEach(([x, z], i) => { at.set(x * MAP + map.position.x, 0, z * MAP + map.position.z).project(camera); const clear = narrow ? at.y > .12 && Math.abs(at.x) < .86 : (f.rtl ? -at.x : at.x) > -.05 && Math.abs(at.y) < .92; f.signal.place?.(i, (at.x + 1) / 2, (1 - at.y) / 2, clear && at.y < .82 ? smooth(.7, .95, city) : 0); });

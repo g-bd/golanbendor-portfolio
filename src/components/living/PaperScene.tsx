@@ -19,7 +19,7 @@ export function LanesScene({ on = true }: { on?: boolean }) {
     useRest(root, signal, on);
     useEffect(() => {
         if (!on || held || !motion) return;
-        const timer = setInterval(() => setStep(s => (s + 1) % 3), 7000);
+        const timer = setInterval(() => setStep(s => (s + 1) % 3), 15000);
         return () => clearInterval(timer);
     }, [on, held, motion]);
     const now = t.steps[step];
@@ -48,7 +48,7 @@ export function CrowdScene({ on = true }: { on?: boolean }) {
     useRest(root, signal, on);
     useEffect(() => {
         if (!on || held || !motion) return;
-        const timer = setInterval(() => setStep(s => 1 - s), 8000);
+        const timer = setInterval(() => setStep(s => 1 - s), 12000);
         return () => clearInterval(timer);
     }, [on, held, motion]);
     return (

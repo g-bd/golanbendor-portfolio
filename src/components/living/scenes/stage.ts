@@ -1,7 +1,8 @@
 // One WebGL context for every small 3D scene on the page. Each visible scene is rendered in
 // turn on a shared offscreen canvas and copied into its own 2D canvas, so scenes scroll
 // perfectly with the page and phones never hold more than two contexts (this and the city).
-import { ACESFilmicToneMapping, BackSide, BoxGeometry, Camera, Color, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PMREMGenerator, Scene, SphereGeometry, Texture, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BackSide, BoxGeometry, Camera, Color, Mesh, MeshBasicMaterial, NoToneMapping, PCFShadowMap, PMREMGenerator, Scene, ShaderChunk, SphereGeometry, Texture, WebGLRenderer } from 'three';
+import { createShade, type Shade } from './shade';
 
 /** Shared between React and a scene: scroll progress, drag rotation, and a counter that triggers its action. */
 export interface Signal {
@@ -31,6 +32,8 @@ export interface StageScene {
     dispose(): void;
     /** Render through a film curve, for scenes with real reflections. */
     film?: boolean;
+    /** Soft shade where things meet (scenes/shade.ts). A radius of 0 leaves it out. */
+    shade?: Shade;
     /** Return false to skip frames while nothing moves. */
     awake?(frame: Frame): boolean;
     /** Called when the scene has left the screen: forget where it was, so nothing old shows when it returns. */
@@ -40,10 +43,20 @@ export type SceneFactory = (options: { dark: boolean; environment: () => Texture
 
 interface Entry { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; scene: StageScene; frame: Frame; visible: boolean; dirty: boolean; started: number; pinned: boolean }
 const entries = new Set<Entry>();
-let renderer: WebGLRenderer | null = null, environment: Texture | null = null, loop = 0, last = 0, quality = 1, slow = 0, width = 1, height = 1;
+let renderer: WebGLRenderer | null = null, environment: Texture | null = null, loop = 0, last = 0, quality = 1, slow = 0, width = 1, height = 1, shader: ReturnType<typeof createShade> | null = null, shading = true;
 
+/** three.js softens shadows with five samples turned at random per pixel, which looks like grain. These are enough, always in the same places, to need no turning; where the first four agree there is no edge. */
+function softShadows() {
+    const taps = innerWidth < 900 ? 12 : 19;
+    ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(/float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/, `
+        float first = 0.0; for (int i = 0; i < 4; i ++) first += texture( shadowMap, vec3( shadowCoord.xy + vec2( i < 2 ? -1.0 : 1.0, i % 2 == 0 ? -1.0 : 1.0 ) * radius * 0.72, shadowCoord.z ) );
+        first += texture( shadowMap, vec3( shadowCoord.xy, shadowCoord.z ) );
+        if ( first < 0.001 || first > 4.999 ) shadow = first * 0.2;
+        else { shadow = 0.0; for (int i = 0; i < ${taps}; i ++) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, ${taps}, 0.0 ) * radius, shadowCoord.z ) ); shadow /= ${taps}.0; }`);
+}
 function gl() {
     if (!renderer) {
+        softShadows();
         renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
         renderer.setClearColor(0, 0);
@@ -71,7 +84,7 @@ function draw(entry: Entry) {
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true);
     scene.update(frame);
     r.toneMapping = scene.film ? ACESFilmicToneMapping : NoToneMapping;
-    r.render(scene.scene, scene.camera);
+    if (shading && scene.shade && scene.shade.radius > 0) (shader ??= createShade(r)).render(scene.scene, scene.camera, w, h, scene.shade); else r.render(scene.scene, scene.camera);
     context.clearRect(0, 0, w, h);
     // A canvas fixed to the screen draws the scene where its section is now, so it can never lag behind other fixed parts of the page.
     const drop = entry.pinned ? Math.round((canvas.parentElement!.getBoundingClientRect().top - canvas.getBoundingClientRect().top) * h / canvas.clientHeight) : 0;
@@ -90,7 +103,8 @@ function tick(now: number) {
     }
     if (live && raw < 200) {
         slow = slow * .96 + raw * .04;   // trade resolution for smoothness on slower graphics hardware
-        if (slow > 26 && quality > .55) { quality -= .15; slow = 16; entries.forEach(size); }
+        if (slow > 26 && shading && [...entries].some(e => e.visible && e.scene.shade)) { shading = false; slow = 16; }
+        else if (slow > 26 && quality > .55) { quality -= .15; slow = 16; entries.forEach(size); }
     }
     if (live && !document.hidden) loop = requestAnimationFrame(tick);
 }

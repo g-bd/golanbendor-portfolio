@@ -1,7 +1,9 @@
 // Everything modelled in Blender for the shared-fleet and bus-lane scenes (scripts/living/ride.py), and the
 // instanced "cast" that draws any number of them. Colours live in the vertices; their alpha says which parts
 // take the instance's own colour (paint, a passenger's jacket) and which are lamps.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { carParts } from './car';
 
 type Packed = { p: string; n: string; c: string; i: string };
 const bytes = (text: string) => { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out.buffer; };
@@ -43,62 +45,121 @@ const clip = (material: Material, edge: Vector2, first?: Material['onBeforeCompi
     };
     return material;
 };
-/** Teaches a standard material to read the vertex colours and the instance's own colour. */
-function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2) {
+/** A walk, worked out from where a point of the body is: legs swing from the hip and bend at the knee, arms swing against them. aMove: phase of the step, and how much of it. */
+const STRIDE = /* glsl */`
+attribute vec2 aMove;
+void bend(inout vec3 p, inout vec3 n, float from, float angle) { float c = cos(angle), s = sin(angle), y = p.y - from; p = vec3(p.x, from + y * c + p.z * s, p.z * c - y * s); n = vec3(n.x, n.y * c + n.z * s, n.z * c - n.y * s); }
+void stride(inout vec3 p, inout vec3 n) {
+    if (aMove.y < 0.004) return;
+    float side = p.x > 0.0 ? 1.0 : -1.0, y = p.y, swing = sin(aMove.x) * side, arm = smoothstep(0.172, 0.212, abs(p.x)) * smoothstep(1.4, 1.27, y) * step(0.7, y), leg = smoothstep(0.93, 0.76, y) * (1.0 - arm);
+    bend(p, n, 0.47, -max(0.0, cos(aMove.x) * side) * 0.95 * aMove.y * smoothstep(0.55, 0.4, y)); bend(p, n, 0.88, swing * 0.44 * aMove.y * leg); bend(p, n, 1.36, -swing * 0.46 * aMove.y * arm);
+    p.y += (abs(cos(aMove.x)) - 0.8) * 0.045 * aMove.y;
+}`;
+/** Teaches a standard material to read the vertex colours and the instance's own colour, and people to walk. */
+function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2, alive = false) {
     clip(material, edge, shader => {
         Object.assign(shader.uniforms, { uLamp: glow.lamp, uTail: glow.tail, uSelf: glow.self });
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec3 aCoat; varying vec4 vCol; varying vec3 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCol = aCol; vCoat = aCoat;');
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp; uniform float uTail; uniform float uSelf; varying vec4 vCol; varying vec3 vCoat;')
-            .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 own = pow(vCol.rgb, vec3(2.2)); float tinted = step(0.62, vCol.a) * step(vCol.a, 0.87), lamp = step(0.37, vCol.a) * step(vCol.a, 0.62), tail = step(vCol.a, 0.37);\ndiffuseColor.rgb = mix(own, own * 1.15 * vCoat, tinted);')
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * vec3(1.0, 0.95, 0.86) * uLamp + tail * vec3(1.0, 0.03, 0.05) * uTail + (1.0 - lamp) * (1.0 - tail) * diffuseColor.rgb * uSelf;');
-    }, 'coated');
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCol; attribute vec4 aCoat; varying vec4 vCol; varying vec4 vCoat;${alive ? STRIDE : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = aCol; vCoat = aCoat;${alive ? ' transformed = strode;' : ''}`);
+        if (alive) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 strode = position; stride(strode, objectNormal);');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp; uniform float uTail; uniform float uSelf; varying vec4 vCol; varying vec4 vCoat;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 own = pow(vCol.rgb, vec3(2.2)); float tinted = step(0.62, vCol.a) * step(vCol.a, 0.87), lamp = step(0.37, vCol.a) * step(vCol.a, 0.62), tail = step(vCol.a, 0.37);\ndiffuseColor.rgb = mix(own, own * 1.15 * vCoat.rgb, tinted);')
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * vec3(1.0, 0.95, 0.86) * uLamp + tail * vec3(1.0, 0.03, 0.05) * uTail * (1.0 + vCoat.a * 1.2) + (1.0 - lamp) * (1.0 - tail) * diffuseColor.rgb * uSelf;${alive ? ' totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.3;' : ''}`)
+            .replace('#include <roughnessmap_fragment>', alive ? '#include <roughnessmap_fragment>' : '#include <roughnessmap_fragment>\n// Paint and black trim shine; seats and floors do not.\nfloat bright = dot(own, vec3(0.3, 0.6, 0.1)); roughnessFactor = tinted > 0.5 ? 0.24 : bright < 0.02 ? 0.3 : bright > 0.6 ? 0.34 : 0.78;');
+    }, alive ? 'alive' : 'coated');
     return material;
 }
 
+/** People's own cars: the car that drives beside the page (scripts/living/car.py), in three bodies. The skin keeps its painted detail; mirrors and wheels go with the plain parts. */
+const BODIES: ((x: number, y: number, z: number) => [number, number, number])[] = [
+    (x, y, z) => [x, y, z],
+    // A small off-roader: taller, with a roof that runs on to the tail.
+    (x, y, z) => { const up = Math.max(0, y - .3), back = Math.min(1, Math.max(0, (-z - .2) / 1.5)), roof = Math.min(1, Math.max(0, (y - .86) / .3)); return [x * 1.02, y + up * .2 + roof * back * back * .3, z * .96]; },
+    // A hatchback: short behind, a little upright.
+    (x, y, z) => { const up = Math.max(0, y - .4), tail = Math.max(0, -z - 1.43); return [x * .97, y + up * .09 + Math.min(1, Math.max(0, (y - .86) / .25)) * Math.min(1, Math.max(0, (-z - .3) / 1.3)) * .2, z + tail * .45]; },
+];
+async function privateCars(environment: Texture, edge: Vector2, glow: Glow) {
+    const { model, map, orm } = await carParts(), skins: BufferGeometry[] = [], plain: BufferGeometry[] = [], round: BufferGeometry[] = [], TONES: Record<string, [string, number]> = { paint: ['#ffffff', 191], black: ['#17191b', 255], tyre: ['#1d1f21', 255], rim: ['#c9ced2', 255], disc: ['#6d7276', 255] };
+    model.updateMatrixWorld(true);
+    model.traverse(o => {
+        const mesh = o as Mesh<BufferGeometry, MeshStandardMaterial>; if (!mesh.isMesh) return;
+        const name = mesh.material.name; let wheel = false; for (let up: typeof mesh.parent = mesh; up; up = up.parent) wheel ||= up.name.startsWith('wheel');
+        const g = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld); if (name === 'skin') { skins.push(g); return; }
+        const n = g.getAttribute('position').count, [tone, kind] = TONES[name] ?? TONES.black, c = new Color(tone).convertLinearToSRGB(), col = new Uint8Array(n * 4); for (let i = 0; i < n; i++) col.set([c.r * 255, c.g * 255, c.b * 255, kind], i * 4);
+        Object.keys(g.attributes).forEach(k => { if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); }); g.setAttribute('aCol', new BufferAttribute(col, 4, true)); (wheel ? round : plain).push(g);
+    });
+    const wheel = mergeGeometries(round)!, middle = new Box3().setFromBufferAttribute(wheel.getAttribute('position') as BufferAttribute).getCenter(new Vector3()); wheel.translate(0, -middle.y, -middle.z);
+    const shape = (g: BufferGeometry, body: typeof BODIES[0]) => { const out = g.clone(), p = out.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXYZ(i, ...body(p.getX(i), p.getY(i), p.getZ(i))); return out; };
+    const paint = new MeshPhysicalMaterial({ map, metalnessMap: orm, roughnessMap: orm, metalness: .62, roughness: 1, clearcoat: 1, clearcoatRoughness: .04, envMap: environment, envMapIntensity: 1.1, alphaTest: .5 });
+    clip(paint, edge, shader => {
+        Object.assign(shader.uniforms, { uLamp: glow.lamp, uTail: glow.tail });
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCoat; varying vec4 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoat = aCoat;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp; uniform float uTail; varying vec4 vCoat;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\nvec4 carMask = texture2D(metalnessMap, vMetalnessMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, vCoat.rgb, carMask.b);')
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += carMask.r * diffuseColor.rgb * (diffuseColor.g < 0.4 ? uTail * (0.8 + vCoat.a * 4.0) : uLamp);');
+    }, 'private');
+    return { paint, wheel, skins: BODIES.map(b => shape(mergeGeometries(skins)!, b)), plain: BODIES.map(b => shape(mergeGeometries(plain)!, b)) };
+}
+
 /** Where each of the four seats is in the shared car, in metres, and which way it faces. The first two face the road ahead. */
-const SEATS: [number, number, number][] = [[-.36, -.92, 0], [.36, -.92, 0], [.36, .92, Math.PI], [-.36, .92, Math.PI]];
+export const SEATS: [number, number, number][] = [[-.36, -.92, 0], [.36, -.92, 0], [.36, .92, Math.PI], [-.36, .92, Math.PI]];
+/** In the bus: its axles, the middles of its door leaves with the way each one slides, and the places people take, seated or standing. */
+const AXLES = [3.3, -2.95], LEAVES: [z: number, wide: number, way: number][] = [[5.005, .797, 1], [4.455, .797, -1], [.7, 1.014, 1], [0, 1.014, -1]], FLOOR = .43;
+export const PLACES: [x: number, z: number, seated: boolean][] = [[-.86, 3.3, true], [.86, 2.4, true], [-.86, -2.1, true], [.86, -3, true], [-.43, -3.9, true], [.43, 1.5, true], [-.12, -1.5, false], [.86, -4.8, true], [-.86, 2.4, true], [.05, 2.9, false], [.43, -1.2, true], [-.86, -3.9, true], [0, -2.6, false], [.86, 3.3, true], [-.43, 2.4, true], [.05, 1.9, false], [.43, -3.9, true], [-.43, -1.2, true], [.12, -3.4, false], [.43, -3, true]];
+/** The bus doors, seen from inside: where someone steps in, front and middle. */
+export const DOORS = [4.73, .35];
 const WHEELS: [number, number][] = [[.83, 1.3], [-.83, 1.3], [.83, -1.3], [-.83, -1.3]];
 export type Cast = Awaited<ReturnType<typeof buildCast>>;
 
 /** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
-export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
+/** How many radians of the step somebody has turned after walking so many metres. */
+export const steps = (metres: number) => metres * Math.PI / .72;
+export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
     const shapes = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner: Glow = { lamp: glow.lamp, tail: glow.tail, self: { value: 0 } };
-    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = coated(new MeshStandardMaterial({ roughness: .78 }), inner, edge);
+    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = coated(new MeshStandardMaterial({ roughness: .78 }), inner, edge, true);
     const glass = new MeshPhysicalMaterial({ color: '#9fd4e2', roughness: .04, metalness: 0, envMap: environment, envMapIntensity: 1.1, transparent: true, opacity: .16, depthWrite: false }); clip(glass, edge);
     // The pool of light in front of a vehicle at night.
     const beam = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uEdge: { value: edge } }, vertexShader: 'varying vec2 vAt; varying vec2 vPlace; void main() { vAt = vec2(position.x, position.z); vec4 w = instanceMatrix * vec4(position, 1.0); vPlace = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }', fragmentShader: 'uniform vec2 uEdge; varying vec2 vAt; varying vec2 vPlace; void main() { if (abs(vPlace.x) > uEdge.x || abs(vPlace.y) > uEdge.y) discard; float far = vAt.y + 0.5, wide = 0.1 + far * 0.3, a = (vAt.x - 0.12 * (1.0 + far)) / wide, b = (vAt.x + 0.12 * (1.0 + far)) / wide; float v = (exp(-a * a * 3.0) + exp(-b * b * 3.0)) * pow(1.0 - far, 1.6) * smoothstep(0.0, 0.05, far) * smoothstep(0.5, 0.36, abs(vAt.x)); gl_FragColor = vec4(0.86, 0.94, 1.0, v * 0.42); }' });
-    const part = (name: string, count: number, material: Material, casts = true) => {
-        const g = (name === 'beam' ? new PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : shapes[name]).clone(), coat = new InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage); g.setAttribute('aCoat', coat);
-        const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; group.add(mesh); return { mesh, coat };
+    const part = (name: string | BufferGeometry, count: number, material: Material, casts = true) => {
+        const g = (name === 'beam' ? new PlaneGeometry(1, 1).rotateX(-Math.PI / 2) : typeof name === 'string' ? shapes[name] : name).clone(), coat = new InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(DynamicDrawUsage), move = material === cloth ? new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage) : null; g.setAttribute('aCoat', coat); if (move) g.setAttribute('aMove', move);
+        const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; group.add(mesh); return { mesh, coat, move };
     };
     type Part = ReturnType<typeof part>;
-    const stand = room.low ? 'stand' : 'call', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (name: string, count: number) => ['a', 'b', 'c', 'd'].map(k => part(`${name}-${k}`, count, cloth, name !== 'ride')), distant = room.far ? part('car-far', room.far, shell) : null, sit = four('sit', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('ride', room.far * 2) : sit, up = four(stand, room.standing); roof.mesh.renderOrder = 8;
-    const own = room.private ? [part('sedan', room.private, shell), part('hatch', room.private, shell)] : [], bus = room.buses ? [part('bus', room.buses, shell), part('bus-glass', room.buses, glass, false)] : []; if (bus[1]) bus[1].mesh.renderOrder = 8;
+    const stand = room.low ? 'stand' : 'call', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (name: string, count: number) => ['a', 'b', 'c', 'd'].map(k => part(`${name}-${k}`, count, cloth, name !== 'ride')), distant = room.far ? part('car-far', room.far, shell) : null, sit = four(room.low || room.plain ? 'ride' : 'sit', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('ride', room.far * 2) : sit, up = four(stand, room.standing); roof.mesh.renderOrder = 8;
+    const panes = ['a', 'b'].map(k => part(`car-pane-${k}`, room.cars, glass, false)), doors = ['a', 'b'].map(k => part(`car-door-${k}`, room.cars, shell)), kept = room.private ? await privateCars(environment, edge, glow) : null, own = kept ? [...kept.skins.map(g => part(g, room.private!, kept.paint)), ...kept.plain.map(g => part(g, room.private!, shell)), part(kept.wheel, room.private! * 4, shell)] : [];
+    const buses = room.buses ?? 0, bus = buses ? [part('bus', buses, shell), part('bus-glass', buses, glass, false), part('bus-leaf', buses * 4, shell), part('bus-pane', buses * 4, glass, false), part('bus-wheel', buses * 4, shell)] : [], onBus = buses ? four('ride', buses * 14) : []; [bus[1], bus[3], ...panes].forEach(p => { if (p) p.mesh.renderOrder = 8; });
     const calm = room.calm ? four('stand', room.calm) : up; let away = false;
     const beams = part('beam', room.cars + (room.private ?? 0) + (room.buses ?? 0), beam, false); beams.mesh.renderOrder = 3; let lit = true;
     const pool = (long: number, nose: number) => { if (lit) add(beams, m.compose(at.set(0, .03, nose + long / 2), q.identity(), size.set(long * .75, 1, long)).premultiply(base), plain); };
-    const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
-    const add = (p: Part, matrix: Matrix4, coat: Color) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZ(i, coat.r, coat.g, coat.b); p.mesh.count = i + 1; };
+    const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...panes, ...doors, ...onBus, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
+    const add = (p: Part, matrix: Matrix4, coat: Color, extra = 0, phase = 0, stride = 0) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZW(i, coat.r, coat.g, coat.b, extra); p.move?.setXY(i, phase, stride); p.mesh.count = i + 1; };
+    const still = roll.clone(), local = (p: Part, x: number, y: number, z: number, coat: Color, sx = 1, sz = 1) => add(p, m.compose(at.set(x, y, z), still, size.set(sx, 1, sz)).premultiply(base), coat);
+    const spin = (p: Part, x: number, y: number, z: number, radius: number, metres: number) => add(p, m.compose(at.set(x, y, z), roll.setFromAxisAngle(X, x > 0 ? metres / radius : -metres / radius).premultiply(q.setFromAxisAngle(Y, x > 0 ? 0 : Math.PI)), size.setScalar(1)).premultiply(base), plain);
     return {
         group, glow, shell, cloth,
         begin() { all.forEach(p => { p.mesh.count = 0; }); },
         /** A car; `turned` is how far its wheels have rolled, in metres, and `far` picks the lighter model. Seats are then filled with `seat`, which refers to the last car. */
-        car(x: number, y: number, z: number, heading: number, scale: number, coat: Color, turned = 0, far = false) {
+        car(x: number, y: number, z: number, heading: number, scale: number, coat: Color, turned = 0, far = false, open = 0, brake = 0) {
             away = far && !!distant;
-            base.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(away ? distant! : body, base, coat); add(roof, base, plain); pool(6, 1.95);
+            base.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(away ? distant! : body, base, coat, brake); add(roof, base, plain); [1, -1].forEach((way, i) => { const out = Math.min(1, open * 5) * .075, along = open * .6 * way; if (!away) local(doors[i], -out, 0, along, coat); local(panes[i], -out, 0, along, plain); }); pool(6, 1.95);
             for (const [a, b] of WHEELS) add(wheel, m.compose(at.set(a, .335, b), roll.setFromAxisAngle(X, a > 0 ? turned / .335 : -turned / .335).premultiply(q.setFromAxisAngle(Y, a > 0 ? 0 : Math.PI)), size.setScalar(1)).premultiply(base), plain);
         },
-        /** Somebody's own car, or a bus. */
-        own(kind: number, x: number, z: number, heading: number, scale: number, coat: Color) { base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(own[kind & 1], base, coat); pool(6.5, 2); },
-        bus(x: number, z: number, heading: number, scale: number, coat: Color) { base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(bus[0], base, coat); add(bus[1], base, plain); pool(8, 5.7); },
-        /** A passenger of the bus just added, on seat `i` of up to twenty. */
-        rider(i: number, coat: Color) { const row = i >> 1; add(up[(i * 7 + row) & 3], m.compose(at.set(i & 1 ? .62 : -.62, .62, 3.2 - row * .86), q.identity(), size.set(1, .82, 1)).premultiply(base), coat); },
+        /** Somebody's own car: `kind` picks the body, `turned` is how far it has driven, and `brake` (0…1) lights its rear lamps. */
+        own(kind: number, x: number, z: number, heading: number, scale: number, coat: Color, turned = 0, brake = 0) { const k = kind % 3; base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(own[k], base, coat, brake); add(own[3 + k], base, coat); for (const a of [.8, -.8]) for (const b of k === 1 ? [1.373, -1.373] : [1.43, -1.43]) spin(own[6], a, .35, b, .35, turned); pool(6.5, 2); },
+        /** A bus; `open` 0…1 slides its doors. */
+        bus(x: number, z: number, heading: number, scale: number, coat: Color, turned = 0, open = 0, brake = 0) {
+            base.compose(at.set(x, .01, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)); add(bus[0], base, coat, brake); add(bus[1], base, plain);
+            for (const [z, wide, way] of LEAVES) { const px = -1.255 - Math.min(1, open * 4) * .1, pz = z + open * .56 * wide * way; local(bus[2], px, 0, pz, plain, 1, wide); local(bus[3], px, 0, pz, plain, 1, wide); }
+            for (const b of AXLES) for (const a of [1.08, -1.08]) spin(bus[4], a, .485, b, .485, turned); add(onBus[2], m.compose(at.set(.55, FLOOR - .02, 4.75), still, size.setScalar(1)).premultiply(base), plain); pool(8, 5.7);
+        },
+        /** Someone in the bus just added, in place `i` of PLACES. */
+        rider(i: number, kind: number, coat: Color) { const [x, z, seated] = PLACES[i % PLACES.length]; add((seated ? onBus : calm)[kind & 3], m.compose(at.set(x, FLOOR, z), q.setFromAxisAngle(Y, seated ? 0 : (kind % 2 ? 1 : -1) * 1.2), size.setScalar(1)).premultiply(base), coat); },
         seat(i: number, kind: number, coat: Color, grown = 1) { if (grown < .02) return; const [x, z, turn] = SEATS[i]; add((away ? back : sit)[kind & 3], m.compose(at.set(x, .1 - (1 - grown) * .1, z), q.setFromAxisAngle(Y, turn), size.setScalar(grown)).premultiply(base), coat); },
-        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
+        /** Somebody on foot. `phase` and `pace` (0…1) make them walk; a step is .72 m. */
+        stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, tall = 1) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.set(scale, scale * tall, scale)), coat, 0, phase, pace); },
         /** Somebody who is only passing by, with both arms down. */
-        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color) { add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat); },
-        end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; }); },
-        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.self.value = dark ? .32 : .06; glass.opacity = dark ? .13 : .2; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; },
+        walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, tall = 1) { if (scale < .005) return; add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.set(scale, scale * tall, scale)), coat, 0, phase, pace); },
+        end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; if (p.move) p.move.needsUpdate = true; }); },
+        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.self.value = dark ? .32 : .06; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
     };
 }

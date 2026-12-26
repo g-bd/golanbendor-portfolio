@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { living } from '@/data/livingContent';
 import { useLanguage } from '@/context/LanguageContext';
 import { city } from './cityStore';
+import Note from './Note';
 import SceneCanvas from './SceneCanvas';
 import { makeSignal, useSectionProgress } from './useSectionProgress';
 
@@ -65,7 +66,7 @@ export default function SharedCity({ motion }: { motion: boolean }) {
                         {step === 0 && motion && <ul className="shared-riders" aria-hidden="true">{[...riders].map((s, i) => <li key={i} data-state={s}><svg viewBox="0 0 20 22" width="20" height="22"><circle cx="10" cy="5.4" r="4.4" /><path d="M1.5 22c0-6.4 3.4-10 8.5-10s8.5 3.6 8.5 10z" /></svg><span>{t.riding[+s]}</span></li>)}</ul>}
                         {now.facts.length > 0 && <dl>{now.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
                     </div>
-                    <p className="fine">{t.note} <a href={`/${language}/research/shared-automated-fleet/`}>{t.link}<ArrowUpRight size={14} /></a></p>
+                    <p className="shared-more"><a href={`/${language}/research/shared-automated-fleet/`}>{t.link}<ArrowUpRight size={16} /></a></p><Note>{t.note}</Note>
                 </div>
             </div>
         </section>

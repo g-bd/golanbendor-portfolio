@@ -12,7 +12,7 @@ export const RAIL_SCALE = 119 / (2 * 26 * Math.tan(8 * Math.PI / 180));
 const AXLE = 1.43, TRACK = .83, WHEEL = .35;
 type Parts = { model: Group; map: Texture; orm: Texture };
 let parts: Promise<Parts> | null = null;
-const load = () => (parts ??= Promise.all([new GLTFLoader().loadAsync('/city/car.glb'), new TextureLoader().loadAsync('/city/car-map.webp'), new TextureLoader().loadAsync('/city/car-orm.webp')])
+export const carParts = () => (parts ??= Promise.all([new GLTFLoader().loadAsync('/city/car.glb'), new TextureLoader().loadAsync('/city/car-map.webp'), new TextureLoader().loadAsync('/city/car-orm.webp')])
     .then(([gltf, map, orm]) => { map.colorSpace = SRGBColorSpace; [map, orm].forEach(t => { t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; }); return { model: gltf.scene, map, orm }; })
     .catch(error => { parts = null; throw error; }));
 
@@ -34,7 +34,7 @@ function glow(kind: 'shadow' | 'beam') {
 }
 
 export async function buildCar(environment: Texture) {
-    const { model, map, orm } = await load(), car = new Group(), body = new Group(), wheels: Group[] = [], steer: Group[] = [];
+    const { model, map, orm } = await carParts(), car = new Group(), body = new Group(), wheels: Group[] = [], steer: Group[] = [];
     const paint = { value: new Color() }, brake = { value: 1 }, lamps = { value: 1 };
     const skin = new MeshPhysicalMaterial({ map, metalnessMap: orm, roughnessMap: orm, metalness: .72, roughness: 1, clearcoat: 1, clearcoatRoughness: .03, envMap: environment, alphaTest: .5 });
     // The texture stores everything except paint; its mask says where the theme's colour goes.
