@@ -55,5 +55,5 @@ function shapes(file, wanted) {
     return lists;
 }
 const cars = JSON.parse(readFileSync('art/ride-models.json')), people = JSON.parse(readFileSync('art/ride-people.json')), { moves } = people;
-write('cars', {}, shapes(cars, name => !name.startsWith('bus'))); write('buses', {}, shapes(cars, name => name.startsWith('bus'))); write('people', {}, shapes(people.shapes, () => true));
+write('cars', {}, shapes(cars, name => !name.startsWith('bus'))); write('buses', {}, shapes(cars, name => name.startsWith('bus'))); write('people', {}, shapes(people.shapes, name => !name.startsWith('near'))); write('near', {}, shapes(people.shapes, name => name.startsWith('near')));
 { const { data, ...rest } = moves, list = bytes(data, Uint16Array), rows = moves.rows, wide = list.length / rows, turned = new Uint16Array(list.length); for (let y = 0; y < rows; y++) for (let x = 0; x < wide; x++) turned[x * rows + y] = list[y * wide + x]; write('moves', rest, { turned: [turned, 1] }); }

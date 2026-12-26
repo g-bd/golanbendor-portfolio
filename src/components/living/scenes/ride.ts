@@ -2,6 +2,7 @@
 // The route, the times and the four people are one real vehicle of the simulation (scripts/living/build-shared.py).
 // Each passenger leaves a coloured line on the road for as long as they are on board, so the places where
 // lines run side by side are the places where the ride is shared. One unit is 25 m.
+import { json } from '../files';
 import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Frame } from './stage';
@@ -18,7 +19,7 @@ const LINE_FRAGMENT = /* glsl */`uniform vec3 uTint; uniform float uNow; uniform
 
 /** The trip as a group that any scene can hold. `at` is where its middle lies on the metropolitan map, in 250 m units. */
 export async function buildRide(cast: Cast) {
-    const data = await fetch('/ride.json').then(r => { if (!r.ok) throw new Error('ride'); return r.json() as Promise<Ride>; }), group = new Group();
+    const data = await json<Ride>('/ride.json'), group = new Group();
 
     // The route with its corners rounded off and moved into the right-hand lane, as evenly spaced points that each know their time.
     const raw = data.route.filter((p, i, all) => !i || p[1] !== all[i - 1][1] || p[2] !== all[i - 1][2] || p[0] - all[i - 1][0] > 3), pts: { x: number; z: number; t: number }[] = [];

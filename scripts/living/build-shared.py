@@ -108,7 +108,8 @@ def ride(pick):
 raw = open(SHP, 'rb').read(); parts, points = struct.unpack('<2i', raw[144:152]); poly = np.frombuffer(raw[152 + 4 * parts:152 + 4 * parts + 16 * points], '<f8').reshape(-1, 2)
 from shapely.geometry import Polygon
 area = np.array(Polygon(poly).simplify(120).exterior.coords); print('outline', len(poly), '->', len(area))
-data = {'from': T0, 'to': T1, 'nodes': b64(grid(xy)), 'a': b64(a.astype('<u2')), 'b': b64(b.astype('<u2')), 'area': b64(grid(area)), 'today': run('cal', ''), 'door': run('d2d', 'taxi')}
+data = {'from': T0, 'to': T1, 'nodes': b64(grid(xy)), 'a': b64(a.astype('<u2')), 'b': b64(b.astype('<u2')), 'area': b64(grid(area)), 'door': run('d2d', 'taxi')}
 ride(int(sys.argv[3]) if len(sys.argv) > 3 else 9)
 json.dump(data, open('public/shared.json', 'w'), separators=(',', ':'))
 json.dump(run('stop', 'taxi'), open('public/shared-stops.json', 'w'), separators=(',', ':'))
+json.dump(run('cal', ''), open('public/shared-today.json', 'w'), separators=(',', ':'))

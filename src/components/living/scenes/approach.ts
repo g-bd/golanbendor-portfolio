@@ -1,6 +1,7 @@
 // The way into the shared ride. The Tel Aviv road network of the chapter before is drawn once more, in the place and
 // with the light it had there, so the page can hand its map over unnoticed; then its light fades into the streets while
 // the camera falls towards one car. Drawn in units of 250 m, on the metropolitan map of fleet.ts.
+import { json } from '../files';
 import { AdditiveBlending, BufferAttribute, Color, DoubleSide, GLSL3, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { WAVE, type Morphs } from '../cityEngine';
 import { display } from './kit';
@@ -50,7 +51,7 @@ void main() {
 
 /** `at`: the point both maps agree on, on this map (the ride). */
 export async function buildApproach(at: [number, number]) {
-    const { telaviv: { xy, level } } = await fetch('/city-morphs.json').then(r => { if (!r.ok) throw new Error('morphs'); return r.json() as Promise<Morphs>; }), n = level.length, group = new Group();
+    const { telaviv: { xy, level } } = await json<Morphs>('/city-morphs.json'), n = level.length, group = new Group();
     const det = TO[0] * TO[4] - TO[1] * TO[3], u = at[0] - TO[2], v = at[1] - TO[5], home: [number, number] = [(u * TO[4] - TO[1] * v) / det, (TO[0] * v - TO[3] * u) / det];
     /** The chapter's map without its slight stretch, so its picture and this one are the same. */
     const flat = (x: number, z: number): [number, number] => [at[0] + (x - home[0]) * APPROACH_SCALE, at[1] + (z - home[1]) * APPROACH_SCALE];

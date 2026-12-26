@@ -1,4 +1,5 @@
 // Opens the shapes that scripts/living/slim.mjs packed: how each list is kept is told there.
+import { file as bring } from '../files';
 import { unpack } from './kit';
 
 export type List = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Float32Array;
@@ -6,7 +7,7 @@ type Note = [type: number, wide: number, points: number, way: number, bytes: num
 const TYPES = [Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array];
 
 export async function open<Head = object>(name: string): Promise<{ head: Head; lists: Record<string, List> }> {
-    const r = await fetch(`/city/pack/${name}.bin`); if (!r.ok) throw new Error(name); const file = new Uint8Array(await unpack(r)), long = new DataView(file.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(file.subarray(4, 4 + long))) as Head & { lists: Record<string, Note> }, lists: Record<string, List> = {}; let at = 4 + long;
+    const file = new Uint8Array(await unpack(await bring(`/city/pack/${name}.bin`))), long = new DataView(file.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(file.subarray(4, 4 + long))) as Head & { lists: Record<string, Note> }, lists: Record<string, List> = {}; let at = 4 + long;
     // A list is opened when somebody asks for it, so the work is spread and what nobody wants costs nothing.
     for (const [key, [type, wide, points, way, bytes, step]] of Object.entries(head.lists)) {
         const n = wide * points, from = at; at += n * bytes; let done: List | null = null;

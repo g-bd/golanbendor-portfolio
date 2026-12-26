@@ -2,6 +2,7 @@
 // the model's; the houses are the city's own, with their true outline and height (Tel Aviv-Yafo municipality); trees and
 // lamps are drawn. Facades and roofs are modelled in Blender (scripts/living/facades.py),
 // and so is the light on the ground (streets-light.py). At night the windows and lamps are lit. One unit is 25 m.
+import { file, json } from '../files';
 import { LIT_WINDOWS } from './windows';
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataArrayTexture, DoubleSide, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NoColorSpace, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, Shape, ShapeGeometry, ShapeUtils, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLProgramParametersWithUniforms } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,7 +17,7 @@ float sunk() { vec2 way = normalize(cameraPosition.xz - uCar.xz + 0.0001), to = 
 export const REACH = [58, 78];
 /** A strip of square pictures, one under the other, as the layers of one repeating texture. */
 async function layers(url: string, colour: boolean) {
-    const image = await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })), S = image.width, n = image.height / S, canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
+    const image = await file(url).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })), S = image.width, n = image.height / S, canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
     const draw = canvas.getContext('2d', { willReadFrequently: true })!, all = new Uint8Array(S * S * 4 * n);
     // Turned over, so that a picture's own ground is at 0.
     for (let i = 0; i < n; i++) { draw.setTransform(1, 0, 0, -1, 0, S); draw.drawImage(image, 0, i * S, S, S, 0, 0, S, S); all.set(draw.getImageData(0, 0, S, S).data, i * S * S * 4); }
@@ -24,7 +25,7 @@ async function layers(url: string, colour: boolean) {
 }
 
 export async function buildStreets() {
-    const [data, colours, relief, windows, light] = await Promise.all([fetch('/streets.json').then(r => { if (!r.ok) throw new Error('streets'); return r.json() as Promise<Streets>; }), layers('/city/facades.webp', true), layers('/city/facades-relief.webp', false), layers('/city/facades-night.webp', true), picture('/city/streets-light.webp', false)]);
+    const [data, colours, relief, windows, light] = await Promise.all([json<Streets>('/streets.json'), layers('/city/facades.webp', true), layers('/city/facades-relief.webp', false), layers('/city/facades-night.webp', true), picture('/city/streets-light.webp', false)]);
     light.anisotropy = 4;
     // The city is put together in short turns, so that scrolling stays smooth meanwhile.
     const pause = breather(); await new Promise(done => setTimeout(done));

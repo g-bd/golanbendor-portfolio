@@ -1,5 +1,6 @@
 // Everything a scene needs from the graphics hardware, asked for before it comes on screen: its programs, its pictures and
 // its shapes, a little in each frame. Drawing it for the first time then costs no more than drawing it again.
+import { file } from '../files';
 import { BackSide, Camera, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, Light, Line, Mesh, MeshDepthMaterial, MeshStandardMaterial, NoToneMapping, Object3D, PMREMGenerator, Points, Scene, SRGBColorSpace, Texture, TextureLoader, WebGLRenderer, WebGLRenderTarget } from 'three';
 
 const pending = new Set<Texture>(), kept = new Map<Texture, () => Promise<ImageBitmap>>();
@@ -14,7 +15,7 @@ export function soon<T extends Texture>(texture: T) { pending.add(texture); text
 
 /** A picture that is unpacked away from the page's own thread. `flip`: its bottom row first, as three.js has it by default. */
 export async function picture(url: string, flip = true): Promise<Texture> {
-    const blob = await fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); });
+    const blob = await file(url);
     const unpack = () => createImageBitmap(blob, { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     let image: ImageBitmap; try { image = await unpack(); } catch { const t = await new TextureLoader().loadAsync(url); t.flipY = flip; return soon(t); }   // an older browser
     const t = new Texture(image); t.flipY = false; t.needsUpdate = true; kept.set(t, unpack);

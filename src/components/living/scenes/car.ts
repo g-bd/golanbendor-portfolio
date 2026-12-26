@@ -1,4 +1,5 @@
 // The car (scripts/living/car.py) and the scene that drives it along the scroll rail.
+import { file } from '../files';
 import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NormalBlending, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { StageScene } from './stage';
@@ -13,7 +14,7 @@ export const RAIL_SCALE = 119 / (2 * 26 * Math.tan(8 * Math.PI / 180));
 const AXLE = 1.43, TRACK = .83, WHEEL = .35;
 type Parts = { model: Group; map: Texture; orm: Texture };
 let parts: Promise<Parts> | null = null;
-export const carParts = () => (parts ??= Promise.all([new GLTFLoader().loadAsync('/city/car.glb'), picture('/city/car-map.webp', false), picture('/city/car-orm.webp', false)])
+export const carParts = () => (parts ??= Promise.all([file('/city/car.glb').then(b => b.arrayBuffer()).then(b => new GLTFLoader().parseAsync(b, '')), picture('/city/car-map.webp', false), picture('/city/car-orm.webp', false)])
     .then(([gltf, map, orm]) => { map.colorSpace = SRGBColorSpace; [map, orm].forEach(t => { t.anisotropy = 8; }); return { model: gltf.scene, map, orm }; })
     .catch(error => { parts = null; throw error; }));
 

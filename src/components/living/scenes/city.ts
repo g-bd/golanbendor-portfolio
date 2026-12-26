@@ -2,15 +2,16 @@
 // Every building of the municipality's map is one box in its true place, direction and height; the ground is a picture
 // with the model's streets, shade and shadows in it. Close to the ride scenes/streets.ts draws the same houses in detail.
 import { LIT_WINDOWS } from './windows';
-import { BoxGeometry, BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry, Sphere, SRGBColorSpace, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry, Sphere, SRGBColorSpace, Texture, Vector3 } from 'three';
+import { file, json } from '../files';
 import { REACH } from './streets';
 import { picture } from './warm';
 
 const TILE = 90, BAY = .136, FLOOR = .14;
 export async function buildCity() {
-    const small = innerWidth < 900, get = (url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r; });
-    const [raw, plan, land0, glow] = await Promise.all([get('/city/city.bin').then(r => r.arrayBuffer()), get('/city/city.json').then(r => r.json() as Promise<{ box: number[]; coast: number[] }>), picture(`/city/city-ground${small ? '-sm' : ''}.webp`), picture('/city/city-glow.webp')]);
-    land0.colorSpace = SRGBColorSpace; [land0, glow].forEach(t => { t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; });
+    const small = innerWidth < 900;
+    const [raw, plan, land0, glow] = await Promise.all([file('/city/city.bin').then(b => b.arrayBuffer()), json<{ box: number[]; coast: number[] }>('/city/city.json'), picture('/city/city-ground-sm.webp'), picture('/city/city-glow.webp')]);
+    const fine = (t: Texture) => { t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return t; }; fine(land0).colorSpace = SRGBColorSpace; fine(glow);
     const [x0, x1, z0, z1] = plan.box, group = new Group(), shown = { value: 0 }, hole = { value: 1 }, night = { value: 1 }, time = { value: 0 }, map = { value: glow };
     const AT = `vec2 plan = vec2((vCity.x - ${x0.toFixed(1)}) / ${(x1 - x0).toFixed(1)}, 1.0 - (vCity.y - ${z0.toFixed(1)}) / ${(z1 - z0).toFixed(1)}); vec3 aux = texture2D(uAux, plan).rgb;`;
 
@@ -61,11 +62,14 @@ else {
         const g = new InstancedBufferGeometry(); g.setIndex(faces); g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal')); g.setAttribute('uv', box.getAttribute('uv')); g.setAttribute('aBox', new InstancedBufferAttribute(at, 4)); g.setAttribute('aSize', new InstancedBufferAttribute(size, 2)); g.instanceCount = list.length;
         g.boundingSphere = new Sphere(low.clone().add(high).multiplyScalar(.5), low.distanceTo(high) / 2 + 6); const block = new Mesh(g, walls); group.add(block); if (list.every(i => Math.hypot(view.getInt16(i, true) / 80 / REACH[0], view.getInt16(i + 2, true) / 80 / REACH[1]) < .84)) inner.push(block); await new Promise(done => setTimeout(done));
     }
+    let gone = false;
     return {
         group,
+        /** On large screens the ground gets its sharper picture once the scene is running. */
+        async refine() { if (small) return; const sharp = await picture('/city/city-ground.webp'); if (gone) { sharp.dispose(); return; } fine(sharp).colorSpace = SRGBColorSpace; const old = ground.map; ground.map = sharp; old?.dispose(); },
         /** `near` is how much of the middle is left to the detailed streets; `rise` lifts the town out of the ground. */
         update(t: number, visible: number, near: number, rise: number) { time.value = t; shown.value = visible; hole.value = near; inner.forEach(m => { m.visible = near <= .99; }); group.visible = visible > .004; group.scale.y = Math.max(.004, rise); },
         theme(dark: boolean) { night.value = +dark; ground.color.set(dark ? '#76838f' : '#ffffff'); walls.color.set(dark ? '#a9bccb' : '#ffffff'); sea.uniforms.uDeep.value.set(dark ? '#05202c' : '#9fd3e0').convertLinearToSRGB(); sea.uniforms.uCrest.value.set(dark ? '#17637a' : '#e2f6fa').convertLinearToSRGB(); },
-        dispose() { land0.dispose(); glow.dispose(); },
+        dispose() { gone = true; ground.map?.dispose(); glow.dispose(); },
     };
 }

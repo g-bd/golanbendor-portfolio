@@ -7,7 +7,7 @@ X, Z = 58., 78.; SIZE = (3072, 4131)
 if '--' not in sys.argv:
     import os; from PIL import Image
     a = np.load(sys.argv[1]).astype('f4'); lamp = a[..., 1]; lamp = 1 - np.exp(-lamp * 1.1 / max(1e-6, np.percentile(lamp, 97))); rgb = np.stack([np.clip(a[..., 0], 0, 1), np.clip(lamp, 0, 1), np.zeros_like(lamp)], -1)
-    Image.fromarray((rgb * 255 + .5).astype('u1')).resize((2048, 2754), Image.LANCZOS).save(f'{sys.argv[2]}/streets-light.webp', quality=80, method=6); print(os.path.getsize(f'{sys.argv[2]}/streets-light.webp') // 1024, 'KB', a[..., 0].min(), a[..., 0].max()); sys.exit()
+    Image.fromarray((rgb * 255 + .5).astype('u1')).resize((1536, 2066), Image.LANCZOS).save(f'{sys.argv[2]}/streets-light.webp', quality=62, method=6); print(os.path.getsize(f'{sys.argv[2]}/streets-light.webp') // 1024, 'KB', a[..., 0].min(), a[..., 0].max()); sys.exit()
 import bpy, bmesh
 OUT = sys.argv[sys.argv.index('--') + 1]; d = json.load(open('public/streets.json')); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 near = lambda x, z: abs(x) < X + 4 and abs(z) < Z + 4

@@ -3,6 +3,7 @@
 // archived MATSim runs: today's private cars, 100,000 shared cars to the door, 75,000 between stops. Each one
 // drives the links it really drove in the run, with the passengers it really had. One vehicle stands for ten.
 // signal.focus is the step (0…4) and signal.progress (0…5) moves the camera. One unit is 25 m, as in the ride.
+import { json } from '../files';
 import { AmbientLight, DirectionalLight, BufferAttribute, BufferGeometry, Color, CustomBlending, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicMaterial, LineLoop, LineSegments, MaxEquation, Mesh, MeshBasicMaterial, NormalBlending, OneFactor, PerspectiveCamera, Scene, ShaderMaterial, ShadowMaterial, Shape, Texture, Vector3 } from 'three';
 import { city as page } from '../cityStore';
 import { APPROACH_SCALE, buildApproach } from './approach';
@@ -16,13 +17,12 @@ import { buildStreets } from './streets';
 import { buildLife } from './life';
 
 interface Run { n: number; start: string; at: string; len: string; path: string; on?: string; evAt?: string; ev?: string }
-interface Shared { from: number; to: number; nodes: string; a: string; b: string; area: string; today: Run; door: Run }
+interface Shared { from: number; to: number; nodes: string; a: string; b: string; area: string; door: Run }
 /** On the way from the streets to the metropolis the view rests over the whole city: how far along that is, and where it looks. */
 const PAUSE = .62, TOWN = [62, -62];
 const SPEED = 18, UNIT = 50, MAP = 10;   // seconds of the morning per second here; 5 m steps per map unit (250 m); scene units per map unit
 /** The run each step shows: today's cars (0), shared to the door (1), shared between stops (2). */
 const RUNS = [1, 1, 1, 0, 2];
-const get = <T,>(url: string) => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json() as Promise<T>; });
 const bytes = (text: string) => { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out.buffer; };
 
 // From far away a vehicle is a light with a tail, always a few pixels wide.
@@ -49,7 +49,7 @@ const ROADS = /* glsl */`attribute float aFlow; varying float vFlow; void main()
 const ROADS_FRAGMENT = /* glsl */`uniform vec3 uDim; uniform vec3 uMid; uniform float uBase; varying float vFlow; void main() { gl_FragColor = vec4(mix(uDim, uMid, vFlow), uBase + (0.9 - uBase) * vFlow); }`;
 
 export async function fleetScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
-    const CAP = innerWidth < 900 ? 36 : 110, cast = await buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4, calm: 4, passers: innerWidth < 900 ? [6, 60] : [40, 240], bikes: 40 }), [data, ride, streets3d, town3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
+    const CAP = innerWidth < 900 ? 36 : 110, casting = buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4, calm: 4, passers: innerWidth < 900 ? [6, 60] : [40, 240], bikes: 40 }), [cast, data, ride, streets3d, town3d] = await Promise.all([casting, json<Shared>('/shared.json'), casting.then(buildRide), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
     const X = (n: number) => nodes[n * 2] / UNIT, Z = (n: number) => nodes[n * 2 + 1] / UNIT;
     // Links leaving each junction, in the order the file counts them.
     const first = new Int32Array(nodes.length / 2 + 1); A.forEach(a => first[a + 1]++); for (let i = 1; i < first.length; i++) first[i] += first[i - 1];
@@ -100,24 +100,29 @@ export async function fleetScene({ environment }: { environment: () => Texture }
     }
     type Moving = ReturnType<typeof build>;
     const pause = () => new Promise(done => setTimeout(done)); await pause();
-    const runs: (Moving | null)[] = [build(data.today, false), null, null]; await pause(); runs[1] = build(data.door, true); await pause();
+    const runs: (Moving | null)[] = [null, build(data.door, true), null]; await pause();
     let dark = true, asked = false;
     const tint = (run: Moving, i: number) => {
         const u = run.uniforms; u.uLow.value.copy(display(i ? (dark ? '#19a5c6' : '#0e7f9e') : palette(dark).hot)); u.uHigh.value.copy(display(i ? (dark ? '#f2fdff' : '#04303f') : (dark ? '#ffd9d4' : '#7d0a28')));
         // On the dark map the brightest light wins instead of adding up, so a crowded road keeps its colour.
         const mat = run.mesh.material; mat.blending = dark ? CustomBlending : NormalBlending; mat.blendEquation = MaxEquation; mat.blendSrc = mat.blendDst = OneFactor; u.uGlow.value = +dark; mat.needsUpdate = true;
     };
-    const fetchStops = () => { if (asked) return; asked = true; get<Run>('/shared-stops.json').then(run => { runs[2] = build(run, true); tint(runs[2], 2); }).catch(() => { asked = false; }); };
+    const fetchStops = () => { if (asked) return; asked = true; json<Run>('/shared-stops.json').then(run => { runs[2] = build(run, true); tint(runs[2], 2); }).catch(() => { asked = false; }); };
 
     // The land as a thin plate in the sea, and the road network, brighter where today's cars drive most.
     const edge = new Int16Array(bytes(data.area)), land = new Shape(), shore = new Float32Array(edge.length / 2 * 3);
     for (let i = 0; i < edge.length / 2; i++) { const x = edge[i * 2] / UNIT, z = edge[i * 2 + 1] / UNIT; if (i) land.lineTo(x, -z); else land.moveTo(x, -z); shore.set([x, -.08, z], i * 3); }
     const plate = new Mesh(new ExtrudeGeometry(land, { depth: 2.4, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -2.5, 0), [new MeshBasicMaterial({ toneMapped: false, transparent: true }), new MeshBasicMaterial({ toneMapped: false, transparent: true })]);
     const rim = new LineLoop(new BufferGeometry().setAttribute('position', new BufferAttribute(shore, 3)), new LineBasicMaterial({ transparent: true, toneMapped: false }));
-    const both = new Map<number, [number, number]>(); A.forEach((a, i) => { const b = B[i], key = Math.min(a, b) * 65536 + Math.max(a, b), old = both.get(key); if (old) old[1] += flow[i]; else both.set(key, [i, flow[i]]); });
-    const road: number[] = [], busy: number[] = []; both.forEach(([i, count]) => { road.push(X(A[i]), -.05, Z(A[i]), X(B[i]), -.05, Z(B[i])); const v = Math.min(1, Math.sqrt(count / 90)); busy.push(v, v); });
+    const both = new Map<number, number[]>(); A.forEach((a, i) => { const b = B[i], key = Math.min(a, b) * 65536 + Math.max(a, b), old = both.get(key); if (old) old.push(i); else both.set(key, [i]); });
+    const road: number[] = []; both.forEach(([i]) => { road.push(X(A[i]), -.05, Z(A[i]), X(B[i]), -.05, Z(B[i])); });
+    const busy = new BufferAttribute(new Float32Array(both.size * 2), 1);
     const roads = { uDim: { value: display('#000') }, uMid: { value: display('#000') }, uBase: { value: .4 } };
-    const network = new LineSegments(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(road), 3)).setAttribute('aFlow', new BufferAttribute(new Float32Array(busy), 1)), new ShaderMaterial({ vertexShader: ROADS, fragmentShader: ROADS_FRAGMENT, uniforms: roads, transparent: true, depthWrite: false }));
+    const network = new LineSegments(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(road), 3)).setAttribute('aFlow', busy), new ShaderMaterial({ vertexShader: ROADS, fragmentShader: ROADS_FRAGMENT, uniforms: roads, transparent: true, depthWrite: false }));
+    /** Today's cars, which also say how busy each road is. Nobody sees them before the view is high above the city. */
+    const fetchToday = () => json<Run>('/shared-today.json').then(run => { runs[0] = build(run, false); tint(runs[0], 0); let k = 0; both.forEach(links => { const v = Math.min(1, Math.sqrt(links.reduce((sum, i) => sum + flow[i], 0) / 90)); busy.array[k++] = v; busy.array[k++] = v; }); busy.needsUpdate = true; });
+    /** What the chapter can open without. A drawing that stands still has to have it all at once. */
+    const refine = async () => { for (const part of [cast.refine, fetchToday, town3d.refine]) await part().catch(() => {}); };
     [plate, rim, network].forEach((o, i) => { o.frustumCulled = false; o.renderOrder = i ? i - 3 : -9; map.add(o); });
 
     // Close to the ground, the shared cars around the ride are real little cars with their passengers inside.
@@ -134,12 +139,15 @@ export async function fleetScene({ environment }: { environment: () => Texture }
 
     // Names on the map, in map units; the last one is the sea.
     const NAMES: [number, number][] = [[-14, 0], [12, -114], [-6, 80], [-66, 124], [-62, 8]], aim = new Vector3();
+    const whole = matchMedia('(prefers-reduced-motion: reduce)').matches; if (whole) await refine();
+    let drawn = whole ? 9 : 0;
     let clock = 0, see = 0, started = false; const air = { glow: 0, ring: 0, x: 0, z: 0 }, shade: Shade = { radius: .3, power: 1.2, air };
     return {
         scene, camera, film: true, shade,
         update(f) {
             const step = clamp(Math.round(f.signal.focus ?? 0), 0, 4), want = clamp(f.signal.progress, -1, 5), narrow = f.aspect < 1, mode = RUNS[step];
             if (step > 1) fetchStops();
+            if (++drawn === 3) void refine();   // the first is drawn before the chapter is in view
             see = started && f.motion ? lerp(see, want, 1 - Math.exp(-f.dt * 3.5)) : want;
             const streets = smooth(.7, 1.3, see), city = PAUSE * smooth(1.12, 1.84, see) + (1 - PAUSE) * smooth(1.97, 2.55, see), grow = 1 + city * 3;
             clock = f.motion ? (clock + f.dt * SPEED) % WINDOW : WINDOW * .45; const seam = f.motion ? smooth(0, 14, clock) * smooth(WINDOW, WINDOW - 14, clock) : 1;
