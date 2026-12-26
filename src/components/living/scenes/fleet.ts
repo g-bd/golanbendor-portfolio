@@ -12,6 +12,7 @@ import { buildCast } from './models';
 import { buildRide, follow, RIDER_TINTS } from './ride';
 import { buildCity } from './city';
 import { buildStreets } from './streets';
+import { buildLife } from './life';
 
 interface Run { n: number; start: string; at: string; len: string; path: string; on?: string; evAt?: string; ev?: string }
 interface Shared { from: number; to: number; nodes: string; a: string; b: string; area: string; today: Run; door: Run }
@@ -47,13 +48,13 @@ const ROADS = /* glsl */`attribute float aFlow; varying float vFlow; void main()
 const ROADS_FRAGMENT = /* glsl */`uniform vec3 uDim; uniform vec3 uMid; uniform float uBase; varying float vFlow; void main() { gl_FragColor = vec4(mix(uDim, uMid, vFlow), uBase + (0.9 - uBase) * vFlow); }`;
 
 export async function fleetScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
-    const CAP = innerWidth < 900 ? 24 : 56, cast = await buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4, calm: 4 }), [data, ride, streets3d, town3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
+    const CAP = innerWidth < 900 ? 24 : 56, cast = await buildCast(environment(), { cars: CAP + 1, far: CAP, standing: 4, calm: 4, passers: innerWidth < 900 ? [6, 60] : [40, 240], bikes: 40 }), [data, ride, streets3d, town3d] = await Promise.all([get<Shared>('/shared.json'), buildRide(cast), buildStreets(), buildCity()]), nodes = new Int16Array(bytes(data.nodes)), A = new Uint16Array(bytes(data.a)), B = new Uint16Array(bytes(data.b)), WINDOW = data.to - data.from - 20;
     const X = (n: number) => nodes[n * 2] / UNIT, Z = (n: number) => nodes[n * 2 + 1] / UNIT;
     // Links leaving each junction, in the order the file counts them.
     const first = new Int32Array(nodes.length / 2 + 1); A.forEach(a => first[a + 1]++); for (let i = 1; i < first.length; i++) first[i] += first[i - 1];
     const leave = new Int32Array(A.length), fill = first.slice(); A.forEach((a, i) => { leave[fill[a]++] = i; });
 
-    const approach = await buildApproach(ride.at), scene = new Scene(), camera = new PerspectiveCamera(30, 1, 5, 3000), rig = lights(scene, 46, [-40, 70, 26]), map = new Group();
+    const life = buildLife(streets3d.blocks, streets3d.planted, ride.streets, ride.route), approach = await buildApproach(ride.at), scene = new Scene(), camera = new PerspectiveCamera(30, 1, 5, 3000), rig = lights(scene, 46, [-40, 70, 26]), map = new Group();
     map.scale.setScalar(MAP); map.position.set(-ride.at[0] * MAP, 0, -ride.at[1] * MAP); map.add(approach.group); scene.add(map, town3d.group, streets3d.group, ride.group, cast.group); scene.traverse(o => { if ((o as Mesh).material instanceof ShadowMaterial) o.visible = false; });   // the streets take the shadows themselves
     const pixel = { value: 1 }, fade = { value: 1 }, halo = { value: .3 }, strip = new BufferGeometry();
     strip.setAttribute('position', new BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, -.5, 0, 1, .5, 0, 1]), 3)); strip.setIndex([0, 2, 1, 1, 2, 3]);
@@ -150,6 +151,8 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             // The way in: 0 is the map of the chapter before, 1 is beside the car. The town grows out of the map on the way down.
             const into = f.motion ? clamp(see + 1) : 1, fall = smooth(.06, 1, into), town = smooth(.34, .62, into), rise = smooth(.4, .84, into); f.signal.arrive?.(smooth(0, .05, into), smooth(.6, .92, into)); f.signal.over = into > .001 ? 1 : 0;
             const high = camera.position.y * 1.3 / (narrow ? 1.7 : 1), detail = 1 - smooth(75, 150, high), ground = (1 - smooth(PAUSE + .02, PAUSE + .17, city)) * town; town3d.update(f.t, ground, detail, rise); streets3d.update(ground * detail, rise, ride.at3, smooth(.7, 1, into) * (1 - streets), camera.position.y * 1.3, camera.position); (plate.material as MeshBasicMaterial[]).forEach(m => { m.opacity = smooth(.12, .4, into); }); plate.visible = into > .12; rim.material.opacity = .8 * (1 - ground); rim.visible = ground < .99 && into > .5; network.visible = into > .5; ride.group.visible = city < .42 && into > .3; if (ride.group.visible) ride.step(f, lerp(1, 2.1, streets) * grow * (1 - smooth(.18, .4, city)), 1 - smooth(.12, .4, city));
+            // People out in the streets, once the town stands and until the view is too wide to see them.
+            life.step(cast, f.motion ? f.dt : 0, ride.look, ride.at3, ride.heading(), lerp(8.5, narrow ? 24 : 34, streets), smooth(.86, 1, into) * (1 - smooth(.06, .26, city)) * +(ride.group.visible), 1 + streets * .35);
             cast.end(); f.signal.tell?.(ride.state);
             if (!started || !f.motion) aim.copy(ride.look); else aim.lerp(ride.look, 1 - Math.exp(-f.dt * 16)); started = true; follow(rig.key, city > .4 ? ride.look : aim, lerp(6.5, 40, streets));
             // One move: the distance grows evenly to the eye, and the aim slides to the middle of the map only as fast as the view widens.
@@ -174,7 +177,7 @@ export async function fleetScene({ environment }: { environment: () => Texture }
         rest: ride.reset,
         theme(isDark) {
             dark = isDark; const [top, side] = plate.material as MeshBasicMaterial[]; top.color.set(dark ? '#090f14' : '#dde7eb'); side.color.set(dark ? '#10313c' : '#b4c8d0');
-            rig.theme(dark); if (dark) { rig.key.intensity = 1.35; scene.traverse(o => { if (o instanceof DirectionalLight && o !== rig.key) { o.color.set('#4f8fb0'); o.intensity = .35; } }); } ride.theme(dark); streets3d.theme(dark); town3d.theme(dark); approach.theme(dark); cast.theme(dark); hull.set(dark ? '#dcebf0' : '#ffffff'); rim.material.color.set(dark ? '#2b7f93' : '#7fa5b3'); halo.value = dark ? .2 : .06;
+            rig.theme(dark); if (dark) { rig.key.intensity = 1.35; scene.traverse(o => { if (o instanceof DirectionalLight && o !== rig.key) { o.color.set('#4f8fb0'); o.intensity = .35; } }); } ride.theme(dark); streets3d.theme(dark); town3d.theme(dark); approach.theme(dark); cast.theme(dark); life.theme(dark); hull.set(dark ? '#dcebf0' : '#ffffff'); rim.material.color.set(dark ? '#2b7f93' : '#7fa5b3'); halo.value = dark ? .2 : .06;
             roads.uDim.value.copy(display(dark ? '#1d3641' : '#b9cad2')); roads.uMid.value.copy(display(dark ? '#3d7f92' : '#7f9fac')); roads.uBase.value = dark ? .45 : .5;
             RIDER_TINTS[dark ? 'dark' : 'light'].forEach((tone, i) => tints[i].set(tone));
             runs.forEach((run, i) => run && tint(run, i));

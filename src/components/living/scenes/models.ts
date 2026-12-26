@@ -4,6 +4,7 @@
 import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DataTexture, DynamicDrawUsage, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RGBAFormat, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carParts } from './car';
+import { bicycle } from './life';
 import { breather, picture } from './warm';
 
 type Packed = { p: string; n: string; c?: string; u?: string; b?: string; w?: string; i: string };
@@ -59,7 +60,7 @@ const clip = (material: Material, edge: Vector2, first?: Material['onBeforeCompi
     return material;
 };
 /** How people move: every point follows up to four bones of its skeleton. uMoves holds the skeletons, a row for each moment; the last row of a movement is its first again.
-    aMove: where in the walk they are (0…1), how much of it they walk, a number of the person's own, and whose skeleton with what it does while it waits (4 × who + 0 stands, 1 hails, 2 sits).
+    aMove: where in the walk they are (0…1), how much of it they walk, a number of the person's own, and whose skeleton with what it does while it waits (4 × who + 0 stands, 1 hails, 2 sits, 3 cycles, where the first number is the turn of the cranks).
     aCoat.w: how far they have sat down. uLife is the time, which moves those who only wait. */
 const STRIDE = (m: Moves) => { const f = Object.values(m.frames), rows = f.reduce((a, b) => a + b + 1, 0), from = f.map((_, i) => f.slice(0, i).reduce((a, b) => a + b + 1, 0)); return /* glsl */`
 attribute vec4 aMove; attribute vec4 aBone; attribute vec4 aHold; uniform float uLife; uniform highp sampler2D uMoves;
@@ -69,9 +70,12 @@ void bones(inout mat4 sum, float row, float much) {
 }
 void stride(inout vec3 p, inout vec3 n) {
     float whose = floor(aMove.w / 4.0), what = aMove.w - whose * 4.0, first = whose * ${rows.toFixed(1)}, own = fract(aMove.z * 0.377), pace = aMove.y, sat = what > 1.5 ? 0.0 : aCoat.w; mat4 all = mat4(0.0);
+    if (what > 2.5) bones(all, first + ${from[4]}.0 + aMove.x * ${f[4]}.0, 1.0);
+    else {
     vec2 wait = what < 0.5 ? vec2(${from[1]}.0, ${f[1]}.0) : what < 1.5 ? vec2(${from[2]}.0, ${f[2]}.0) : vec2(${from[3]}.0, ${f[3]}.0);
     bones(all, first + wait.x + fract(uLife / (what > 0.5 && what < 1.5 ? 4.6 : 8.0 + own * 3.0) + own) * wait.y, (1.0 - pace) * (1.0 - sat));
     bones(all, first + aMove.x * ${f[0]}.0, pace * (1.0 - sat)); bones(all, first + ${from[3]}.0 + own * ${f[3]}.0, sat);
+    }
     p = (vec4(p, 1.0) * all).xyz; n = normalize((vec4(n, 0.0) * all).xyz);
 }`; };
 /** Teaches a standard material to read the vertex colours and the instance's own colour. */
@@ -163,7 +167,7 @@ export type Cast = Awaited<ReturnType<typeof buildCast>>;
 /** How many radians of the step somebody has turned after walking so many metres. */
 export const steps = (metres: number) => metres * Math.PI / .72;
 /** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
-export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
+export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; passers?: [near: number, far: number]; bikes?: number; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
     const { shapes, dress, moves, skeletons } = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 }, life = { value: 0 }, rim = { value: new Color() }, walking: Walk = { code: STRIDE(moves), uniforms: { uLife: life, uMoves: { value: skeletons } } }, striding = shadowOf(walking);
     const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = dressed(new MeshStandardMaterial({ roughness: .78, envMap: environment, envMapIntensity: .3 }), dress, inner, walking, rim, edge);
@@ -175,13 +179,15 @@ export async function buildCast(environment: Texture, room: { cars: number; far?
         const mesh = new InstancedMesh(g, material, count); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = 5; mesh.count = 0; if (move) mesh.customDepthMaterial = striding; group.add(mesh); return { mesh, coat, move, whose };
     };
     type Part = ReturnType<typeof part>;
-    const crowd = room.low || room.plain ? innerWidth < 900 ? 'far' : 'crowd' : 'near', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (does: 'stand' | 'hail' | 'sit', name: 'near' | 'crowd' | 'far', count: number) => ['a', 'b', 'c', 'd'].map((k, i) => part(`${name}-${k}`, count, cloth, name !== 'far' || does !== 'sit', i * 4 + { stand: 0, hail: 1, sit: 2 }[does])), distant = room.far ? part('car-far', room.far, shell) : null, sit = four('sit', room.low || room.plain ? 'far' : 'near', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('sit', 'far', room.far * 2) : sit, up = four(room.low ? 'stand' : 'hail', crowd, room.standing); roof.mesh.renderOrder = 8;
+    const crowd = room.low || room.plain ? innerWidth < 900 ? 'far' : 'crowd' : 'near', body = part('car', room.cars - (room.far ?? 0), shell), wheel = part('wheel', room.cars * 4, shell, !room.far), roof = part('glass', room.cars, glass, false), four = (does: 'stand' | 'hail' | 'sit' | 'bike', name: 'near' | 'crowd' | 'far', count: number) => ['a', 'b', 'c', 'd'].map((k, i) => part(`${name}-${k}`, count, cloth, name !== 'far' || does !== 'sit', i * 4 + { stand: 0, hail: 1, sit: 2, bike: 3 }[does])), distant = room.far ? part('car-far', room.far, shell) : null, sit = four('sit', room.low || room.plain ? 'far' : 'near', (room.cars - (room.far ?? 0)) * 4), back = room.far ? four('sit', 'far', room.far * 2) : sit, up = four(room.low ? 'stand' : 'hail', crowd, room.standing); roof.mesh.renderOrder = 8;
     const panes = ['a', 'b'].map(k => part(`car-pane-${k}`, room.cars, glass, false)), doors = ['a', 'b'].map(k => part(`car-door-${k}`, room.cars, shell)), kept = room.private ? await privateCars(environment, edge, glow) : null, own = kept ? [...kept.skins.map(g => part(g, room.private!, kept.paint)), ...kept.plain.map(g => part(g, room.private!, shell)), part(kept.wheel, room.private! * 4, shell)] : [];
     const buses = room.buses ?? 0, bus = buses ? [part('bus', buses, shell), part('bus-glass', buses, glass, false), part('bus-leaf', buses * 4, shell), part('bus-pane', buses * 4, glass, false), part('bus-wheel', buses * 4, shell)] : [], onBus = buses ? four('sit', 'far', buses * 14) : []; [bus[1], bus[3], ...panes].forEach(p => { if (p) p.mesh.renderOrder = 8; });
     const calm = room.calm ? four('stand', crowd, room.calm) : up; let away = false;
+    // Those who only pass by, on foot and on bicycles: a lighter figure near, the lightest further away.
+    const pass = room.passers ? [four('stand', innerWidth < 900 ? 'far' : 'crowd', room.passers[0]), four('stand', 'far', room.passers[1])] : [], wheels = room.bikes ? bicycle() : null, bikes = wheels ? [part(wheels.frame, room.bikes!, shell), part(wheels.cranks, room.bikes!, shell, false)] : [], cyclists = room.bikes ? [four('bike', innerWidth < 900 ? 'far' : 'crowd', room.bikes), four('bike', 'far', room.bikes)] : [];
     const beams = part('beam', room.cars + (room.private ?? 0) + (room.buses ?? 0), beam, false); beams.mesh.renderOrder = 3; let lit = true;
     const pool = (long: number, nose: number) => { if (lit) add(beams, m.compose(at.set(0, .03, nose + long / 2), q.identity(), size.set(long * .75, 1, long)).premultiply(base), plain); };
-    const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...panes, ...doors, ...onBus, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), plain = new Color(1, 1, 1);
+    const all = [body, ...(distant ? [distant, ...back] : []), wheel, roof, ...panes, ...doors, ...onBus, ...sit, ...up, ...(calm === up ? [] : calm), ...own, ...bus, ...pass.flat(), ...bikes, ...cyclists.flat(), beams], m = new Matrix4(), base = new Matrix4(), q = new Quaternion(), roll = new Quaternion(), at = new Vector3(), size = new Vector3(), Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1), plain = new Color(1, 1, 1);
     // Everybody's own step is a little longer or shorter.
     const round = (phase: number, kind: number) => { const k = phase * .72 / Math.PI / moves.stride[kind & 3]; return k - Math.floor(k); };
     const add = (p: Part, matrix: Matrix4, coat: Color, extra = 0, phase = 0, stride = 0, who = 0) => { const i = p.mesh.count; if (i >= p.mesh.instanceMatrix.count) return; p.mesh.setMatrixAt(i, matrix); p.coat.setXYZW(i, coat.r, coat.g, coat.b, extra); p.move?.setXYZW(i, phase, stride, who, p.whose); p.mesh.count = i + 1; };
@@ -212,6 +218,13 @@ export async function buildCast(environment: Texture, room: { cars: number; far?
         stand(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, sat = 0) { if (scale < .005) return; add(up[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat, sat, round(phase, kind), pace, kind * 1.9 + coat.b * 5); },
         /** Somebody who is only passing by, with both arms down. */
         walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, sat = 0) { if (scale < .005) return; add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat, sat, round(phase, kind), pace, kind * 1.9 + coat.b * 5); },
+        /** Somebody in the street, further than the passengers of the scene: `off` picks the lightest figure. */
+        passer(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase: number, off: boolean) { if (scale < .005) return; add(pass[+off][kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.setScalar(scale)), coat, 0, round(phase, kind), 1, kind * 1.9 + coat.b * 5); },
+        /** Somebody on a bicycle that has gone so many `metres`, leaning into the bend. */
+        bike(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, paint: Color, metres: number, lean: number, off: boolean) {
+            if (scale < .005) return; base.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading).multiply(roll.setFromAxisAngle(Z, lean)), size.setScalar(scale)); const turn = metres / 4.6, k = turn - Math.floor(turn);
+            add(bikes[0], base, paint); add(bikes[1], m.compose(at.set(0, .29, -.02), roll.setFromAxisAngle(X, k * Math.PI * 2), size.setScalar(1)).premultiply(base), plain); add(cyclists[+off][kind & 3], base, coat, 0, k, 1, kind);
+        },
         end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; if (p.move) p.move.needsUpdate = true; }); },
         theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.value = dark ? .24 : .02; rim.value.set(dark ? '#8fe6ff' : '#fff1dc').multiplyScalar(dark ? 1.5 : .9); cloth.envMapIntensity = dark ? .4 : .35; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
     };

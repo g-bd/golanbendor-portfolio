@@ -2,6 +2,7 @@
 // the model's; the houses are the city's own, with their true outline and height (Tel Aviv-Yafo municipality); trees and
 // lamps are drawn. Facades and roofs are modelled in Blender (scripts/living/facades.py),
 // and so is the light on the ground (streets-light.py). At night the windows and lamps are lit. One unit is 25 m.
+import { LIT_WINDOWS } from './windows';
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataArrayTexture, DoubleSide, ExtrudeGeometry, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NoColorSpace, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, Shape, ShapeGeometry, ShapeUtils, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLProgramParametersWithUniforms } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { noise } from './kit';
@@ -75,7 +76,7 @@ diffuseColor.rgb *= mix(0.42, 1.0, falls.r);`).replace('#include <emissivemap_fr
         Object.assign(shader.uniforms, { uColours: { value: colours }, uRelief: { value: relief }, uWindows: { value: windows }, uSky: sky });
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFace; attribute vec3 aKind; varying vec4 vFace; flat varying vec3 vKind; varying vec3 vOut; varying vec3 vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = aFace; vKind = aKind; vOut = normal; vEye = cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz;');
         // aFace: along the wall, up it, the house's own number, and its height (or -1 on the roof, -2 on the parapet). aKind: facade, ground floor, roof.
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec4 vFace; flat varying vec3 vKind; varying vec3 vOut; varying vec3 vEye; uniform sampler2DArray uColours; uniform sampler2DArray uRelief; uniform sampler2DArray uWindows; uniform vec3 uSky; vec3 litGlass; vec3 bend; float glassy; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec4 vFace; flat varying vec3 vKind; varying vec3 vOut; varying vec3 vEye; uniform sampler2DArray uColours; uniform sampler2DArray uRelief; uniform sampler2DArray uWindows; uniform vec3 uSky; vec3 litGlass; vec3 bend; float glassy; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + LIT_WINDOWS)
             .replace('#include <map_fragment>', `#include <map_fragment>
 float number = floor(vFace.z + 0.5), pick = hash(vec3(number, 1.0, 2.0)); litGlass = vec3(0.0); bend = vec3(0.5, 0.5, 0.0); glassy = 0.0;
 vec3 plaster = pick < 0.5 ? vec3(1.0, 0.99, 0.96) : pick < 0.68 ? vec3(0.98, 0.91, 0.79) : pick < 0.8 ? vec3(0.93, 0.83, 0.72) : pick < 0.9 ? vec3(0.86, 0.88, 0.88) : vec3(0.97, 0.84, 0.76); if (vKind.x > 2.5) plaster = mix(vec3(1.0), plaster, 0.25);
@@ -89,9 +90,9 @@ if (vFace.w < 0.0) {
         if (level < 1.0) { layer = 6.0; s = vec2(uv.x + floor(pick * 4.0) * 0.25, (vKind.y + clamp(cell.y, 0.03, 0.97)) * 0.25); }
         vec3 c = textureGrad(uColours, vec3(s, layer), gx, gy).rgb; bend = textureGrad(uRelief, vec3(s, layer), gx, gy).rgb; glassy = bend.b;
         diffuseColor.rgb = c * mix(plaster, vec3(1.0), glassy) * mix(0.66, 1.0, smoothstep(0.0, 0.2, vFace.y));
-        float lit = hash(vec3(floor(cell.x), level, number)); lit = level < 1.0 ? 0.85 : step(vKind.x > 3.5 ? 0.5 : 0.46, lit) * (0.5 + 0.5 * lit);
-        lit = mix(lit, level < 1.0 ? 0.5 : 0.36, smoothstep(0.28, 0.75, max(fwidth(cell.x), fwidth(cell.y)))) * (vKind.x > 3.5 ? 0.6 : 1.0);   // far away, windows blend into one glow
-        if (uNight > 0.0) litGlass = textureGrad(uWindows, vec3(s, layer), gx, gy).rgb * lit * (level < 1.0 ? 1.1 : 1.5) + diffuseColor.rgb * vec3(1.0, 0.6, 0.3) * 0.26 * exp(-vFace.y * 9.0);
+        // Shops and entrances stay lit; above them the homes. Far away, windows blend into the glow of their building.
+        float away = smoothstep(0.2, 0.62, max(fwidth(cell.x), fwidth(cell.y))); vec3 lit = level < 1.0 ? vec3(mix(0.35 + 0.6 * hash(vec3(floor(cell.x * 0.34), 2.0, number)), 0.42, away)) : litWindows(cell, number, step(3.5, vKind.x), away) * 1.9;
+        if (uNight > 0.0) litGlass = textureGrad(uWindows, vec3(s, layer), gx, gy).rgb * lit + diffuseColor.rgb * vec3(1.0, 0.6, 0.3) * 0.26 * exp(-vFace.y * 9.0);
     }
 }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
@@ -109,7 +110,8 @@ if (vFace.w < 0.0) {
     for (const list of tiles.values()) {
         const P: number[] = [], N: number[] = [], F: number[] = [], K: number[] = [], I: number[] = [], M: number[] = [];
         for (const i of list) {
-            await pause(); const kind = H[i] % 10, near = H[i] > 9, front = H[i + 1], roof = H[i + 2], h = H[i + 3] / 100, n = H[i + 4], seed = i % 997, tall = h + .035, ring: Vector2[] = [];
+            // Neighbours overlap a little and many are equally high. A hand's breadth of difference keeps their roofs from flickering through each other.
+            await pause(); const kind = H[i] % 10, near = H[i] > 9, front = H[i + 1], roof = H[i + 2], h = H[i + 3] / 100 + i * .618034 % 1 * .012, n = H[i + 4], seed = i % 997, tall = h + .035, ring: Vector2[] = [];
             for (let k = 0, x = 0, z = 0; k < n; k++) { x += H[i + 5 + k * 2]; z += H[i + 6 + k * 2]; ring.push(new Vector2(x / 100, z / 100)); }
             if (ShapeUtils.area(ring) < 0) ring.reverse();
             const mx = ring.reduce((s, p) => s + p.x, 0) / n, mz = ring.reduce((s, p) => s + p.y, 0) / n, wide = ring.reduce((s, p) => s + Math.hypot(p.x - mx, p.y - mz), 0) / n; middles.push(mx, mz, wide, tall); const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, w: number) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(u, v, seed, w); K.push(kind, front, roof); M.push(mx, mz, wide, tall); return P.length / 3 - 1; };
@@ -136,13 +138,13 @@ if (vFace.w < 0.0) {
     // Instanced things, tiled the same way. The tiles share one shape.
     const shared = (g: BufferGeometry) => { const same = new BufferGeometry(); Object.entries(g.attributes).forEach(([name, a]) => same.setAttribute(name, a)); same.setIndex(g.index); return same; };
     const scatter = async (g: BufferGeometry, material: Material, list: Matrix4[], casts: boolean, order = 0, into?: InstancedMesh[], middle?: (x: Matrix4) => number[]) => { const sets = new Map<string, Matrix4[]>(); list.forEach(x => { const key = `${Math.floor(x.elements[12] / TILE)},${Math.floor(x.elements[14] / TILE)}`, l = sets.get(key); if (l) l.push(x); else sets.set(key, [x]); }); for (const l of sets.values()) { await pause(); const shape = middle ? shared(g).setAttribute('aMid', new InstancedBufferAttribute(new Float32Array(l.flatMap(middle)), 4)) : g, mesh = new InstancedMesh(shape, material, l.length); l.forEach((x, i) => mesh.setMatrixAt(i, x)); mesh.computeBoundingSphere(); mesh.castShadow = casts; mesh.receiveShadow = casts; mesh.renderOrder = order; group.add(mesh); into?.push(mesh); } };
-    // On the roofs: solar water heaters, stair heads, air conditioners and pergolas. The colour of each piece is in its vertices.
+    // On the roofs: solar water heaters, stair heads, air conditioners and pergolas, with a mat on top because slats thinner than a pixel would flicker. The colour of each piece is in its vertices.
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, tone: string, tilt = 0) => tinted(new BoxGeometry(w, h, d).rotateX(tilt).translate(x, y + h / 2, z), tone), tinted = (g: BufferGeometry, tone: string) => { const c = new Color(tone), n = g.getAttribute('position').count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); return g.setAttribute('color', new BufferAttribute(a, 3)); };
     const heater = city(new MeshStandardMaterial({ roughness: .5, vertexColors: true }), undefined, 'fixed', close), kinds = [
         mergeGeometries([tinted(new CylinderGeometry(.017, .017, .075, small ? 5 : 8).rotateZ(Math.PI / 2).translate(0, .062, -.03), '#f2f4f4'), box(.078, .006, .075, 0, .028, .02, '#16283c', .6), box(.004, .05, .004, -.03, 0, -.03, '#8b9296'), box(.004, .05, .004, .03, 0, -.03, '#8b9296')])!,
         mergeGeometries([box(.13, .115, .16, 0, 0, 0, '#ebe7de'), box(.145, .008, .175, 0, .115, 0, '#d3cfc6'), box(.036, .078, .004, .02, 0, .081, '#5b6a70')])!,
         mergeGeometries([box(.045, .036, .02, -.03, 0, 0, '#d9dcdc'), box(.045, .036, .02, .03, 0, 0, '#d9dcdc'), box(.045, .036, .02, 0, 0, .045, '#c9cdcd'), box(.034, .028, .002, -.03, .004, .011, '#3d4447'), box(.034, .028, .002, .03, .004, .011, '#3d4447')])!,
-        mergeGeometries([...[-.09, .09].flatMap(x => [-.06, .06].map(z => box(.007, .09, .007, x, 0, z, '#8a5c3a'))), ...Array.from({ length: 9 }, (_, i) => box(.2, .006, .008, 0, .09, -.064 + i * .016, '#a06f48')), box(.06, .03, .03, -.07, 0, .085, '#4f7a41'), box(.09, .022, .05, .02, 0, 0, '#d8b98d')])!,
+        mergeGeometries([...[-.09, .09].flatMap(x => [-.06, .06].map(z => box(.007, .09, .007, x, 0, z, '#8a5c3a'))), box(.2, .005, .14, 0, .09, 0, '#a5764f'), ...[-.05, 0, .05].map(z => box(.21, .008, .012, 0, .094, z, '#8a5c3a')), box(.06, .03, .03, -.07, 0, .085, '#4f7a41'), box(.09, .022, .05, .02, 0, 0, '#d8b98d')])!,
     ];
     const tops: Matrix4[][] = [[], [], [], []]; for (let i = 0; i < data.tops.length; i += 5) tops[data.tops[i]].push(m.compose(at.set(data.tops[i + 1] / 100, data.tops[i + 3] / 100, data.tops[i + 2] / 100), q.setFromAxisAngle(up, data.tops[i] ? -data.tops[i + 4] / 100 : .35), size.setScalar(1)).clone()); 
     // What stands on a roof goes down with its house: the nearest one of the right height.
@@ -176,7 +178,7 @@ diffuseColor.rgb *= mix(vec3(0.82, 0.95, 0.72), vec3(1.16, 1.06, 0.86), vTree) *
     const glow = new Group(); { const before = group.children.length; await scatter(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), pool, lamps, false, 1); group.children.slice(before).forEach(c => glow.add(c)); group.add(glow); }
 
     return {
-        group,
+        group, blocks: data.blocks, planted: data.trees,
         dispose() { [colours, relief, windows, light].forEach(t => t.dispose()); },
         /** `rise` lifts the town out of the ground; `near` opens the view to the car at `at`; from a `distance`, what is too small to see is left out. */
         update(visible: number, rise = 1, at?: Vector3, near = 0, distance = 0, from?: Vector3) { if (from) eye.value.copy(from); const far = small ? 22 : 26; close.value = visible * Math.min(1, Math.max(0, (far * 1.5 - distance) / (far * .5))); details.forEach(d => { d.visible = close.value > .004; }); leafy.forEach(d => { d.castShadow = distance < far * (small ? 1 : 3); });

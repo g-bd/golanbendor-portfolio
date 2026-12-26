@@ -8,7 +8,7 @@ import type { Frame } from './stage';
 import { clamp, display, lerp, smooth } from './kit';
 import { SEATS, steps, type Cast } from './models';
 
-interface Ride { length: number; at: [number, number]; route: [t: number, x: number, z: number][]; riders: [on: number, off: number, x: number, z: number, x2: number, z2: number][] }
+interface Ride { length: number; at: [number, number]; route: [t: number, x: number, z: number][]; riders: [on: number, off: number, x: number, z: number, x2: number, z2: number][]; streets: number[][] }
 /** The car is drawn about five times larger than life, just wide enough for its lane. It starts shortly before the third pickup. */
 const SCALE = 25, SPEED = 30, CAR = .22, HOLD = 150, START = 575, LANE = .16;
 /** One colour per passenger. */
@@ -54,7 +54,7 @@ export async function buildRide(cast: Cast) {
     });
     const pos = new Vector3(), ahead = new Vector3(), look = new Vector3(), before = new Vector3(), spot = new Vector3(), paint = new Color(), state = [0, 0, 0, 0]; let clock = START, heading = 0, turned = 0, first = true;
     return {
-        group, at: data.at, look, at3: pos, state, reset: () => { first = true; },
+        group, at: data.at, streets: data.streets, route: data.route as number[][], heading: () => heading, look, at3: pos, state, reset: () => { first = true; },
         /** Moves the trip on and adds its car and people to the cast. `size` enlarges them, `lines` fades the lines. */
         step(f: Frame, size = 1, lines = 1) {
             // Time slows down around every pickup and drop-off, so they can be watched.
@@ -90,8 +90,12 @@ export async function buildRide(cast: Cast) {
     };
 }
 
+/** From the ground to the light, and the two directions of its shadow picture. */
+const SUN = new Vector3(-40, 70, 26), ACROSS = new Vector3(0, 1, 0).cross(SUN).normalize(), ALONG = SUN.clone().normalize().cross(ACROSS), held = new Vector3();
 /** Keeps the key light, and so the shadow it casts, over the car. `reach` is how far around it shadows are drawn. */
 export function follow(key: DirectionalLight, look: Vector3, reach: number) {
-    key.position.set(look.x - 40, 70, look.z + 26); key.target.position.copy(look); key.target.updateMatrixWorld();
+    // It moves by whole points of the shadow picture, or the edges of every shadow would shiver while the car drives.
+    const dot = reach * 2 / key.shadow.mapSize.x, snap = (v: Vector3) => { const d = look.dot(v); held.addScaledVector(v, Math.round(d / dot) * dot - d); }; held.copy(look); snap(ACROSS); snap(ALONG);
+    key.position.copy(held).add(SUN); key.target.position.copy(held); key.target.updateMatrixWorld();
     const c = key.shadow.camera; if (Math.abs(c.right - reach) / reach > .02) { Object.assign(c, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 84 + reach * 1.5 }); c.updateProjectionMatrix(); key.shadow.normalBias = Math.max(.018, reach * .0022); key.shadow.bias = -.0002; }
 }

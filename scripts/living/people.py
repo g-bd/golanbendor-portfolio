@@ -1,10 +1,11 @@
 """The four passengers: public/ride-people.json (their shapes and how they move), ride-people.webp (what they look like) and ride-people-n.webp (their relief).
    python scripts/living/people.py            works on all four at once, each in its own Blender, then packs them
+   python scripts/living/people.py poses      only poses them again (seconds), then packs them
    python scripts/living/people.py pack       only packs what is in .audit/people
 They are characters of grab3d.com, given to the public domain (CC0): "man", "woman", "woman-in-sweater" and "hoodie-teen". Each comes as
 a detailed figure (grab3d.com/dl/<name>/<name>.glb) and as one with a skeleton and a walk (grab3d.com/dl/<name>-rigged/<name>-rigged.glb);
 both are expected in .audit/grab3d. Here the detailed one, with the light in its folds, is baked onto a light copy that takes the skeleton;
-standing, hailing and sitting are posed below. The page moves the skeletons itself. The relief picture keeps x and y of the normal in red and
+standing, hailing, sitting and cycling are posed below. The page moves the skeletons itself. The relief picture keeps x and y of the normal in red and
 green, and in blue which parts take the passenger's own colour (1) and which are skin (a half). Metres; they face +z, y is up."""
 import json, math, os, subprocess, sys
 import numpy as np
@@ -14,7 +15,9 @@ WHO = {'a': 'man', 'b': 'woman', 'c': 'woman-in-sweater', 'd': 'hoodie-teen'}
 SIZES = {'near': 18000, 'crowd': 4000, 'far': 1700}
 BONES = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'Spine02', 'Spine01', 'Spine', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'neck', 'Head']
 UP = {'Hips': None, 'LeftUpLeg': 'Hips', 'LeftLeg': 'LeftUpLeg', 'LeftFoot': 'LeftLeg', 'LeftToeBase': 'LeftFoot', 'RightUpLeg': 'Hips', 'RightLeg': 'RightUpLeg', 'RightFoot': 'RightLeg', 'RightToeBase': 'RightFoot', 'Spine02': 'Hips', 'Spine01': 'Spine02', 'Spine': 'Spine01', 'LeftShoulder': 'Spine', 'LeftArm': 'LeftShoulder', 'LeftForeArm': 'LeftArm', 'LeftHand': 'LeftForeArm', 'RightShoulder': 'Spine', 'RightArm': 'RightShoulder', 'RightForeArm': 'RightArm', 'RightHand': 'RightForeArm', 'neck': 'Spine', 'Head': 'neck'}
-FRAMES = {'walk': 25, 'idle': 32, 'hail': 32, 'sit': 32}
+FRAMES = {'walk': 25, 'idle': 32, 'hail': 32, 'sit': 32, 'bike': 24}
+# The bicycle of scenes/life.ts: its bottom bracket, the length of its cranks, and where the hands hold it.
+BRACKET, CRANK, GRIP = (.29, -.02), .165, (.27, 1.06, .36)
 
 def pack():
     import base64
@@ -75,6 +78,12 @@ def clip(kind, rest):
             for x, side in ((1, 'Left'), (-1, 'Right')):
                 knee = L('UpLeg')[1] - L('Leg')[1]; ankle = np.array((x * (.125 + .015 * (x > 0)), L('Foot')[1] + .02, p.P['Hips'][2] + knee * .97 + .03 * x)); p.reach(f'{side}UpLeg', f'{side}Leg', f'{side}Foot', ankle, (x * .16, 1, .55)); p.R[f'{side}Foot'] = turn((0, 1, 0), x * 7); p.set(f'{side}Shoulder')
                 p.reach(f'{side}Arm', f'{side}ForeArm', f'{side}Hand', (x * .105, seat + .135 * tall, p.P['Hips'][2] + .26 * tall), (x * .8, -.25, -.65), x * 104, turn((0, 0, 1), 0)); p.R[f'{side}Hand'] = turn((1, 0, 0), 14) @ p.R[f'{side}Hand']
+        elif kind == 'bike':
+            # One turn of the cranks. The saddle is as high as these legs need it.
+            leg = np.linalg.norm(L('UpLeg') - L('Leg')) + np.linalg.norm(L('Leg') - L('Foot')); hip = np.array((0, BRACKET[0] - CRANK + .1 + leg * .95, -.24)); p = Pose(rest, (0, hip[1] - L('UpLeg')[1], hip[2] - L('UpLeg')[2])); p.set('Hips', turn((0, 0, 1), 1.6 * c1) @ turn((1, 0, 0), 9)); p.set('Spine02', turn((1, 0, 0), 5)).set('Spine01', turn((1, 0, 0), 5)).set('Spine', turn((1, 0, 0), 4) @ turn((0, 0, 1), -1.4 * c1)).set('neck', turn((1, 0, 0), -8)).set('Head', turn((1, 0, 0), -10))
+            for x, side in ((1, 'Left'), (-1, 'Right')):
+                a_ = t + (0 if x > 0 else math.pi); tip = 12 * math.sin(a_ - .6); p.reach(f'{side}UpLeg', f'{side}Leg', f'{side}Foot', (x * .115, BRACKET[0] + CRANK * math.cos(a_) + .1, BRACKET[1] + CRANK * math.sin(a_) - .07), (x * .12, .25, 1)); p.R[f'{side}Foot'] = turn((1, 0, 0), tip); p.set(f'{side}Shoulder', turn((0, 1, 0), -x * 6))
+                p.reach(f'{side}Arm', f'{side}ForeArm', f'{side}Hand', (x * GRIP[0], GRIP[1] + .035, GRIP[2] - .06), (x * .7, -.8, -.25), x * 70); p.R[f'{side}Hand'] = turn((1, 0, 0), 18) @ p.R[f'{side}Hand']
         else:
             p = Pose(rest, (.012 * s1, -.006 - .002 * c1, 0)); p.set('Hips', turn((0, 0, 1), .9 * s1)); p.set('Spine02', turn((0, 0, 1), -.7 * s1)).set('Spine01', turn((1, 0, 0), .7 * breath)).set('Spine', turn((1, 0, 0), .5 * breath)); look = 14 * s1 if kind == 'idle' else -10 + 3 * s1; p.set('neck', turn((0, 1, 0), look * .4)).set('Head', turn((0, 1, 0), look) @ turn((1, 0, 0), (2 * c1 if kind == 'idle' else -3)))
             for x, side in ((1, 'Left'), (-1, 'Right')):
@@ -103,6 +112,7 @@ paces = []
 for side in ('Left', 'Right'):
     m = moves[:FRAMES['walk'], BONES.index(f'{side}ToeBase')]; toe = m[:, :, :3] @ rest[f'{side}ToeBase'] + m[:, :, 3]; back = toe - np.roll(toe, -1, 0); down = (toe[:, 1] < toe[:, 1].min() + .02) & (back[:, 2] > 0); paces.append(np.median(back[down, 2]) * FRAMES['walk'])
 stride = float(np.mean(paces)); say('stride', stride, paces)
+if 'poses' in args: old = dict(np.load(f'{OUT}/{who}.npz')); old.update(moves=moves.reshape(len(moves), -1, 4), stride=stride); np.savez(f'{OUT}/{who}.npz', **old); say('posed'); sys.exit()
 
 
 # How much each point goes with each bone; fingers go with the hand.

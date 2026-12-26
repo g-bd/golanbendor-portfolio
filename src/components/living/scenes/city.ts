@@ -1,6 +1,7 @@
 // All of Tel Aviv-Yafo, seen while the view pulls back from the streets to the metropolis (scripts/living/build-city.py).
 // Every building of the municipality's map is one box in its true place, direction and height; the ground is a picture
 // with the model's streets, shade and shadows in it. Close to the ride scenes/streets.ts draws the same houses in detail.
+import { LIT_WINDOWS } from './windows';
 import { BoxGeometry, BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry, Sphere, SRGBColorSpace, Vector3 } from 'three';
 import { REACH } from './streets';
 import { picture } from './warm';
@@ -39,16 +40,15 @@ export async function buildCity() {
             .replace('#include <begin_vertex>', `float ring = length(aBox.xy / vec2(${REACH.map(v => v.toFixed(1)).join()})); vNear = 1.0 - smoothstep(0.66, 1.0, ring); vPick = fract(sin(dot(aBox.xy, vec2(12.9898, 78.233))) * 43758.5453);
 vec2 flatAt = position.xz * aSize; vec3 transformed = vec3(flatAt.x * c - flatAt.y * s + aBox.x, position.y * aBox.z, flatAt.x * s + flatAt.y * c + aBox.y); if (uHole > 0.99 && ring < 0.6) transformed = vec3(0.0, -9.0, 0.0);
 vFace = vec4(abs(normal.x) > 0.5 ? flatAt.y : flatAt.x, position.y * aBox.z, abs(normal.y), aBox.z);`);
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFace; varying float vNear; flat varying float vPick; uniform float uShown; uniform float uNight; uniform float uHole; vec3 litGlass; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFace; varying float vNear; flat varying float vPick; uniform float uShown; uniform float uNight; uniform float uHole; vec3 litGlass; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + LIT_WINDOWS)
             .replace('#include <map_fragment>', `float seen = 1.0 - uHole * vNear; if (seen < 0.01) discard; float pick = vPick, tower = smoothstep(1.3, 1.7, vFace.w); litGlass = vec3(0.0);
 vec3 plaster = pick < 0.5 ? vec3(0.93, 0.92, 0.89) : pick < 0.68 ? vec3(0.9, 0.83, 0.72) : pick < 0.8 ? vec3(0.85, 0.76, 0.66) : pick < 0.9 ? vec3(0.78, 0.8, 0.8) : vec3(0.88, 0.76, 0.69);
 if (vFace.z > 0.5) diffuseColor.rgb *= pow(mix(vec3(0.88), plaster, 0.4) * (0.86 + 0.16 * fract(pick * 7.0)), vec3(2.2)) * (1.0 - 0.34 * uNight);
 else {
     vec2 cell = vFace.xy / vec2(${BAY}, ${FLOOR}), in_ = fract(cell); float far = smoothstep(0.3, 0.9, max(fwidth(cell.x), fwidth(cell.y)));
     float pane = step(0.24, in_.x) * step(in_.x, 0.76) * step(0.3, in_.y) * step(in_.y, 0.8); pane = mix(pane, 0.26, far); pane = mix(pane, 0.62, tower * 0.6);
-    float lit = step(0.48, hash(vec3(floor(cell), floor(pick * 900.0)))); lit = mix(lit, 0.42, far) * mix(1.0, 0.62, tower);
     diffuseColor.rgb *= mix(pow(plaster, vec3(2.2)), mix(vec3(0.1, 0.16, 0.2), vec3(0.16, 0.3, 0.38), tower), pane) * mix(0.62, 1.0, smoothstep(0.0, 0.3, vFace.y));
-    litGlass = vec3(1.0, 0.68, 0.36) * pane * lit * mix(1.5, 2.6, far) + vec3(1.0, 0.6, 0.3) * 0.12 * exp(-vFace.y * 7.0);
+    litGlass = litWindows(cell, floor(pick * 900.0), tower, far) * pane * mix(1.7, 3.4, far) + vec3(1.0, 0.6, 0.3) * 0.12 * exp(-vFace.y * 7.0);
 }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litGlass * uNight;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= seen * uShown;');
     };
     const box = new BoxGeometry(1, 1, 1).translate(0, .5, 0), I = box.index!, faces = [0, 1, 2, 4, 5].flatMap(f => Array.from({ length: 6 }, (_, i) => I.getX(f * 6 + i)));    // no floor
@@ -56,7 +56,8 @@ else {
     const inner: Mesh[] = [];   // blocks that the detailed streets replace
     for (const list of tiles.values()) {
         const at = new Float32Array(list.length * 4), size = new Float32Array(list.length * 2), low = new Vector3(1e9, 0, 1e9), high = new Vector3(-1e9, 0, -1e9);
-        list.forEach((i, k) => { const x = view.getInt16(i, true) / 80, z = view.getInt16(i + 2, true) / 80, h = (view.getUint8(i + 6) / 72) ** 2; at.set([x, z, h, view.getUint8(i + 7) / 256 * Math.PI], k * 4); size.set([(view.getUint8(i + 4) / 64) ** 2, (view.getUint8(i + 5) / 64) ** 2], k * 2); low.set(Math.min(low.x, x), 0, Math.min(low.z, z)); high.set(Math.max(high.x, x), Math.max(high.y, h), Math.max(high.z, z)); });
+        list.forEach((i, k) => { const x = view.getInt16(i, true) / 80, z = view.getInt16(i + 2, true) / 80, h = (view.getUint8(i + 6) / 72) ** 2 + i / 8 * .618034 % 1 * .012;   // so that equal roofs do not flicker through each other
+             at.set([x, z, h, view.getUint8(i + 7) / 256 * Math.PI], k * 4); size.set([(view.getUint8(i + 4) / 64) ** 2, (view.getUint8(i + 5) / 64) ** 2], k * 2); low.set(Math.min(low.x, x), 0, Math.min(low.z, z)); high.set(Math.max(high.x, x), Math.max(high.y, h), Math.max(high.z, z)); });
         const g = new InstancedBufferGeometry(); g.setIndex(faces); g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal')); g.setAttribute('uv', box.getAttribute('uv')); g.setAttribute('aBox', new InstancedBufferAttribute(at, 4)); g.setAttribute('aSize', new InstancedBufferAttribute(size, 2)); g.instanceCount = list.length;
         g.boundingSphere = new Sphere(low.clone().add(high).multiplyScalar(.5), low.distanceTo(high) / 2 + 6); const block = new Mesh(g, walls); group.add(block); if (list.every(i => Math.hypot(view.getInt16(i, true) / 80 / REACH[0], view.getInt16(i + 2, true) / 80 / REACH[1]) < .59)) inner.push(block); await new Promise(done => setTimeout(done));
     }
