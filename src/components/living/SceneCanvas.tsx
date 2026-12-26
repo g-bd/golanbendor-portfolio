@@ -31,13 +31,14 @@ const EARLY: Partial<Record<SceneName, string>> = { fleet: '2600px' };
 export type SceneName = keyof typeof SCENES;
 type Mounted = Awaited<ReturnType<typeof import('./scenes/stage')['mount']>>;
 
-export default function SceneCanvas({ name, signal, still, drag = false, className = '', onReady }: { name: SceneName; signal?: Signal; still?: string; drag?: boolean; className?: string; onReady?: () => void }) {
+/** `wait`: the scene can open at a different place than its still shows, so the still is only for visits where the scene fails; until it is ready a small ring turns. */
+export default function SceneCanvas({ name, signal, still, wait: patient = false, drag = false, className = '', onReady }: { name: SceneName; signal?: Signal; still?: string; wait?: boolean; drag?: boolean; className?: string; onReady?: () => void }) {
     const { motion } = useMotion();
     const { theme } = useTheme();
     const { direction } = useLanguage();
     const canvas = useRef<HTMLCanvasElement>(null), mounted = useRef<Mounted | null>(null), themeRef = useRef(theme), ready = useRef(onReady);
     const [own] = useState<Signal>(() => ({ progress: 0, spin: 0, action: 0 }));
-    const [live, setLive] = useState(false);
+    const [live, setLive] = useState(false), [failed, setFailed] = useState(false);
     const shared = signal ?? own, rtl = direction === 'rtl';
     useEffect(() => { ready.current = onReady; }, [onReady]);
     useEffect(() => { themeRef.current = theme; mounted.current?.theme(theme === 'dark'); }, [theme]);
@@ -58,7 +59,7 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
                 const made = await stage.mount(el, factory, { dark: themeRef.current === 'dark', motion, rtl, signal: shared, onReady: () => {} });
                 if (gone) { made.remove(); return; }
                 mounted.current = made; made.theme(themeRef.current === 'dark'); setLive(true); ready.current?.();
-            }).catch(() => { /* No WebGL, or offline: the still stays. */ });
+            }).catch(() => { if (!gone) setFailed(true); /* No WebGL, or offline: the still stays. */ });
         };
         near.observe(el.parentElement ?? el);
         const redraw = () => mounted.current?.redraw();
@@ -86,8 +87,9 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
     }, [name, motion, rtl, drag, shared]);
 
     return (
-        <div className={`scene ${className}`} data-live={live} data-drag={drag || undefined}>
+        <div className={`scene ${className}`} data-live={live} data-wait={(patient && !failed) || undefined} data-drag={drag || undefined}>
             {still && ['dark', 'light'].map(t => <img key={t} className={`scene-still theme-only-${t}`} src={`/city/projects/${still}-${t}.webp`} srcSet={`/city/projects/${still}-${t}-sm.webp 800w, /city/projects/${still}-${t}.webp 1600w`} sizes="(max-width: 900px) 100vw, 60vw" alt="" loading="lazy" />)}
+            {patient && !live && !failed && <span className="scene-ring" aria-hidden="true" />}
             <canvas ref={canvas} aria-hidden="true" />
         </div>
     );

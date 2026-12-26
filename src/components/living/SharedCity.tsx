@@ -22,7 +22,7 @@ const way = (vh: number) => window.innerWidth <= 900 ? { lead: vh * 1.15, early:
 export default function SharedCity({ motion }: { motion: boolean }) {
     const { language } = useLanguage();
     const t = living[language].shared;
-    const root = useRef<HTMLElement>(null), cities = useRef<HTMLDivElement>(null), chosen = useRef(false), told = useRef('0000');
+    const root = useRef<HTMLElement>(null), cities = useRef<HTMLDivElement>(null), chosen = useRef(false), ready = useRef(false), told = useRef('0000');
     const [signal] = useState(makeSignal);
     const [step, setStep] = useState(0);
     const [riders, setRiders] = useState('0000');
@@ -30,6 +30,7 @@ export default function SharedCity({ motion }: { motion: boolean }) {
     useEffect(() => {
         signal.look(0); if (!motion) signal.set(.3);
         signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, arrive: (over, near) => {
+            ready.current = true;
             const el = root.current; if (!el) return; const wide = window.innerWidth > 900, top = el.getBoundingClientRect().top / window.innerHeight, on = wide ? over * Math.min(1, Math.max(0, 1 - top * 8)) : 1;
             el.style.setProperty('--over', Math.min(1, on * 2).toFixed(3)); el.style.setProperty('--near', near.toFixed(3)); if (wide) city.cover(+Math.max(0, on * 2 - 1).toFixed(3));
         }, place: (i, x, y, seen) => {
@@ -41,6 +42,8 @@ export default function SharedCity({ motion }: { motion: boolean }) {
         // Without WebGL the section is an ordinary one beside a still of the shared fleet, and only the buttons change it.
         if (!motion || box.height < vh * 1.5) { if (motion && !chosen.current) { chosen.current = true; show(2); } return; }
         const { lead, early } = way(vh), down = -box.top + early, x = down < lead ? Math.max(0, down) / lead - 1 : toStep(Math.min(1, (down - lead) / Math.max(1, box.height - vh - lead + early)) * SPAN); signal.set(x);
+        // After a reload here the scene is not ready to say how far the way in has come, so the scroll says it: until then the page's own map stays alone.
+        if (!ready.current && root.current) { const k = Math.min(1, Math.max(0, (x + .4) / .32)); root.current.style.setProperty('--near', k.toFixed(3)); root.current.style.setProperty('--over', window.innerWidth > 900 ? k.toFixed(3) : '1'); }
         // Until the section holds still the page's own map is in view, so there is nothing to draw.
         signal.rest(!early && box.top > 2 && signal.over === 0);
         const i = Math.max(0, Math.min(STEPS - 1, Math.floor(x))); if (i !== signal.focus) show(i);
@@ -54,7 +57,7 @@ export default function SharedCity({ motion }: { motion: boolean }) {
     return (
         <section ref={root} id="shared" className="shared" data-still={!motion} aria-labelledby="shared-title">
             <div className="shared-pin">
-                <SceneCanvas name="fleet" signal={signal} still="shared" />
+                <SceneCanvas name="fleet" signal={signal} still="shared" wait />
                 <div ref={cities} className="shared-cities" aria-hidden="true">{t.cities.map((name, i) => <span key={name} data-sea={i === 4 || undefined}><b>{name}</b></span>)}</div>
                 <div className="shared-copy">
                     <h2 id="shared-title">{t.title}</h2>
