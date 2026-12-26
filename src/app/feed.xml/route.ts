@@ -1,6 +1,7 @@
 // RSS Feed for AI content discovery and feed readers
 // Accessible at /feed.xml
 import { fieldNotes } from '@/data/editorialContent';
+import { serviceSlugs, servicesContent } from '@/data/servicesContent';
 
 export const dynamic = 'force-static'
 
@@ -9,6 +10,7 @@ export async function GET() {
   const lastBuildDate = new Date().toUTCString()
 
   const items = [
+    ...serviceSlugs.map(slug => ({ title: servicesContent[slug].en.title, titleHe: servicesContent[slug].he.title, link: `${baseUrl}/en/services/${slug}/`, linkHe: `${baseUrl}/he/services/${slug}/`, description: servicesContent[slug].en.metaDescription, descriptionHe: servicesContent[slug].he.metaDescription, pubDate: new Date('2026-12-26').toUTCString(), category: 'Services' })),
     ...fieldNotes.map(note => ({ title: note.copy.en.title, titleHe: note.copy.he.title, link: `${baseUrl}/en/notes/${note.slug}/`, linkHe: `${baseUrl}/he/notes/${note.slug}/`, description: note.copy.en.intro, descriptionHe: note.copy.he.intro, pubDate: new Date('2026-09-08').toUTCString(), category: 'Field Notes' })),
     {
       title: 'Public Transport Passenger Surveys — Rail and Bus Data in One Format',
@@ -42,7 +44,7 @@ export async function GET() {
       titleHe: 'תכנון מדגם ספירות תנועה — מתודולוגיה מבוססת מרכזיות (ISTRC 2026)',
       link: `${baseUrl}/en/work/counts`,
       linkHe: `${baseUrl}/he/work/counts`,
-      description: 'A network-science methodology developed at the Ministry of Transport for selecting traffic count locations to validate strategic transport models. Distance-weighted betweenness centrality with zone-based selection, applied to all four of Israel\'s metropolitan models and presented at ISTRC 2026.',
+      description: 'A network-science methodology developed at the Ministry of Transport for selecting traffic count locations to validate strategic transport models. Betweenness centrality by travel time and trip distance, with zone-based selection, applied to all four of Israel\'s metropolitan models and presented at ISTRC 2026.',
       pubDate: new Date('2026-07-03').toUTCString(),
       category: 'Research',
     },

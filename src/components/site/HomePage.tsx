@@ -7,7 +7,7 @@ import { useMotion } from '@/context/MotionContext';
 import { content } from '@/data/siteContent';
 import { living } from '@/data/livingContent';
 import { editorialWords } from '@/data/editorialContent';
-import { serviceSlugs } from '@/data/servicesContent';
+import { mainServices, type ServiceSlug } from '@/data/servicesContent';
 import { EMAIL, external, HOME_SECTIONS, logo, WHATSAPP } from '@/lib/site';
 import { markViewTransition } from '@/lib/viewTransition';
 import CityWorld from '@/components/living/CityWorld';
@@ -30,6 +30,8 @@ import GlobalStory from './GlobalStory';
 import MediaStory from './MediaStory';
 
 const TIMES = [32, 52, 72];
+// The lines under each service that have a page of their own, in the order of `services[].items`.
+const ITEM_PAGES: (ServiceSlug | null)[][] = [['matsim-consulting', null, 'transport-model-review', 'traffic-count-planning'], [null, null, null, 'ai-for-planning-teams']];
 
 // The home page is one continuous shot. A fixed WebGL city (CityWorld) sits behind the
 // hero, the question and the three project acts; those sections only provide the text and the
@@ -139,9 +141,9 @@ export default function HomePage() {
                     <div className="offers">
                         {t.services.map((service, i) => (
                             <article key={service.title}>
-                                <h3><a href={`/${language}/services/${serviceSlugs[i]}/`}>{service.title}<ArrowUpRight size={24} /></a></h3>
+                                <h3><a href={`/${language}/services/${mainServices[i]}/`}>{service.title}<ArrowUpRight size={24} /></a></h3>
                                 <p>{service.desc}</p>
-                                <ul>{service.items.map(item => <li key={item}>{item}</li>)}</ul>
+                                <ul>{service.items.map((item, j) => { const page = ITEM_PAGES[i][j]; return <li key={item}>{page ? <a href={`/${language}/services/${page}/`}>{item}<ArrowUpRight size={17} /></a> : item}</li>; })}</ul>
                             </article>
                         ))}
                     </div>

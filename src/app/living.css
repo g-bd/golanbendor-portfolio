@@ -180,6 +180,8 @@ html:not([data-city=none]) .act-fallback { display: none !important; }
 .offers ul { list-style: none; padding: 0; margin: 28px 0 20px; }
 .offers li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 17px; }
 .offers li:last-child { border-bottom: 1px solid var(--line); }
+.offers li a { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-block: -11px; padding-block: 11px; transition: color .25s; }
+.offers li a:hover { color: var(--cyan); }
 
 
 .person-copy h2 { font-size: clamp(36px, 4.4vw, 78px); line-height: 1.03; letter-spacing: -.045em; }
@@ -889,6 +891,15 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
 .service-covers dd .text-link { display: flex; margin-top: 10px; color: var(--cyan); }
 .service-close > p { font-size: 19px; color: var(--muted); margin-top: 16px; }
 .service-close .service-actions { margin: 26px 0 30px; }
+.service-related { display: flex; flex-wrap: wrap; gap: 6px 34px; }
+.service-steps ol { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.service-steps li { counter-increment: step; display: grid; grid-template-columns: 2.6rem minmax(0, 12rem) minmax(0, 1fr); gap: 4px clamp(14px, 2vw, 30px); align-items: baseline; padding-block: 20px; border-top: 1px solid var(--line); }
+.service-steps li:last-child { border-bottom: 1px solid var(--line); }
+.service-steps li::before { content: counter(step); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--cyan); }
+.service-steps h3 { font-size: 20px; font-weight: 500; line-height: 1.3; }
+.service-steps p { font-size: 17px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.case-impact .case-service { display: flex; width: fit-content; margin-top: 22px; }
+@media (max-width: 900px) { .service-steps li { grid-template-columns: 2rem minmax(0, 1fr); } .service-steps p { grid-column: 2; } }
 [dir=rtl] .service-page svg { transform: scaleX(-1); }
 @media (max-width: 900px) {
   html:not([data-city=none]) .overture.live ~ .offers-band { margin-top: -36svh; }

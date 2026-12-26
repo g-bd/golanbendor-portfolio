@@ -1,10 +1,16 @@
 'use client';
 
 import { useLanguage } from '@/context/LanguageContext';
+import { publications } from '@/data/pagesContent';
+import { serviceSlugs, servicesContent, servicesIndex } from '@/data/servicesContent';
+import { content } from '@/data/siteContent';
+import { asset, EMAIL } from '@/lib/site';
+
+const PERSON = 'https://drbendor.com/#person';
 
 // JSON-LD structured data for the home page (Person, WebSite, ProfilePage, ScholarlyArticle,
-// VideoObject, ProfessionalService, Course, LocalBusiness, Speakable).
-// Carried over verbatim from the classic site; edit content here, not in HomePage.tsx.
+// VideoObject, ProfessionalService). Papers and services are read from their data files, so they
+// cannot drift from the pages; edit the rest here, not in HomePage.tsx.
 export default function HomeStructuredData() {
   const { language } = useLanguage();
   return (
@@ -115,7 +121,7 @@ export default function HomeStructuredData() {
               "Israeli Smart Transportation Research Center (ISTRC) PhD scholarship, Technion (2020-2023)",
               "Selected participant, Bavarian-Israeli Smart City Workshop, Munich (2021)"
             ],
-            "jobTitle": "Urban Mobility Simulation Scientist",
+            "jobTitle": ["Transport Simulation Consultant", "AI Workflow Consultant & Lecturer"],
             "description": "Urban mobility scientist specializing in agent-based modeling, MATSim, and transport policy evaluation. מדען ניידות עירונית המתמחה במודלים מבוססי סוכנים, סימולציה תחבורתית והערכת מדיניות תחבורה",
             "url": "https://drbendor.com",
             "image": "https://drbendor.com/profile1.jpg",
@@ -192,6 +198,12 @@ export default function HomeStructuredData() {
               "GIS",
               "Big Data",
               "Cloud Computing",
+              "Traffic Count Planning",
+              "Transport Model Validation",
+              "AI Workshops",
+              "סדנאות AI",
+              "תכנון ספירות תנועה",
+              "בקרת מודלים תחבורתיים",
               "סימולציה תחבורתית",
               "מודלים מבוססי סוכנים",
               "ניידות עירונית",
@@ -232,137 +244,33 @@ export default function HomeStructuredData() {
             "url": `https://drbendor.com/${language}/`,
             "inLanguage": language,
             "dateCreated": "2025-11-01T00:00:00.000Z",
-            "dateModified": "2026-12-22T00:00:00.000Z",
+            "dateModified": "2026-12-26T00:00:00.000Z",
             "mainEntity": { "@id": "https://drbendor.com/#person" }
           })
         }}
       />
 
-      {/* Publications Schema - Enhanced with co-authors and abstracts */}
+      {/* Papers: bibliographic facts come from the publication records, descriptions from the home page copy */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
-            {
-              "@context": "https://schema.org",
-              "@type": "ScholarlyArticle",
-              "headline": "Robust Policy Evaluation",
-              "alternativeHeadline": "Agent-based evaluation of congestion charges and parking prices in central Jerusalem",
-              "abstract": "This study uses MATSim agent-based simulation to evaluate financial incentives including congestion pricing and parking fees for reducing private car use in Jerusalem. Results show a €10 daily charge could reduce car arrivals by 25%.",
-              "author": [
-                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
-                { "@type": "Person", "name": "Ido Klein" },
-                { "@type": "Person", "name": "Aleksey Ogulenko" },
-                { "@type": "Person", "name": "Eran Ben-Elia" },
-                { "@type": "Person", "name": "Itzhak Benenson" }
-              ],
-              "datePublished": "2024-05-01",
-              "dateModified": "2024-05-01",
-              "image": "https://drbendor.com/paper%201.webp",
-              "publisher": {
-                "@type": "Organization",
-                "name": "Transportation Research Part A: Policy and Practice",
-                "url": "https://www.sciencedirect.com/journal/transportation-research-part-a-policy-and-practice"
-              },
-              "url": "https://doi.org/10.1016/j.tra.2024.104061",
-              "sameAs": "https://doi.org/10.1016/j.tra.2024.104061",
-              "isPartOf": {
-                "@type": "PublicationVolume",
-                "name": "Transportation Research Part A",
-                "volumeNumber": "183"
-              },
-              "keywords": ["congestion pricing", "MATSim", "Jerusalem", "transport policy", "agent-based modeling", "shared autonomous vehicles"],
-              "about": ["Transport Policy", "Congestion Pricing", "Urban Mobility"]
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "ScholarlyArticle",
-              "headline": "Agent-Based Modeling at Scale",
-              "alternativeHeadline": "Parallel framework for large-scale urban traffic simulation in MATSim",
-              "abstract": "This paper presents a parallel computing framework for running large-scale MATSim simulations, enabling metropolitan-scale agent-based transport modeling with millions of agents.",
-              "author": [
-                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
-                { "@type": "Person", "name": "Itzhak Benenson" }
-              ],
-              "datePublished": "2023-06-01",
-              "dateModified": "2023-06-01",
-              "image": "https://drbendor.com/paper%202.webp",
-              "publisher": {
-                "@type": "Organization",
-                "name": "Simulation Modelling Practice and Theory",
-                "url": "https://www.sciencedirect.com/journal/simulation-modelling-practice-and-theory"
-              },
-              "url": "https://doi.org/10.1016/j.simpat.2023.102775",
-              "sameAs": "https://doi.org/10.1016/j.simpat.2023.102775",
-              "keywords": ["MATSim", "parallel computing", "traffic simulation", "agent-based modeling", "scalability", "high-performance computing"],
-              "about": ["Traffic Simulation", "Parallel Computing", "MATSim"]
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "ScholarlyArticle",
-              "headline": "Population Downscaling in MATSim",
-              "alternativeHeadline": "Studies MATSim downscaling by comparing full and sampled populations",
-              "abstract": "This research investigates how population sampling affects MATSim simulation accuracy by comparing full-scale and downscaled population models using the Sioux Falls network.",
-              "author": [
-                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
-                { "@type": "Person", "name": "Itzhak Benenson" }
-              ],
-              "datePublished": "2021-01-01",
-              "dateModified": "2021-01-01",
-              "image": "https://drbendor.com/paper%203.webp",
-              "publisher": {
-                "@type": "Organization",
-                "name": "Simulation Modelling Practice and Theory",
-                "url": "https://www.sciencedirect.com/journal/simulation-modelling-practice-and-theory"
-              },
-              "url": "https://doi.org/10.1016/j.simpat.2020.102233",
-              "sameAs": "https://doi.org/10.1016/j.simpat.2020.102233",
-              "keywords": ["MATSim", "population scaling", "simulation accuracy", "Sioux Falls", "sample size"],
-              "about": ["Traffic Simulation", "Model Scaling", "MATSim"]
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "ScholarlyArticle",
-              "headline": "Determining an Optimal Fleet Size for a Reliable Shared Automated Vehicle Ride-Sharing Service",
-              "alternativeHeadline": "A Shared Fleet for Tel Aviv",
-              "description": "How large a shared, automated, ride-sharing fleet the Tel Aviv metropolitan area would need if every private car were replaced.",
-              "author": [
-                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
-                { "@type": "Person", "name": "Eran Ben-Elia" },
-                { "@type": "Person", "name": "Itzhak Benenson" }
-              ],
-              "datePublished": "2019",
-              "image": "https://drbendor.com/paper%204.webp",
-              "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "151", "isPartOf": { "@type": "Periodical", "name": "Procedia Computer Science" } },
-              "pageStart": "878", "pageEnd": "883",
-              "url": "https://doi.org/10.1016/j.procs.2019.04.121",
-              "sameAs": "https://doi.org/10.1016/j.procs.2019.04.121",
-              "keywords": ["shared automated vehicles", "ride-sharing", "fleet size", "MATSim", "Tel Aviv"]
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "ScholarlyArticle",
-              "headline": "Assessing the Impacts of Dedicated Bus Lanes on Urban Traffic Congestion and Modal Split with an Agent-Based Model",
-              "alternativeHeadline": "Dedicated Bus Lanes",
-              "description": "Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network.",
-              "author": [
-                { "@type": "Person", "name": "Golan Ben-Dor", "url": "https://drbendor.com" },
-                { "@type": "Person", "name": "Eran Ben-Elia" },
-                { "@type": "Person", "name": "Itzhak Benenson" }
-              ],
-              "datePublished": "2018",
-              "image": "https://drbendor.com/paper%205.webp",
-              "isPartOf": { "@type": "PublicationVolume", "volumeNumber": "130", "isPartOf": { "@type": "Periodical", "name": "Procedia Computer Science" } },
-              "pageStart": "824", "pageEnd": "829",
-              "url": "https://doi.org/10.1016/j.procs.2018.04.071",
-              "sameAs": "https://doi.org/10.1016/j.procs.2018.04.071",
-              "keywords": ["dedicated bus lanes", "public transport", "modal split", "MATSim", "Sioux Falls"]
-            }
-          ])
+          __html: JSON.stringify(publications.map(p => ({
+            "@context": "https://schema.org",
+            "@type": "ScholarlyArticle",
+            "headline": p.title,
+            "description": content[language].papers.find(paper => paper.doi === p.doi)?.desc,
+            "author": p.authors.map(name => name === 'Golan Ben-Dor' ? { "@type": "Person", "@id": PERSON, "name": name, "url": "https://drbendor.com" } : { "@type": "Person", "name": name }),
+            "datePublished": `${p.year}-${String(p.month).padStart(2, '0')}`,
+            "inLanguage": "en",
+            "image": `https://drbendor.com${asset(p.cover)}`,
+            "isPartOf": { "@type": "PublicationVolume", "volumeNumber": p.volume, "isPartOf": { "@type": "Periodical", "name": p.journal } },
+            "url": `https://doi.org/${p.doi}`,
+            "sameAs": `https://doi.org/${p.doi}`
+          })))
         }}
       />
 
-      {/* Video Schema - Enhanced with duration, embedUrl, publisher */}
+      {/* The two recordings that play on this page from our own files */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -371,236 +279,58 @@ export default function HomeStructuredData() {
               "@context": "https://schema.org",
               "@type": "VideoObject",
               "name": "Dr. Golan Ben-Dor TV Interview on Smart Cities",
-              "description": "Interview discussing urban mobility simulation and data-driven urbanism for smart city planning in Israel. Dr. Ben-Dor explains how agent-based models help planners evaluate transport policies.",
-              "thumbnailUrl": "https://drbendor.com/article-tv-thumbnail.jpg",
-              "uploadDate": "2024-01-01T00:00:00+02:00",
-              "duration": "PT5M30S",
+              "description": "Television interview about urban mobility simulation and data in smart city planning in Israel.",
+              "thumbnailUrl": "https://drbendor.com/interview-poster.jpg",
+              "uploadDate": "2025-12-07T00:00:00+02:00",
+              "duration": "PT2M8S",
               "contentUrl": "https://drbendor.com/article%20tv.mp4",
-              "embedUrl": "https://drbendor.com/en#media",
-              "author": {
-                "@type": "Person",
-                "name": "Dr. Golan Ben-Dor",
-                "url": "https://drbendor.com"
-              },
-              "publisher": {
-                "@type": "Person",
-                "name": "Dr. Golan Ben-Dor",
-                "url": "https://drbendor.com"
-              },
-              "inLanguage": "he",
-              "keywords": ["smart cities", "urban mobility", "transport simulation", "MATSim", "Israel transportation"]
+              "inLanguage": "he"
             },
             {
               "@context": "https://schema.org",
               "@type": "VideoObject",
-              "name": "Dr. Golan Ben-Dor Podcast Episode on Transport Innovation",
-              "description": "Podcast discussion on the future of transport simulation and agent-based modeling for urban planning. Topics include MATSim, congestion pricing, and AI-enhanced workflows.",
-              "thumbnailUrl": "https://drbendor.com/podcast-thumbnail.jpg",
-              "uploadDate": "2024-01-01T00:00:00+02:00",
-              "duration": "PT45M00S",
+              "name": "Dr. Golan Ben-Dor on a Podcast",
+              "description": "Short podcast excerpt with Dr. Golan Ben-Dor.",
+              "thumbnailUrl": "https://drbendor.com/podcast-portrait-poster.jpg",
+              "uploadDate": "2025-12-07T00:00:00+02:00",
+              "duration": "PT44S",
               "contentUrl": "https://drbendor.com/podcast%20video.mp4",
-              "embedUrl": "https://drbendor.com/en#media",
-              "author": {
-                "@type": "Person",
-                "name": "Dr. Golan Ben-Dor",
-                "url": "https://drbendor.com"
-              },
-              "publisher": {
-                "@type": "Person",
-                "name": "Dr. Golan Ben-Dor",
-                "url": "https://drbendor.com"
-              },
-              "inLanguage": "he",
-              "keywords": ["transport innovation", "MATSim", "agent-based modeling", "podcast", "urban planning"]
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "VideoObject",
-              "name": "ISTRC 2021: Simulating Shared Autonomous Demand-Responsive Transport",
-              "description": "Conference presentation at ISTRC 2021 demonstrating simulation of shared autonomous demand-responsive transport systems for urban mobility optimization.",
-              "thumbnailUrl": "https://drbendor.com/key%20note%206.jpg",
-              "uploadDate": "2021-12-01T00:00:00+02:00",
-              "duration": "PT20M00S",
-              "contentUrl": "https://www.youtube.com/watch?v=LlLTNJ8DFQE",
-              "embedUrl": "https://www.youtube.com/embed/LlLTNJ8DFQE",
-              "author": {
-                "@type": "Person",
-                "name": "Dr. Golan Ben-Dor",
-                "url": "https://drbendor.com"
-              },
-              "publisher": {
-                "@type": "Organization",
-                "name": "ISTRC - Israeli Society for Transportation Research"
-              },
-              "inLanguage": "en",
-              "keywords": ["ISTRC", "autonomous vehicles", "demand-responsive transport", "MATSim", "shared mobility"]
+              "inLanguage": "he"
             }
           ])
         }}
       />
 
-      {/* ProfessionalService Schema */}
+      {/* The consulting practice, with every service and its page */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "ProfessionalService",
-            "name": "Dr. Golan Ben-Dor - Urban Mobility Consulting",
-            "description": "Expert consulting on national and metropolitan transport models, mobility analytics, AI-driven traffic solutions, and research collaborations",
-            "priceRange": "Contact for pricing",
-            "areaServed": {
-              "@type": "Country",
-              "name": "Israel"
-            },
-            "provider": {
-              "@type": "Person",
-              "name": "Dr. Golan Ben-Dor"
-            },
-            "serviceType": [
-              "Transport Simulation",
-              "Urban Mobility Consulting",
-              "Traffic Analysis",
-              "AI Traffic Solutions",
-              "Policy Evaluation",
-              "Data Analytics"
-            ],
-            "url": "https://drbendor.com",
-            "email": "golanbendor@gmail.com"
-          })
-        }}
-      />
-
-      {/* Course Schema for AI Training Services */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Course",
-            "name": "AI-Native Workflows for Professionals",
-            "alternateName": "זרימות עבודה מבוססות AI לאנשי מקצוע",
-            "description": "Corporate training on integrating AI tools (Claude, GPT, Gemini) into professional workflows. Learn prompt engineering, automation, and AI-enhanced productivity for data analysis, research, and business processes.",
-            "provider": {
-              "@type": "Person",
-              "name": "Dr. Golan Ben-Dor",
-              "url": "https://drbendor.com"
-            },
-            "instructor": {
-              "@type": "Person",
-              "name": "Dr. Golan Ben-Dor",
-              "jobTitle": "AI Workflow Consultant & Lecturer"
-            },
-            "courseCode": "AI-WORKFLOW-101",
-            "educationalLevel": "Professional",
-            "audience": {
-              "@type": "Audience",
-              "audienceType": "Business Professionals, Researchers, Data Analysts"
-            },
-            "teaches": [
-              "Prompt Engineering",
-              "AI Tool Integration",
-              "Workflow Automation",
-              "Data Analysis with AI",
-              "Research Acceleration with LLMs"
-            ],
-            "availableLanguage": ["en", "he"],
-            "deliveryMethod": "Corporate Training, Workshops, Keynotes",
-            "url": "https://drbendor.com/en/services/ai-workshops/"
-          })
-        }}
-      />
-
-      {/* LocalBusiness Schema for Consulting Practice */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "LocalBusiness",
-            "name": "Dr. Golan Ben-Dor - Transport Simulation Consulting",
-            "alternateName": "ד״ר גולן בן-דור - ייעוץ סימולציה תחבורתית",
-            "description": "Strategic consulting for transport simulation, urban mobility analytics, and AI-enhanced traffic solutions. Serving government agencies and private sector across Israel.",
+            "@id": "https://drbendor.com/#business",
+            "name": "Dr. Golan Ben-Dor | Transport Simulation & AI Consulting",
+            "alternateName": "ד״ר גולן בן-דור | ייעוץ תחבורה וסדנאות AI",
+            "description": servicesIndex[language].metaDescription,
             "image": "https://drbendor.com/profile1.jpg",
-            "url": "https://drbendor.com",
-            "email": "golanbendor@gmail.com",
+            "url": `https://drbendor.com/${language}/services/`,
+            "email": EMAIL,
             "telephone": "+972-52-293-7463",
-            "address": {
-              "@type": "PostalAddress",
-              "addressLocality": "Tel Aviv",
-              "addressRegion": "Tel Aviv District",
-              "addressCountry": "IL"
-            },
-            "geo": {
-              "@type": "GeoCoordinates",
-              "latitude": 32.0853,
-              "longitude": 34.7818
-            },
-            "areaServed": {
-              "@type": "Country",
-              "name": "Israel"
-            },
-            "priceRange": "$$$$",
-            "knowsLanguage": ["en", "he"],
+            "address": { "@type": "PostalAddress", "addressLocality": "Tel Aviv", "addressRegion": "Tel Aviv District", "addressCountry": "IL" },
+            "areaServed": { "@type": "Country", "name": "Israel" },
+            "knowsLanguage": ["he", "en"],
+            "founder": { "@id": PERSON },
             "hasOfferCatalog": {
               "@type": "OfferCatalog",
-              "name": "Consulting Services",
-              "itemListElement": [
-                {
-                  "@type": "Offer",
-                  "itemOffered": {
-                    "@type": "Service",
-                    "name": "Transport Simulation",
-                    "description": "MATSim-based agent simulation for metropolitan transport planning"
-                  }
-                },
-                {
-                  "@type": "Offer",
-                  "itemOffered": {
-                    "@type": "Service",
-                    "name": "Policy Evaluation",
-                    "description": "Robust evaluation of congestion pricing and transport policies"
-                  }
-                },
-                {
-                  "@type": "Offer",
-                  "itemOffered": {
-                    "@type": "Service",
-                    "name": "AI Workflow Training",
-                    "description": "Corporate training on AI-native productivity tools"
-                  }
-                }
-              ]
-            },
-            "sameAs": [
-              "https://linkedin.com/in/golan-ben-dor",
-              "https://github.com/g-bd",
-              "https://scholar.google.com/citations?user=jsVfMncAAAAJ",
-              "https://orcid.org/0000-0001-6576-1431",
-              "https://www.researchgate.net/profile/Golan-Ben-Dor",
-              "https://www.wikidata.org/wiki/Q137592726"
-            ]
+              "name": servicesIndex[language].title,
+              "itemListElement": serviceSlugs.map(slug => ({
+                "@type": "Offer",
+                "itemOffered": { "@type": "Service", "@id": `https://drbendor.com/${language}/services/${slug}/#service`, "name": servicesContent[slug][language].title, "description": servicesContent[slug][language].metaDescription, "url": `https://drbendor.com/${language}/services/${slug}/` }
+              }))
+            }
           })
         }}
       />
-
-      {/* Speakable Schema for Voice Search */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            "name": "Dr. Golan Ben-Dor - Urban Mobility Scientist",
-            "speakable": {
-              "@type": "SpeakableSpecification",
-              "cssSelector": [".hero-name", ".hero-sub", ".hero-desc", ".section-title", "h1", "h2"]
-            },
-            "url": "https://drbendor.com"
-          })
-        }}
-      />
-
     </>
   );
 }

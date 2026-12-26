@@ -26,7 +26,7 @@ export interface ResearchCopy {
 
 export const speakingCopy: Record<Language, SpeakingCopy> = {
   en: {
-    metaTitle: 'Speaking & Media',
+    metaTitle: 'Speaker on Transport & AI: Talks and Media',
     metaDescription: 'Conference talks, research posters, interviews and lectures by Dr. Golan Ben-Dor on transport simulation, data and AI — presented in 16 cities worldwide.',
     eyebrow: 'SPEAKING & MEDIA', title: 'Speaking & media',
     intro: 'Conference talks, research posters, panels, interviews and lectures: the places where the research meets its audience.',
@@ -38,7 +38,7 @@ export const speakingCopy: Record<Language, SpeakingCopy> = {
     ctaLabel: 'NEXT', ctaTitle: 'Invite a talk or a workshop.', ctaText: 'Keynotes, research seminars and AI workflow training for teams.', ctaButton: 'Get in touch',
   },
   he: {
-    metaTitle: 'הרצאות ותקשורת',
+    metaTitle: 'מרצה על תחבורה ו־AI: הרצאות וראיונות',
     metaDescription: 'הרצאות בכנסים, פוסטרים מחקריים, ראיונות ושיעורים של ד״ר גולן בן-דור על סימולציה תחבורתית, נתונים ו־AI — ב־16 ערים ברחבי העולם.',
     eyebrow: 'הרצאות ותקשורת', title: 'הרצאות ותקשורת',
     intro: 'הרצאות בכנסים, פוסטרים מחקריים, פאנלים, ראיונות ושיעורים: המקומות שבהם המחקר פוגש את הקהל שלו.',

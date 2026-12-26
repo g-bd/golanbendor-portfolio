@@ -8,9 +8,9 @@ import Link from 'next/link';
 // browsers honor but crawlers ignore) instead of next/navigation's JS redirect,
 // which produced a tagless error shell. Defaults to Hebrew (primary audience).
 export const metadata: Metadata = {
-  title: 'ד״ר גולן בן-דור | מדען ניידות עירונית ומומחה סימולציית תחבורה',
+  title: 'ד״ר גולן בן-דור | ייעוץ תחבורה, סימולציה וסדנאות AI',
   description:
-    'ד״ר גולן בן-דור - מדען ניידות עירונית המתמחה ב-MATSim, מודלים מבוססי סוכנים ומדיניות תחבורה. דוקטורט מאוניברסיטת תל אביב. משרד התחבורה, נתיבי ישראל, נתיבי איילון.',
+    'ד״ר גולן בן-דור: ייעוץ תחבורה, סימולציית MATSim, תכנון ספירות תנועה וסדנאות AI לארגונים. עבודות עם משרד התחבורה, נתיבי איילון ונתיבי ישראל.',
   alternates: {
     canonical: 'https://drbendor.com/he/',
     languages: {

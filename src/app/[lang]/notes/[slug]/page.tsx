@@ -15,5 +15,5 @@ export default async function NoteDetail({ params }: { params: Promise<{ lang: s
   const { lang, slug } = await params; const record = fieldNotes.find(item => item.slug === slug);
   if (!record) notFound();
   const language = lang === 'he' ? 'he' : 'en';
-  return <EditorialArticle language={language} kind="notes" slug={slug} story={record.copy[language]} project={record.project} source={record.source} />;
+  return <EditorialArticle language={language} kind="notes" slug={slug} story={record.copy[language]} project={record.project} source={record.source} thesis={record.thesis} />;
 }

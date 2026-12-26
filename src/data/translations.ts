@@ -553,7 +553,7 @@ export const translations = {
                 how_title: "How the Algorithm Works",
                 how_p1: "Define suitable count locations: road class, access and minimum segment length restrict which links can be selected. The network used for path calculations and the eligible survey locations serve different purposes.",
                 how_p2: "Compute betweenness centrality: calculate shortest paths using travel-time weights and accumulate how often they pass through each link. This describes the structure of the network, not observed traffic volume.",
-                how_p3: "Apply trip-distance constraints by road class. These determine which journeys contribute to a link’s centrality, helping the measure reflect metropolitan connections. This is different from weighting routes by distance.",
+                how_p3: "Apply trip-distance constraints by road class. These determine which journeys contribute to a link’s centrality, helping the measure reflect metropolitan connections. Travel time and trip distance therefore both shape the result.",
                 how_p4: "Select within traffic zones: rank eligible links by centrality and apply the configured sampling target. The current export uses 20% per zone, with rounding and minimum-selection rules; the total can therefore exceed 20%.",
                 how_p5: "Review the proposed sample in its geographic and operational context. Zones without eligible links and selected links outside zone boundaries remain explicit, rather than being hidden by a claim of complete coverage.",
 
@@ -591,7 +591,7 @@ export const translations = {
                 demo_route_word: "route",
 
                 poster_title: "Presented at ISTRC 2026",
-                poster_desc: "The methodology was presented as a poster paper at the Israel Section of Transportation Research Conference 2026. The poster describes the general sampling framework; the version deployed for the four metropolitan areas extends it with distance-based centrality and per-zone selection, tuned for metropolitan roads.",
+                poster_desc: "The methodology was presented as a poster paper at the Israel Section of Transportation Research Conference 2026. The poster describes the general sampling framework; the version deployed for the four metropolitan areas extends it with centrality based on travel time and distance, and per-zone selection, tuned for metropolitan roads.",
                 poster_authors: "Dr. Golan Ben Dor, Eng. Marcus Szeinuk, Dr. Ido Klein — Ministry of Transport · Prof. Shlomo Bekhor — Technion",
                 poster_button: "View Full-Size Poster",
 
@@ -1243,12 +1243,12 @@ export const translations = {
                 how_title: "איך האלגוריתם עובד",
                 how_p1: "מגדירים מקטעים המתאימים לספירה: סיווג הדרך, הנגישות ואורך המקטע מגבילים את המיקומים שניתן לבחור. הרשת המשמשת לחישוב מסלולים והמקטעים הכשירים לסקר ממלאים תפקידים שונים.",
                 how_p2: "מחשבים מרכזיות ביניים: מאתרים מסלולים קצרים לפי זמני נסיעה וצוברים את תרומתם למקטעים שדרכם הם עוברים. המדד מתאר את מבנה הרשת, ולא נפח תנועה שנמדד בשטח.",
-                how_p3: "מיישמים מגבלות על מרחק הנסיעה לפי סיווג הדרך. הן קובעות אילו נסיעות תורמות למרכזיות של מקטע ומסייעות לייצג חיבורים מטרופוליניים. אין מדובר במשקול המסלולים לפי מרחק.",
+                how_p3: "מיישמים מגבלות על מרחק הנסיעה לפי סיווג הדרך. הן קובעות אילו נסיעות תורמות למרכזיות של מקטע ומסייעות לייצג חיבורים מטרופוליניים. כך גם זמן הנסיעה וגם המרחק משפיעים על התוצאה.",
                 how_p4: "בוחרים בתוך אזורי תנועה: מדרגים את המקטעים הכשירים לפי מרכזיות ומיישמים את יעד הדגימה. הייצוא הנוכחי משתמש ביעד של 20% בכל אזור, עם עיגול וכללי מינימום; לכן השיעור הכולל עשוי להיות גבוה מ־20%.",
                 how_p5: "בוחנים את המדגם המוצע בהקשר המרחבי והתפעולי. אזורים ללא מקטעים כשירים ומקטעים שנבחרו מחוץ לגבולות האזורים מוצגים במפורש, בלי להסתירם מאחורי טענה לכיסוי מלא.",
 
                 maps_title: "ארבעה מטרופולינים, אלגוריתם אחד",
-                maps_intro: "המתודולוגיה יושמה על ארבעת המודלים האסטרטגיים המטרופוליניים של ישראל. בסך הכל נבחרו 755 נקודות ספירה מתוך 3,551 מקטעים מטרופוליניים כשירים — כ-22%, בערך החמישית המובילה בכל אזור תנועה. כל מפה מציגה את המקטעים שנבחרו זוהרים מעל אזורי התנועה של המודל, צבועים לפי ציון מרכזיות הביניים.",
+                maps_intro: "המתודולוגיה יושמה על ארבעת המודלים האסטרטגיים המטרופוליניים של ישראל. בסך הכל נבחרו 774 נקודות ספירה מתוך 3,551 מקטעים מטרופוליניים כשירים — כ-22%, בערך החמישית המובילה בכל אזור תנועה. כל מפה מציגה את המקטעים שנבחרו זוהרים מעל אזורי התנועה של המודל, צבועים לפי ציון מרכזיות הביניים.",
                 legend_low: "מרכזיות נמוכה",
                 legend_high: "מרכזיות מרבית",
                 metro_telaviv: "תל אביב",
@@ -1281,7 +1281,7 @@ export const translations = {
                 demo_route_word: "מסלול",
 
                 poster_title: "הוצג בכנס ISTRC 2026",
-                poster_desc: "המתודולוגיה הוצגה כפוסטר בכנס האגודה הישראלית לחקר התחבורה 2026. הפוסטר מציג את מסגרת הדגימה הכללית; הגרסה שיושמה בארבעת המטרופולינים מרחיבה אותה עם מרכזיות מבוססת מרחק ובחירה לפי אזורי תנועה, מכווננת לכבישים מטרופוליניים.",
+                poster_desc: "המתודולוגיה הוצגה כפוסטר בכנס האגודה הישראלית לחקר התחבורה 2026. הפוסטר מציג את מסגרת הדגימה הכללית; הגרסה שיושמה בארבעת המטרופולינים מרחיבה אותה עם מרכזיות לפי זמן נסיעה ומרחק ובחירה לפי אזורי תנועה, מכווננת לכבישים מטרופוליניים.",
                 poster_authors: "ד\"ר גולן בן דור, אינג׳ מרכוס סניוק, ד\"ר עדו קליין — משרד התחבורה · פרופ׳ שלמה בכור — הטכניון",
                 poster_button: "צפייה בפוסטר בגודל מלא",
 

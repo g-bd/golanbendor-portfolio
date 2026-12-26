@@ -19,6 +19,7 @@ import { living } from '@/data/livingContent';
 import ProjectStill from '@/components/site/ProjectStill';
 import StageMap from '@/components/site/StageMap';
 import { caseEvidence, evidenceLabels } from '@/data/caseEvidence';
+import { projectService, servicesContent } from '@/data/servicesContent';
 
 const ScientificMaps = dynamic(() => import('./ScientificMaps'), { ssr: false, loading: () => <LoadingNote /> });
 const CountsMethodMap = dynamic(() => import('./SurveyMethod'), { loading: () => <LoadingNote /> });
@@ -176,6 +177,7 @@ export default function CaseStudy({ slug }: { slug: ProjectSlug }) {
                     <p>{b.impact_text}</p>
                     {a.project_quote && <blockquote>{a.project_quote}</blockquote>}
                     <a className="button" href={a.cta_link || `mailto:golanbendor@gmail.com?subject=${encodeURIComponent(title)}`} {...(a.cta_link ? external : {})}>{a.cta_button}<ArrowUpRight size={18} /></a>
+                    <a className="text-link case-service" href={`/${language}/services/${projectService[slug]}/`}>{servicesContent[projectService[slug]][language].title}<ArrowUpRight size={18} /></a>
                 </section>
 
                 <section className="next-case">

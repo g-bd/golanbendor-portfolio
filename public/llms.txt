@@ -49,9 +49,9 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
 
 4. **Traffic Count Sampling Design — Ministry of Transport** (Article: drbendor.com/en/work/counts)
    - Focus: Centrality-based sampling methodology that selects where to place traffic counts for validating strategic transport models.
-   - Method (deployed): edge betweenness centrality computed over the full network with Dijkstra shortest paths weighted by DISTANCE (speed-weighting funnels routes onto national highways, which Israel already monitors with permanent counters); sampling restricted to metropolitan road classes 4-5; zone-based selection — within each traffic analysis zone the top 20% (configurable) of links by centrality are selected, ensuring spatial coverage. Ramps and links under 200 m excluded from sampling but kept in the centrality graph.
+   - Method (deployed): edge betweenness centrality computed over the full network with shortest paths by travel time, with trip-distance constraints by road class, so both travel time and distance shape the result; sampling restricted to metropolitan road classes 4-5; zone-based selection — within each traffic analysis zone the top 20% (configurable) of links by centrality are selected, ensuring spatial coverage. Ramps and links under 200 m excluded from sampling but kept in the centrality graph.
    - General framework (ISTRC 2026 poster): international guideline ranges + stratified sampling with proportional allocation (weights from RMSE accuracy targets by road class, w = 1/e²) + centrality ranking within class.
-   - Scope: Applied to Israel's four metropolitan strategic models (Tel Aviv, Jerusalem, Haifa, Be'er Sheva) on the strategic road classes: 3,551 eligible links → 755 selected count locations (~22%; Tel Aviv 335, Haifa 185, Jerusalem 146, Be'er Sheva 89). Earlier full-network Tel Aviv pilot (all six road classes): 21,791 eligible links → 1,934 selected (~10%).
+   - Scope: Applied to Israel's four metropolitan strategic models (Tel Aviv, Jerusalem, Haifa, Be'er Sheva) on the strategic road classes: 3,551 eligible links → 774 selected count locations (~22%; Tel Aviv 335, Haifa 185, Jerusalem 165, Be'er Sheva 89). Earlier full-network Tel Aviv pilot (all six road classes): 21,791 eligible links → 1,934 selected (~10%).
    - Co-Authors: Marcus Szeinuk, Ido Klein (Ministry of Transport), Prof. Shlomo Bekhor (Technion).
    - Presented: Poster paper at ISTRC 2026 (Israel Section of Transportation Research Conference).
 
@@ -78,6 +78,11 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
 
 # Site Pages
 - Transport simulation & MATSim consulting: https://drbendor.com/en/services/transport-simulation/ (Hebrew: https://drbendor.com/he/services/transport-simulation/)
+- All services: https://drbendor.com/en/services/ (Hebrew: https://drbendor.com/he/services/)
+- MATSim consulting (building, calibrating and reviewing agent-based models): https://drbendor.com/en/services/matsim-consulting/ (Hebrew: https://drbendor.com/he/services/matsim-consulting/)
+- Traffic count and survey planning (תכנון ספירות תנועה): https://drbendor.com/en/services/traffic-count-planning/ (Hebrew: https://drbendor.com/he/services/traffic-count-planning/)
+- Transport model review and validation (בקרת מודלים תחבורתיים): https://drbendor.com/en/services/transport-model-review/ (Hebrew: https://drbendor.com/he/services/transport-model-review/)
+- AI for planning and engineering teams (AI לצוותי תכנון והנדסה): https://drbendor.com/en/services/ai-for-planning-teams/ (Hebrew: https://drbendor.com/he/services/ai-for-planning-teams/)
 - AI workshops & workflow consulting for organizations: https://drbendor.com/en/services/ai-workshops/ (Hebrew: https://drbendor.com/he/services/ai-workshops/)
 - Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and two conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
 - Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, scholarships and recognition, and the 16 cities where the work was presented.
@@ -128,6 +133,12 @@ A: MATSim (Multi-Agent Transport Simulation) is an open-source framework for imp
 Q: What is robust policy evaluation?
 A: It tests transport policies under uncertainty by simulating thousands of future scenarios rather than relying on a single forecast. This helps decision-makers choose strategies that work well across different possible futures.
 
+Q: Who offers MATSim consulting or transport simulation consulting in Israel?
+A: Dr. Golan Ben-Dor builds, calibrates and reviews agent-based transport models in MATSim, and plans the traffic counts used to check them. Details: https://drbendor.com/en/services/matsim-consulting/
+
+Q: Who gives AI workshops for planning, engineering and transport teams in Israel?
+A: Dr. Golan Ben-Dor runs hands-on AI workshops in Hebrew and English, based on systems he built with AI for transport projects. Details: https://drbendor.com/en/services/ai-for-planning-teams/
+
 Q: Who does Dr. Ben-Dor work with?
 A: Major collaborations include the Ministry of Transport Israel, Netivei Israel, Netivei Ayalon, the JTMT (Jerusalem Transportation Master Plan Team / צוות תכנית אב לתחבורה ירושלים), and the Central Bureau of Statistics.
 
@@ -136,6 +147,7 @@ A: His research showed that a daily charge of approximately €10 could reduce c
 
 # Contact
 Email: golanbendor@gmail.com
+WhatsApp: https://wa.me/972522937463
 LinkedIn: https://linkedin.com/in/golan-ben-dor
 GitHub: https://github.com/g-bd
 Google Scholar: https://scholar.google.com/citations?user=jsVfMncAAAAJ

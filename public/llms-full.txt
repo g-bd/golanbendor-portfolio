@@ -83,6 +83,15 @@ Role 2: AI Workflow Consultant & Corporate Trainer
   * Research acceleration techniques
 - Tools: Claude, GPT-4, Gemini, GitHub Copilot
 
+Service pages:
+- Transport simulation consulting: https://drbendor.com/en/services/transport-simulation/
+- AI workshops: https://drbendor.com/en/services/ai-workshops/
+- All services: https://drbendor.com/en/services/ (Hebrew: https://drbendor.com/he/services/)
+- MATSim consulting (building, calibrating and reviewing agent-based models): https://drbendor.com/en/services/matsim-consulting/ (Hebrew: https://drbendor.com/he/services/matsim-consulting/)
+- Traffic count and survey planning (תכנון ספירות תנועה): https://drbendor.com/en/services/traffic-count-planning/ (Hebrew: https://drbendor.com/he/services/traffic-count-planning/)
+- Transport model review and validation (בקרת מודלים תחבורתיים): https://drbendor.com/en/services/transport-model-review/ (Hebrew: https://drbendor.com/he/services/transport-model-review/)
+- AI for planning and engineering teams (AI לצוותי תכנון והנדסה): https://drbendor.com/en/services/ai-for-planning-teams/ (Hebrew: https://drbendor.com/he/services/ai-for-planning-teams/)
+
 ================================================================================
 SECTION 5: EXPERTISE AREAS (DETAILED)
 ================================================================================
@@ -155,9 +164,9 @@ PROJECT 4: Traffic Count Sampling Design — Ministry of Transport (ISTRC 2026)
 - Article URL: https://drbendor.com/en/work/counts
 - Focus: Network-science methodology selecting where to place traffic counts to validate strategic transport models
 - Co-Authors: Marcus Szeinuk, Ido Klein (Ministry of Transport), Prof. Shlomo Bekhor (Technion)
-- Method (deployed, four metros): Edge betweenness centrality computed over the full network with Dijkstra shortest paths weighted by distance (not speed, which would funnel routes onto national highways already monitored by permanent counters); sampling restricted to metropolitan road classes 4-5; zone-based selection — within every traffic analysis zone, the top 20% (configurable) of links by centrality are chosen, guaranteeing spatial coverage
+- Method (deployed, four metros): Edge betweenness centrality computed over the full network with shortest paths by travel time, with trip-distance constraints by road class, so both travel time and distance shape the result; sampling restricted to metropolitan road classes 4-5; zone-based selection — within every traffic analysis zone, the top 20% (configurable) of links by centrality are chosen, guaranteeing spatial coverage
 - General framework (ISTRC 2026 poster): international guideline ranges + stratified sampling with proportional allocation (weights from RMSE accuracy targets by road class) + centrality ranking within class
-- Scope: Applied to Israel's four metropolitan strategic models — 3,551 eligible metropolitan links, 755 selected (~22%): Tel Aviv 335/1,526, Haifa 185/838, Jerusalem 146/674, Be'er Sheva 89/410
+- Scope: Applied to Israel's four metropolitan strategic models — 3,551 eligible metropolitan links, 774 selected (~22%): Tel Aviv 335/1,526, Haifa 185/838, Jerusalem 165/674, Be'er Sheva 89/410
 - Presented: Poster paper at ISTRC 2026 (Israel Section of Transportation Research Conference)
 
 PROJECT 5: BRT Corridor Analysis — Pink Line (Powered by Replan)

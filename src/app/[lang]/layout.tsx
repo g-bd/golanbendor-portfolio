@@ -17,12 +17,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const isHebrew = lang === 'he';
 
   const title = isHebrew
-    ? "ד״ר גולן בן-דור | מדען ניידות עירונית ומומחה סימולציית תחבורה"
-    : "Dr. Golan Ben-Dor | Urban Mobility & Transport Simulation";
+    ? "ד״ר גולן בן-דור | ייעוץ תחבורה, סימולציה וסדנאות AI"
+    : "Dr. Golan Ben-Dor | Transport Simulation & AI Consultant";
 
   const description = isHebrew
-    ? "הפרויקטים של ד״ר גולן בן-דור בתחבורה ובתהליכי עבודה עם AI. השוו בין שעות הבוקר והערב בסימולציית MATSim בירושלים וגלו את הסקר הארצי והקו הוורוד."
-    : "Compare morning and evening traffic in Jerusalem’s MATSim simulation. Explore Dr. Golan Ben-Dor’s national traffic survey, Pink Line BRT analysis and AI workflows.";
+    ? "ד״ר גולן בן-דור: ייעוץ תחבורה, סימולציית MATSim, תכנון ספירות תנועה וסדנאות AI לארגונים. עבודות עם משרד התחבורה, נתיבי איילון ונתיבי ישראל."
+    : "Transport simulation and MATSim consulting, traffic count planning and AI workshops by Dr. Golan Ben-Dor. Work with Israel’s Ministry of Transport and Netivei Ayalon.";
 
   return {
     title: {

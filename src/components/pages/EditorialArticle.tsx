@@ -4,15 +4,18 @@ import { pageWords } from '@/data/siteContent';
 import type { Language } from '@/data/translations';
 import type { Publication } from '@/data/pagesContent';
 import { asset, external } from '@/lib/site';
+import { projectService, servicesContent } from '@/data/servicesContent';
+import type { ProjectSlug } from '@/data/siteLinks';
 import { shareImage } from '@/lib/editorialMetadata';
 import ArticleScene from '@/components/living/ArticleScene';
 
-export default function EditorialArticle({ language, kind, slug, story, publication, project, source }: {
+export default function EditorialArticle({ language, kind, slug, story, publication, project, source, thesis }: {
   language: Language; kind: 'research' | 'notes'; slug: string;
   story: { title: string; intro: string; sections: { title: string; text: string }[] };
-  publication?: Publication; project?: string; source?: string;
+  publication?: Publication; project?: ProjectSlug; source?: string; thesis?: boolean;
 }) {
   const w = editorialWords[language];
+  const service = project ? projectService[project] : 'matsim-consulting';
   const parent = kind === 'research' ? w.research : w.notes;
   const url = `https://drbendor.com/${language}/${kind}/${slug}/`;
   const breadcrumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -28,8 +31,8 @@ export default function EditorialArticle({ language, kind, slug, story, publicat
     isPartOf: { '@type': 'Periodical', name: publication.journal }, image: `https://drbendor.com${asset(publication.cover)}`,
   } : {
     '@context': 'https://schema.org', '@type': 'Article', headline: story.title, description: story.intro,
-    url, inLanguage: language, author: { '@type': 'Person', name: 'Golan Ben-Dor', url: 'https://drbendor.com' },
-    mainEntityOfPage: url, image: shareImage(slug),
+    url, inLanguage: language, author: { '@type': 'Person', '@id': 'https://drbendor.com/#person', name: 'Dr. Golan Ben-Dor', url: 'https://drbendor.com' },
+    mainEntityOfPage: url, image: shareImage(slug), datePublished: '2026-09-08', dateModified: '2026-12-26',
   };
   return <article className="editorial-page shell">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([schema, breadcrumbs]).replace(/</g, '\\u003c') }} />
@@ -54,7 +57,9 @@ export default function EditorialArticle({ language, kind, slug, story, publicat
         <section className="editorial-sources"><h2>{w.sources}</h2>
           {publication && <a href={`https://doi.org/${publication.doi}`} {...external}>{publication.title}<ArrowUpRight size={16} /></a>}
           {source && <a href={source} {...external}>MATSim<ArrowUpRight size={16} /></a>}
+          {thesis && <a href={asset('PhD_Final_new.pdf')} {...external}>{w.thesis}<ArrowUpRight size={16} /></a>}
           {project && <a href={`/${language}/work/${project}/`}>{w.related}<ArrowUpRight size={16} /></a>}
+          <a href={`/${language}/services/${service}/`}>{servicesContent[service][language].title}<ArrowUpRight size={16} /></a>
         </section>
       </div>
     </div>

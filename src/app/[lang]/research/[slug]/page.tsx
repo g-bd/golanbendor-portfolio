@@ -18,5 +18,5 @@ export default async function ResearchDetail({ params }: { params: Promise<{ lan
   const record = researchStories.find(item => item.slug === slug);
   if (!record) notFound();
   const language = lang === 'he' ? 'he' : 'en';
-  return <EditorialArticle language={language} kind="research" slug={slug} story={record.copy[language]} publication={publicationByDoi(record.doi)} project={record.project} />;
+  return <EditorialArticle language={language} kind="research" slug={slug} story={record.copy[language]} publication={publicationByDoi(record.doi)} project={record.project} thesis={record.thesis} />;
 }

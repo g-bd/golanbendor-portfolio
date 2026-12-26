@@ -5,6 +5,7 @@ import { living } from '@/data/livingContent';
 import type { ServiceSlug } from '@/data/servicesContent';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
+import ArticleScene from './ArticleScene';
 import { LanesScene } from './PaperScene';
 import SceneCanvas from './SceneCanvas';
 import { makeSignal } from './useSectionProgress';
@@ -41,8 +42,14 @@ function StepsScene() {
     );
 }
 
+/** The narrower services open with the scene of the article that explains the same subject. */
+const ARTICLES: Partial<Record<ServiceSlug, string>> = { 'matsim-consulting': 'what-matsim-models', 'traffic-count-planning': 'where-to-count-traffic', 'transport-model-review': 'validation-before-automation' };
+
 export default function ServiceScene({ slug }: { slug: ServiceSlug }) {
     const { language } = useLanguage();
     const t = living[language], ai = slug === 'ai-workshops';
+    const article = ARTICLES[slug];
+    if (article) return <ArticleScene slug={article} language={language} />;
+    if (slug === 'ai-for-planning-teams') return <figure className="article-scene"><SceneCanvas name="google" still="google" drag /><figcaption>{t.projects.google.text}<small>{t.projects.google.hint}</small></figcaption></figure>;
     return <figure className="article-scene" data-own={ai ? 'steps' : 4}>{ai ? <StepsScene /> : <LanesScene />}<figcaption>{!ai && t.papers.scenes[4]}<small>{ai ? t.report.note : t.lanes.note}</small></figcaption></figure>;
 }

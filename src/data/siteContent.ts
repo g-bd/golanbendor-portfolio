@@ -72,8 +72,8 @@ export const content: Record<Language, HomeContent> = {
     expertiseTitle: ['Complex systems.', 'Practical possibilities.'],
     expertiseDesc: 'Different challenges, one approach: understand the system, test the possibilities, make the work better.',
     services: [
-      { title: 'Transport & simulation', desc: 'From national data infrastructure to corridor-level models. Evidence for the decisions that shape how we move.', items: ['Agent-based modeling & MATSim', 'Policy & scenario evaluation', 'Mobility data & model validation'], cta: 'Discuss a transport project' },
-      { title: 'AI workflows & training', desc: 'Bring systems thinking into everyday work. Practical consulting and workshops built around real organizational challenges.', items: ['Workflow design & automation', 'AI-assisted development & analysis', 'Hands-on corporate workshops'], cta: 'Plan an AI workshop' },
+      { title: 'Transport & simulation', desc: 'From national data infrastructure to corridor-level models. Evidence for the decisions that shape how we move.', items: ['Agent-based modeling & MATSim', 'Policy & scenario evaluation', 'Transport model review', 'Traffic count planning'], cta: 'Discuss a transport project' },
+      { title: 'AI workflows & training', desc: 'Bring systems thinking into everyday work. Practical consulting and workshops built around real organizational challenges.', items: ['Workflow design & automation', 'AI-assisted development & analysis', 'Hands-on corporate workshops', 'AI for planning and engineering teams'], cta: 'Plan an AI workshop' },
     ],
     aboutLabel: '03 — THE PERSON BEHIND THE MODELS',
     aboutTitle: ['A scientist’s curiosity.', 'A builder’s mindset.'],
@@ -135,8 +135,8 @@ export const content: Record<Language, HomeContent> = {
     expertiseLabel: '02 — החשיבה שמאחורי העבודה', expertiseTitle: ['מערכות מורכבות.', 'אפשרויות מעשיות.'],
     expertiseDesc: 'אתגרים שונים, גישה אחת: להבין את המערכת, לבחון אפשרויות ולהפוך את העבודה לטובה יותר.',
     services: [
-      { title: 'תחבורה וסימולציה', desc: 'מתשתיות נתונים ארציות ועד מודלים ברמת המסדרון. בסיס מקצועי להחלטות שמעצבות את הדרך שבה אנחנו נעים.', items: ['מודלים מבוססי סוכנים ו־MATSim', 'הערכת מדיניות ותרחישים', 'נתוני ניידות ותיקוף מודלים'], cta: 'נדבר על פרויקט תחבורה' },
-      { title: 'תהליכי עבודה והדרכות AI', desc: 'חשיבה מערכתית בעבודה היומיומית. ייעוץ מעשי וסדנאות המבוססים על אתגרים אמיתיים בארגון.', items: ['תכנון תהליכי עבודה ואוטומציה', 'פיתוח וניתוח נתונים בעזרת AI', 'סדנאות מעשיות לארגונים'], cta: 'נתכנן סדנת AI' },
+      { title: 'תחבורה וסימולציה', desc: 'מתשתיות נתונים ארציות ועד מודלים ברמת המסדרון. בסיס מקצועי להחלטות שמעצבות את הדרך שבה אנחנו נעים.', items: ['מודלים מבוססי סוכנים ו־MATSim', 'הערכת מדיניות ותרחישים', 'בקרת מודלים תחבורתיים', 'תכנון ספירות תנועה'], cta: 'נדבר על פרויקט תחבורה' },
+      { title: 'תהליכי עבודה והדרכות AI', desc: 'חשיבה מערכתית בעבודה היומיומית. ייעוץ מעשי וסדנאות המבוססים על אתגרים אמיתיים בארגון.', items: ['תכנון תהליכי עבודה ואוטומציה', 'פיתוח וניתוח נתונים בעזרת AI', 'סדנאות מעשיות לארגונים', 'AI לצוותי תכנון והנדסה'], cta: 'נתכנן סדנת AI' },
     ],
     aboutLabel: '03 — האדם שמאחורי המודלים', aboutTitle: ['סקרנות של חוקר.', 'גישה של בונה.'],
     aboutText: 'אני גולן, חוקר סימולציה תחבורתית ובעל דוקטורט מאוניברסיטת תל אביב. אני פועל במפגש שבין מחקר, ייעוץ למגזר הציבורי ופיתוח מעשי.',

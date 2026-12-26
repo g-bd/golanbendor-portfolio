@@ -64,8 +64,8 @@ export default function SiteHeader() {
                 </a>
                 <nav id="main-nav" className={menuOpen ? 'main-nav open' : 'main-nav'} aria-label={t.mainNav}>
                     {HOME_SECTIONS.slice(1).map((id, i) =>
-                        id === 'work' && !isHome
-                            ? <a href={`/${language}/work/`} key={id} onClick={close}>{t.nav[i]}</a>
+                        (id === 'work' || id === 'expertise') && !isHome
+                            ? <a href={`/${language}/${id === 'work' ? 'work' : 'services'}/`} key={id} onClick={close}>{t.nav[i]}</a>
                             : <a href={home(id)} key={id} className={isHome && active === id ? 'active' : ''} onClick={close}>{t.nav[i]}</a>
                     )}
                 </nav>

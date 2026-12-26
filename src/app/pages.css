@@ -31,6 +31,7 @@
 .editorial-sources svg { flex-shrink: 0; }
 .notes-list > a { display: grid; grid-template-columns: 40px clamp(150px, 20vw, 300px) minmax(0,1fr) 24px; align-items: center; gap: 26px; padding-block: 28px; border-bottom: 1px solid var(--line); transition: color .25s; }
 .notes-list > a:hover { color: var(--accent); }
+[dir=rtl] .notes-list > a > svg { transform: scaleX(-1); }
 .note-picture { aspect-ratio: 1.6; overflow: hidden; }
 .note-picture img { width: 100%; height: 100%; object-fit: contain; transition: scale .5s var(--ease-out); }
 .notes-list > a:hover .note-picture img { scale: 1.05; }
