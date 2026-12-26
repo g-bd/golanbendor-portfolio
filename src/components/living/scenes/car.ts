@@ -1,8 +1,9 @@
 // The car (scripts/living/car.py) and the scene that drives it along the scroll rail.
-import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NormalBlending, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture, TextureLoader } from 'three';
+import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NormalBlending, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { StageScene } from './stage';
 import { clamp, free, lerp, lights } from './kit';
+import { picture } from './warm';
 
 /** The angle from above at which the rail and the finale both look at the car, so it can pass from one to the other. */
 export const CAR_VIEW = 44;
@@ -12,8 +13,8 @@ export const RAIL_SCALE = 119 / (2 * 26 * Math.tan(8 * Math.PI / 180));
 const AXLE = 1.43, TRACK = .83, WHEEL = .35;
 type Parts = { model: Group; map: Texture; orm: Texture };
 let parts: Promise<Parts> | null = null;
-export const carParts = () => (parts ??= Promise.all([new GLTFLoader().loadAsync('/city/car.glb'), new TextureLoader().loadAsync('/city/car-map.webp'), new TextureLoader().loadAsync('/city/car-orm.webp')])
-    .then(([gltf, map, orm]) => { map.colorSpace = SRGBColorSpace; [map, orm].forEach(t => { t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; }); return { model: gltf.scene, map, orm }; })
+export const carParts = () => (parts ??= Promise.all([new GLTFLoader().loadAsync('/city/car.glb'), picture('/city/car-map.webp', false), picture('/city/car-orm.webp', false)])
+    .then(([gltf, map, orm]) => { map.colorSpace = SRGBColorSpace; [map, orm].forEach(t => { t.anisotropy = 8; }); return { model: gltf.scene, map, orm }; })
     .catch(error => { parts = null; throw error; }));
 
 /** Soft shapes on the ground: the contact shadow, and the pool of light from the lamps. */

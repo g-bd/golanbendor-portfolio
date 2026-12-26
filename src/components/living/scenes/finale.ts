@@ -6,10 +6,11 @@
 // The page hides its own car while this one drives (html[data-handoff]). On phones the car leaves
 // along the header line and comes in from the same edge. signal.progress 0…1; raising
 // signal.action sends the car round the whole logo again.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, RepeatWrapping, RingGeometry, Scene, ShadowMaterial, Shape, SphereGeometry, SpotLight, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CubicBezierCurve3, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, RepeatWrapping, RingGeometry, Scene, ShadowMaterial, Shape, SphereGeometry, SpotLight, SRGBColorSpace, Texture, Vector2, Vector3 } from 'three';
 import type { StageScene } from './stage';
 import { buildCar, CAR_VIEW, RAIL_SCALE } from './car';
 import { clamp, free, ground, lerp, lights, orbit, palette, smooth } from './kit';
+import { picture } from './warm';
 
 // Traced from public/sig-logo-v2.png: centre line and width of the road, in logo pixels.
 const TRACE = [[188, 200, 32], [225, 200, 32], [258, 206, 36], [276, 228, 44], [270, 258, 52], [244, 285, 56], [204, 299, 54], [160, 301, 52], [114, 291, 56], [76, 264, 62], [55, 226, 67], [57, 184, 67], [79, 146, 64], [110, 123, 54], [139, 112, 44], [160, 112, 34]];
@@ -29,7 +30,7 @@ const cuttable = <T extends MeshStandardMaterial>(material: T) => {
 };
 /** The camera of the finished scene. */
 const view = (phone: boolean, rtl: boolean, aspect: number) => ({ x: 2, z: phone ? 4 : -2, y: 6, azimuth: AZIMUTH, polar: CAR_VIEW, distance: phone ? 340 : 392, aspect, fit: phone ? .84 : 1.6, sx: phone ? 0 : (rtl ? -1 : 1) * (aspect < 1.5 ? .2 : .165), sy: phone ? .06 : .02 });
-const texture = async (name: string, colour = true) => { const t = await new TextureLoader().loadAsync(`/city/${name}.webp`); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; return t; };
+const texture = async (name: string, colour = true) => { const t = await picture(`/city/${name}.webp`); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; return t; };
 
 export async function finaleScene({ environment }: { environment: () => Texture }): Promise<StageScene> {
     const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 5, 2000), rig = lights(scene, 105, [-80, 140, 30]);

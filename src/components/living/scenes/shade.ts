@@ -44,10 +44,13 @@ export function createShade(renderer: WebGLRenderer) {
     const material = (fragmentShader: string, extra: Record<string, { value: unknown }>) => new ShaderMaterial({ vertexShader: FULL, fragmentShader, uniforms: { ...shared, ...extra }, blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
     const scale = { value: 1 }, power = { value: 1 }, one = material(SHADE, { uStep: { value: step }, uScale: scale }), two = material(LAY, { tPicture: { value: picture.texture }, tShade: { value: half.texture }, uStep: { value: fine }, uPower: power });
     const sheet = new Mesh(new PlaneGeometry(2, 2), one), stage = new Scene(), eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1); sheet.frustumCulled = false; stage.add(sheet);
+    const fit = (w: number, h: number) => { if (picture.width < w || picture.height < h) { const W = Math.max(w, picture.width), H = Math.max(h, picture.height); picture.setSize(W, H); half.setSize(Math.ceil(W / 2), Math.ceil(H / 2)); } };
     return {
+        /** Makes room for a w × h picture and has the two programs made, before they are needed. */
+        async ready(w: number, h: number) { fit(w, h); renderer.initRenderTarget(picture); renderer.initRenderTarget(half); sheet.material = one; renderer.setRenderTarget(half); const a = renderer.compileAsync(stage, eye); renderer.setRenderTarget(null); sheet.material = two; await Promise.all([a, renderer.compileAsync(stage, eye)]).catch(() => {}); },
         /** Draws `scene` into the lower left w × h of the renderer's canvas. */
         render(scene: Scene, camera: Camera, w: number, h: number, { radius, power: dark }: Shade) {
-            if (picture.width < w || picture.height < h) { const W = Math.max(w, picture.width), H = Math.max(h, picture.height); picture.setSize(W, H); half.setSize(Math.ceil(W / 2), Math.ceil(H / 2)); }
+            fit(w, h);
             const auto = renderer.shadowMap.autoUpdate; picture.viewport.set(0, 0, w, h); picture.scissor.set(0, 0, w, h); picture.scissorTest = true;
             renderer.setRenderTarget(picture); renderer.render(scene, camera);
             shared.uBack.value.copy(camera.projectionMatrixInverse); shared.uUsed.value.set(w / picture.width, h / picture.height); shared.uRadius.value = radius; power.value = dark;

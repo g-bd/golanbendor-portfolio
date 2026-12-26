@@ -123,10 +123,11 @@ export async function avenueScene({ environment }: { environment: () => Texture 
         },
         rest() { settle(mode); },
         theme(dark) {
-            rig.theme(dark); rig.key.intensity = dark ? 1.1 : 2.6; cast.theme(dark); void model.theme(dark).catch(() => {}); dim.opacity = dark ? .5 : .34; const u = ground.uniforms;
+            rig.theme(dark); rig.key.intensity = dark ? 1.1 : 2.6; cast.theme(dark); const fetched = model.theme(dark).catch(() => {}); dim.opacity = dark ? .5 : .34; const u = ground.uniforms;
             u.uNight.value = +dark; u.uRoad.value.copy(display(dark ? '#3d4449' : '#7e8488')); u.uLine.value.copy(display(dark ? '#dfe7ea' : '#ffffff')); u.uBus.value.copy(display(dark ? '#b8791c' : '#e9ab3a')); (base.material as MeshBasicMaterial).color.set(dark ? '#0d1215' : '#8f979b');
             (dark ? ['#3fc4de', '#e9eef0', '#7f9df0', '#ff8f6b'] : ['#0f86a3', '#33505e', '#5470c4', '#c65436']).forEach((c, i) => coats[i].set(c)); (dark ? ['#d5dde1', '#77838a', '#22292e', '#0f7f98', '#a5283e', '#31536a'] : ['#f4f6f7', '#a9b2b7', '#2b3338', '#0f7f9c', '#c0263f', '#3b6a88']).forEach((c, i) => cars[i].set(c)); yellow.set(dark ? '#ffb521' : '#ffb412');
             metal.color.set(dark ? '#3b464c' : '#4b5459'); stopOn.set('#ff2f45'); goOn.set('#35e08a'); off.set(dark ? '#12181b' : '#2b3338');
+            return fetched;
         },
         dispose() { word.dispose(); model.dispose(); free(scene); },
     };

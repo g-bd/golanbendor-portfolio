@@ -176,7 +176,7 @@ void main() {
 `;
 
 export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Morphs) {
-    const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
     const scene = new Scene();
     const camera = new PerspectiveCamera(30, 1, 5, 2400);
     const count = replay.links.length;
@@ -234,6 +234,8 @@ export function createCity(canvas: HTMLCanvasElement, replay: Replay, morphs: Mo
     const target = new Vector3(), ray = new Vector3();
 
     return {
+        /** Resolves when the first picture can be drawn without holding up the page. */
+        ready: () => renderer.compileAsync(scene, camera).then(() => {}, () => {}),
         resize(w: number, h: number, pixelRatio: number) {
             width = w; height = h; ratio = pixelRatio;
             renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);

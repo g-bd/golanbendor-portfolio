@@ -42,9 +42,11 @@ export default function CityWorld({ motion, rtl, places }: { motion: boolean; rt
         // One quiet retry: a dropped request on a weak connection should not cost the visitor the city.
         const get = (url: string) => load(url).catch(async error => { if (disposed) throw error; await new Promise(done => setTimeout(done, 1200)); return load(url); });
 
-        Promise.all([import('./cityEngine'), get('/jerusalem-replay.json') as Promise<Replay>, get('/city-morphs.json') as Promise<Morphs>]).then(([{ createCity }, replay, morphs]) => {
+        Promise.all([import('./cityEngine'), get('/jerusalem-replay.json') as Promise<Replay>, get('/city-morphs.json') as Promise<Morphs>]).then(async ([{ createCity }, replay, morphs]) => {
             if (disposed) return;
             const engine = createCity(el, replay, morphs);
+            engine.setTheme(themeRef.current); await engine.ready();
+            if (disposed) { engine.dispose(); return; }
             engine.setTheme(themeRef.current);
             const phone = () => window.innerWidth <= 900;
             let phase = -1, target = 0, visible = 1, leaving = false, frame = 0, last = 0, clockTime = 0, hover = -1, started = 0;

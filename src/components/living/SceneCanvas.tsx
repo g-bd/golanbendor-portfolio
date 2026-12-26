@@ -26,6 +26,8 @@ const SCENES = {
     carDown: () => import('./scenes/car').then(m => m.scrollCarScene('down')),
     carAcross: () => import('./scenes/car').then(m => m.scrollCarScene('across')),
 } satisfies Record<string, () => Promise<SceneFactory>>;
+/** The largest scene needs longer to get ready, so it starts from further away. */
+const EARLY: Partial<Record<SceneName, string>> = { fleet: '2600px' };
 export type SceneName = keyof typeof SCENES;
 type Mounted = Awaited<ReturnType<typeof import('./scenes/stage')['mount']>>;
 
@@ -48,7 +50,7 @@ export default function SceneCanvas({ name, signal, still, drag = false, classNa
             // A jump through the menu passes over every scene. Starting only the ones still near a moment later lets the destination come first.
             clearTimeout(wait);
             if (entry.isIntersecting) wait = setTimeout(start, 90);
-        }, { rootMargin: '900px' });
+        }, { rootMargin: EARLY[name] ?? '900px' });
         const start = () => {
             near.disconnect();
             Promise.all([import('./scenes/stage'), SCENES[name]()]).then(async ([stage, factory]) => {

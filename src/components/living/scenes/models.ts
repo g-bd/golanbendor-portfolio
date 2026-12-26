@@ -1,34 +1,42 @@
 // Everything modelled in Blender for the shared-fleet and bus-lane scenes (scripts/living/ride.py), and the
 // instanced "cast" that draws any number of them. Colours live in the vertices; their alpha says which parts
 // take the instance's own colour (paint, a passenger's jacket) and which are lamps.
-import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, ShaderMaterial, ShadowMaterial, SRGBColorSpace, Texture, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carParts } from './car';
+import { breather, picture } from './warm';
 
-type Packed = { p: string; n: string; c: string; i: string };
+type Packed = { p: string; n: string; c?: string; u?: string; i: string };
 const bytes = (text: string) => { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out.buffer; };
-let store: Promise<Record<string, BufferGeometry>> | null = null;
-export const models = () => (store ??= fetch('/ride-models.json').then(r => { if (!r.ok) throw new Error('models'); return r.json() as Promise<Record<string, Packed>>; }).then(all => Object.fromEntries(Object.entries(all).map(([name, m]) => {
+const unpack = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return Object.entries(await r.json() as Record<string, Packed>).map(([name, m]) => {
     const g = new BufferGeometry(), p = new Int16Array(bytes(m.p)), xyz = new Float32Array(p.length); for (let i = 0; i < p.length; i++) xyz[i] = p[i] / 2000;
-    g.setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('normal', new BufferAttribute(new Int8Array(bytes(m.n)), 3, true)).setAttribute('aCol', new BufferAttribute(new Uint8Array(bytes(m.c)), 4, true)); g.setIndex(new BufferAttribute(new Uint16Array(bytes(m.i)), 1)); return [name, g];
-}))).catch(error => { store = null; throw error; }));
+    g.setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('normal', new BufferAttribute(new Int8Array(bytes(m.n)), 3, true)); if (m.c) g.setAttribute('aCol', new BufferAttribute(new Uint8Array(bytes(m.c)), 4, true)); if (m.u) g.setAttribute('uv', new BufferAttribute(new Uint16Array(bytes(m.u)), 2, true));
+    g.setIndex(new BufferAttribute(new Uint16Array(bytes(m.i)), 1)); return [name, g] as const;
+}); };
+let store: Promise<{ shapes: Record<string, BufferGeometry>; dress: Texture[] }> | null = null;
+/** The vehicles, the people, and the two pictures the people wear (scripts/living/people.py): colour with the light in its folds, and relief. */
+const models = () => (store ??= (async () => {
+    const wear = (name: string) => picture(`/${name}${innerWidth < 900 ? '-sm' : ''}.webp`).then(t => { t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; return t; });
+    const [cars, people, ...dress] = await Promise.all([unpack('/ride-models.json'), unpack('/ride-people.json'), wear('ride-people'), wear('ride-people-n')]); return { shapes: Object.fromEntries([...cars, ...people]), dress };
+})().catch(error => { store = null; throw error; }));
 
 /** A street scene whose light was calculated in Blender (scripts/living/diorama.py): geometry, and one picture of the light by day and one by night. */
 export async function diorama(name: string) {
     const data = await fetch(`/city/${name}.json`).then(r => { if (!r.ok) throw new Error(name); return r.json() as Promise<Record<string, { p: string; u: string; i: string; wide: boolean }>>; });
-    const lit = new MeshBasicMaterial({ toneMapped: false }), dim = new ShadowMaterial({ depthWrite: false }), loader = new TextureLoader(), maps: Record<string, Texture> = {}; let wanted = '';
-    const parts = Object.values(data).map(d => {
+    const lit = new MeshBasicMaterial({ toneMapped: false }), dim = new ShadowMaterial({ depthWrite: false }), maps: Record<string, Texture> = {}, parts: Group[] = [], pause = breather(); let wanted = '';
+    for (const d of Object.values(data)) {
+        await pause();
         const p = new Int16Array(bytes(d.p)), xyz = new Float32Array(p.length); for (let i = 0; i < p.length; i++) xyz[i] = p[i] / 200;
         const g = new BufferGeometry().setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('uv', new BufferAttribute(new Uint16Array(bytes(d.u)), 2, true)); g.setIndex(new BufferAttribute(d.wide ? new Uint32Array(bytes(d.i)) : new Uint16Array(bytes(d.i)), 1)); g.computeVertexNormals();
         // The same shape again only catches the shadows of what moves; its own are in the picture.
-        const part = new Group(), shade = new Mesh(g, dim); shade.receiveShadow = true; shade.renderOrder = 1; part.add(new Mesh(g, lit), shade); return part;
-    });
+        const part = new Group(), shade = new Mesh(g, dim); shade.receiveShadow = true; shade.renderOrder = 1; part.add(new Mesh(g, lit), shade); parts.push(part);
+    }
     return {
         parts, dim,
         async theme(dark: boolean) {
             const when = dark ? 'night' : 'day'; wanted = when; dim.opacity = dark ? .5 : .34;
-            maps[when] ??= await loader.loadAsync(`/city/${name}-${when}${innerWidth < 900 ? '-sm' : ''}.webp`).then(t => { t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return t; });
-            if (wanted === when) { lit.map = maps[when]; lit.needsUpdate = true; }
+            maps[when] ??= await picture(`/city/${name}-${when}${innerWidth < 900 ? '-sm' : ''}.webp`, false).then(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return t; });
+            if (wanted === when && lit.map !== maps[when]) { lit.map = maps[when]; lit.needsUpdate = true; }
         },
         dispose() { Object.values(maps).forEach(t => t.dispose()); },
     };
@@ -55,17 +63,32 @@ void stride(inout vec3 p, inout vec3 n) {
     bend(p, n, 0.47, -max(0.0, cos(aMove.x) * side) * 0.95 * aMove.y * smoothstep(0.55, 0.4, y)); bend(p, n, 0.88, swing * 0.44 * aMove.y * leg); bend(p, n, 1.36, -swing * 0.46 * aMove.y * arm);
     p.y += (abs(cos(aMove.x)) - 0.8) * 0.045 * aMove.y;
 }`;
-/** Teaches a standard material to read the vertex colours and the instance's own colour, and people to walk. */
-function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2, alive = false) {
+/** Teaches a standard material to read the vertex colours and the instance's own colour. */
+function coated(material: MeshStandardMaterial, glow: Glow, edge: Vector2) {
     clip(material, edge, shader => {
         Object.assign(shader.uniforms, { uLamp: glow.lamp, uTail: glow.tail, uSelf: glow.self });
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCol; attribute vec4 aCoat; varying vec4 vCol; varying vec4 vCoat;${alive ? STRIDE : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = aCol; vCoat = aCoat;${alive ? ' transformed = strode;' : ''}`);
-        if (alive) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 strode = position; stride(strode, objectNormal);');
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec4 aCoat; varying vec4 vCol; varying vec4 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCol = aCol; vCoat = aCoat;');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp; uniform float uTail; uniform float uSelf; varying vec4 vCol; varying vec4 vCoat;')
             .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 own = pow(vCol.rgb, vec3(2.2)); float tinted = step(0.62, vCol.a) * step(vCol.a, 0.87), lamp = step(0.37, vCol.a) * step(vCol.a, 0.62), tail = step(vCol.a, 0.37);\ndiffuseColor.rgb = mix(own, own * 1.15 * vCoat.rgb, tinted);')
-            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * vec3(1.0, 0.95, 0.86) * uLamp + tail * vec3(1.0, 0.03, 0.05) * uTail * (1.0 + vCoat.a * 1.2) + (1.0 - lamp) * (1.0 - tail) * diffuseColor.rgb * uSelf;${alive ? ' totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.3;' : ''}`)
-            .replace('#include <roughnessmap_fragment>', alive ? '#include <roughnessmap_fragment>' : '#include <roughnessmap_fragment>\n// Paint and black trim shine; seats and floors do not.\nfloat bright = dot(own, vec3(0.3, 0.6, 0.1)); roughnessFactor = tinted > 0.5 ? 0.24 : bright < 0.02 ? 0.3 : bright > 0.6 ? 0.34 : 0.78;');
-    }, alive ? 'alive' : 'coated');
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * vec3(1.0, 0.95, 0.86) * uLamp + tail * vec3(1.0, 0.03, 0.05) * uTail * (1.0 + vCoat.a * 1.2) + (1.0 - lamp) * (1.0 - tail) * diffuseColor.rgb * uSelf;')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n// Paint and black trim shine; seats and floors do not.\nfloat bright = dot(own, vec3(0.3, 0.6, 0.1)); roughnessFactor = tinted > 0.5 ? 0.24 : bright < 0.02 ? 0.3 : bright > 0.6 ? 0.34 : 0.78;');
+    }, 'coated');
+    return material;
+}
+/** The same for people: they wear a picture, its relief catches the light, and they walk. */
+function dressed(material: MeshStandardMaterial, [tone, relief]: Texture[], self: { value: number }, edge: Vector2) {
+    clip(material, edge, shader => {
+        Object.assign(shader.uniforms, { uTone: { value: tone }, uRelief: { value: relief }, uSelf: self });
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aCoat; varying vec3 vCoat; varying vec2 vWorn;${STRIDE}`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 strode = position; stride(strode, objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoat = aCoat.rgb; vWorn = uv; transformed = strode;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTone; uniform sampler2D uRelief; uniform float uSelf; varying vec3 vCoat; varying vec2 vWorn;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 worn = texture2D(uRelief, vWorn).rgb, own = pow(texture2D(uTone, vWorn).rgb, vec3(2.2)); diffuseColor.rgb = mix(own, own * 1.15 * vCoat, worn.b);')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+    vec2 r = (worn.xy * 2.0 - 1.0) * 1.15, s = dFdx(vWorn), t = dFdy(vWorn); vec3 px = cross(dFdy(-vViewPosition), normal), py = cross(normal, dFdx(-vViewPosition)), T = px * s.x + py * t.x, B = px * s.y + py * t.y; float most = max(dot(T, T), dot(B, B)); r *= most > 0.0 ? inversesqrt(most) : 0.0;
+    normal = normalize(T * r.x + B * r.y + normal * max(0.25, sqrt(max(0.0, 1.0 - dot(worn.xy * 2.0 - 1.0, worn.xy * 2.0 - 1.0)))));
+}`)
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (uSelf + pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * 0.3);');
+    }, 'dressed');
     return material;
 }
 
@@ -115,8 +138,8 @@ export type Cast = Awaited<ReturnType<typeof buildCast>>;
 export const steps = (metres: number) => metres * Math.PI / .72;
 export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
-    const shapes = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner: Glow = { lamp: glow.lamp, tail: glow.tail, self: { value: 0 } };
-    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = coated(new MeshStandardMaterial({ roughness: .78 }), inner, edge, true);
+    const { shapes, dress } = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 };
+    const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = dressed(new MeshStandardMaterial({ roughness: .78 }), dress, inner, edge);
     const glass = new MeshPhysicalMaterial({ color: '#9fd4e2', roughness: .04, metalness: 0, envMap: environment, envMapIntensity: 1.1, transparent: true, opacity: .16, depthWrite: false }); clip(glass, edge);
     // The pool of light in front of a vehicle at night.
     const beam = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uEdge: { value: edge } }, vertexShader: 'varying vec2 vAt; varying vec2 vPlace; void main() { vAt = vec2(position.x, position.z); vec4 w = instanceMatrix * vec4(position, 1.0); vPlace = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }', fragmentShader: 'uniform vec2 uEdge; varying vec2 vAt; varying vec2 vPlace; void main() { if (abs(vPlace.x) > uEdge.x || abs(vPlace.y) > uEdge.y) discard; float far = vAt.y + 0.5, wide = 0.1 + far * 0.3, a = (vAt.x - 0.12 * (1.0 + far)) / wide, b = (vAt.x + 0.12 * (1.0 + far)) / wide; float v = (exp(-a * a * 3.0) + exp(-b * b * 3.0)) * pow(1.0 - far, 1.6) * smoothstep(0.0, 0.05, far) * smoothstep(0.5, 0.36, abs(vAt.x)); gl_FragColor = vec4(0.86, 0.94, 1.0, v * 0.42); }' });
@@ -160,6 +183,6 @@ export async function buildCast(environment: Texture, room: { cars: number; far?
         /** Somebody who is only passing by, with both arms down. */
         walk(x: number, y: number, z: number, heading: number, scale: number, kind: number, coat: Color, phase = 0, pace = 0, tall = 1) { if (scale < .005) return; add(calm[kind & 3], m.compose(at.set(x, y, z), q.setFromAxisAngle(Y, heading), size.set(scale, scale * tall, scale)), coat, 0, phase, pace); },
         end() { all.forEach(p => { p.mesh.visible = p.mesh.count > 0; p.mesh.instanceMatrix.needsUpdate = p.coat.needsUpdate = true; if (p.move) p.move.needsUpdate = true; }); },
-        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.self.value = dark ? .32 : .06; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
+        theme(dark: boolean) { lit = dark; glow.lamp.value = dark ? 3.2 : 1; glow.tail.value = dark ? 2.2 : .8; glow.self.value = dark ? .05 : 0; inner.value = dark ? .32 : .06; glass.opacity = dark ? .1 : .11; glass.color.set(dark ? '#8fd6e8' : '#bfe4ee'); shell.envMapIntensity = dark ? .55 : .7; if (kept) kept.paint.envMapIntensity = dark ? .8 : 1.15; },
     };
 }

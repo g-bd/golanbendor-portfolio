@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
@@ -37,12 +37,18 @@ const TIMES = [32, 52, 72];
 // Trimmed to their ink; the widths give all five the same visible area.
 const PARTNER_LOGOS: [string, number][] = [['mot-trim.webp', 100], ['ayalon.svg', 122], ['netivei_israel-trim.webp', 146], ['jtmt-trim.webp', 104], ['cbs-trim.webp', 80]];
 
+/** Keeps the active section to itself, so that passing from one to the next does not draw the whole page again. */
+function ActiveRail(props: Omit<ComponentProps<typeof RoadRail>, 'active'>) {
+    const [active, setActive] = useState('intro');
+    useEffect(() => { const change = (event: Event) => setActive((event as CustomEvent<string>).detail); window.addEventListener('page:section', change); return () => window.removeEventListener('page:section', change); }, []);
+    return <RoadRail {...props} active={active} />;
+}
+
 export default function HomePage() {
     const { language, direction } = useLanguage();
     const { motion } = useMotion();
     const t = content[language], l = living[language];
     const rtl = direction === 'rtl';
-    const [activeSection, setActiveSection] = useState<string>('intro');
     const [selectedProject, setSelectedProject] = useState<number | null>(null);
     const [time, setTime] = useState(TIMES[0]);
     const [copied, setCopied] = useState('');
@@ -50,7 +56,7 @@ export default function HomePage() {
 
     // Active section for the road rail, and the hero text's exit.
     useEffect(() => {
-        let frame = 0;
+        let frame = 0, shown = '';
         const update = () => {
             frame = 0;
             let current: string = 'intro';
@@ -58,7 +64,7 @@ export default function HomePage() {
                 const top = document.getElementById(id)?.getBoundingClientRect().top;
                 if (top !== undefined && top <= window.innerHeight * 0.4) current = id;
             }
-            setActiveSection(current);
+            if (current !== shown) { shown = current; window.dispatchEvent(new CustomEvent('page:section', { detail: current })); }
             const intro = document.getElementById('intro'), question = document.getElementById('question');
             // Phones play the opening as three beats in one place (living.css): the portrait, the simulation, the question.
             if (motion && window.innerWidth <= 900 && intro && question) {
@@ -97,7 +103,7 @@ export default function HomePage() {
         <>
             <CityWorld motion={motion} rtl={rtl} places={l.acts} />
             <RoadTip />
-            <RoadRail sections={HOME_SECTIONS} labels={[t.chapters[0], ...t.nav]} active={activeSection} motion={motion} rtl={rtl} />
+            <ActiveRail sections={HOME_SECTIONS} labels={[t.chapters[0], ...t.nav]} motion={motion} rtl={rtl} />
 
             <section id="intro" className={motion ? 'overture live' : 'overture'}>
                 <div className="overture-pin">

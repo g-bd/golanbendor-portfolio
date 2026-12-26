@@ -139,9 +139,10 @@ export async function gridScene({ environment }: { environment: () => Texture })
         },
         rest() { if (people.length > 14) restart(fleet); },
         theme(dark) {
-            rig.theme(dark); rig.key.intensity = dark ? 1.1 : 2.6; cast.theme(dark); void model.theme(dark).catch(() => {});
+            rig.theme(dark); rig.key.intensity = dark ? 1.1 : 2.6; cast.theme(dark); const fetched = model.theme(dark).catch(() => {});
             paint.set(dark ? '#e6f3f7' : '#ffffff'); (dark ? ['#3fc4de', '#f0b04a', '#e9eef0', '#7f9df0'] : ['#0f86a3', '#dd8a12', '#33505e', '#5470c4']).forEach((c, i) => coats[i].set(c)); grey.set(dark ? '#5d6b73' : '#a7b1b6'); red.set(dark ? '#ff3358' : '#d0102f'); (cross.material as MeshBasicMaterial).color.set(dark ? '#ff4668' : '#d0102f');
             const u = dial.uniforms; u.uCalm.value.copy(display(dark ? '#5fe0f5' : '#0d86a6')); u.uWarn.value.copy(display(dark ? '#ffb43c' : '#e08600')); u.uOver.value.copy(display(dark ? '#ff3d62' : '#d0102f')); u.uRest.value = dark ? .9 : .2;
+            return fetched;
         },
         dispose() { model.dispose(); free(scene); },
     };
