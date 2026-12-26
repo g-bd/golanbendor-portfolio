@@ -30,8 +30,9 @@ export default function SharedCity({ motion }: { motion: boolean }) {
     useEffect(() => {
         signal.look(0); if (!motion) signal.set(.3);
         signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, arrive: (over, near) => {
-            ready.current = true;
-            const el = root.current; if (!el) return; const wide = window.innerWidth > 900, top = el.getBoundingClientRect().top / window.innerHeight, on = wide ? over * Math.min(1, Math.max(0, 1 - top * 8)) : 1;
+            const el = root.current; if (!el) return;
+            // The first picture is the very map that is on the page, so it takes its place at once; fading would leave neither for a moment.
+            if (!ready.current) el.style.setProperty('--appear', near < .01 && over < .01 ? '0s' : '.8s'); ready.current = true; const wide = window.innerWidth > 900, top = el.getBoundingClientRect().top / window.innerHeight, on = wide ? over * Math.min(1, Math.max(0, 1 - top * 8)) : 1;
             el.style.setProperty('--over', motion ? Math.min(1, on * 2).toFixed(3) : '1'); el.style.setProperty('--near', near.toFixed(3)); if (wide) city.cover(+Math.max(0, on * 2 - 1).toFixed(3));
         }, place: (i, x, y, seen) => {
             const el = cities.current?.children[i] as HTMLElement | undefined, box = cities.current; if (!el || !box) return;
@@ -42,8 +43,8 @@ export default function SharedCity({ motion }: { motion: boolean }) {
         // Without WebGL the section is an ordinary one beside a still of the shared fleet, and only the buttons change it.
         if (!motion || box.height < vh * 1.5) { if (motion && !chosen.current) { chosen.current = true; show(2); } return; }
         const { lead, early } = way(vh), down = -box.top + early, x = down < lead ? Math.max(0, down) / lead - 1 : toStep(Math.min(1, (down - lead) / Math.max(1, box.height - vh - lead + early)) * SPAN); signal.set(x);
-        // After a reload here the scene is not ready to say how far the way in has come, so the scroll says it: until then the page's own map stays alone.
-        if (!ready.current && root.current) { const k = Math.min(1, Math.max(0, (x + .4) / .32)); root.current.style.setProperty('--near', k.toFixed(3)); root.current.style.setProperty('--over', window.innerWidth > 900 ? k.toFixed(3) : '1'); }
+        // After a reload here the scene is not ready to say how far the way in has come, so the scroll says it: on the way in the page's own map stays alone.
+        if (!ready.current && root.current) { const k = x < 0 ? 0 : 1; root.current.style.setProperty('--near', String(k)); root.current.style.setProperty('--over', window.innerWidth > 900 ? String(k) : '1'); }
         // Until the section holds still the page's own map is in view, so there is nothing to draw.
         signal.rest(!early && box.top > 2 && signal.over === 0);
         const i = Math.max(0, Math.min(STEPS - 1, Math.floor(x))); if (i !== signal.focus) show(i);

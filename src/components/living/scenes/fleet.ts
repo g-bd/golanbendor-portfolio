@@ -148,7 +148,8 @@ export async function fleetScene({ environment }: { environment: () => Texture }
             const step = clamp(Math.round(f.signal.focus ?? 0), 0, 4), want = clamp(f.signal.progress, -1, 5), narrow = f.aspect < 1, mode = RUNS[step];
             if (step > 1) fetchStops();
             if (++drawn === 3) void refine();   // the first is drawn before the chapter is in view
-            see = started && f.motion ? lerp(see, want, 1 - Math.exp(-f.dt * 3.5)) : want;
+            // If it gets ready only when the visitor is already on the way in, it still starts from the map they are looking at.
+            see = started && f.motion ? lerp(see, want, 1 - Math.exp(-f.dt * 3.5)) : f.motion && want < 0 ? -1 : want;
             const streets = smooth(.7, 1.3, see), city = PAUSE * smooth(1.12, 1.84, see) + (1 - PAUSE) * smooth(1.97, 2.55, see), grow = 1 + city * 3;
             clock = f.motion ? (clock + f.dt * SPEED) % WINDOW : WINDOW * .45; const seam = f.motion ? smooth(0, 14, clock) * smooth(WINDOW, WINDOW - 14, clock) : 1;
             fade.value = seam * smooth(.1, .34, city);
