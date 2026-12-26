@@ -91,7 +91,7 @@ export async function buildRide(cast: Cast) {
 }
 
 /** From the ground to the light, and the two directions of its shadow picture. */
-const SUN = new Vector3(-40, 70, 26), ACROSS = new Vector3(0, 1, 0).cross(SUN).normalize(), ALONG = SUN.clone().normalize().cross(ACROSS), held = new Vector3();
+const SUN = new Vector3(-34, 50, 62), ACROSS = new Vector3(0, 1, 0).cross(SUN).normalize(), ALONG = SUN.clone().normalize().cross(ACROSS), held = new Vector3();
 /** Keeps the key light, and so the shadow it casts, over the car. `reach` is how far around it shadows are drawn. */
 export function follow(key: DirectionalLight, look: Vector3, reach: number) {
     // It moves by whole points of the shadow picture, or the edges of every shadow would shiver while the car drives.

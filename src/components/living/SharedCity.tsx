@@ -32,7 +32,7 @@ export default function SharedCity({ motion }: { motion: boolean }) {
         signal.listen({ tell: states => { const now = states.join(''); if (now !== told.current) { told.current = now; setRiders(now); } }, arrive: (over, near) => {
             ready.current = true;
             const el = root.current; if (!el) return; const wide = window.innerWidth > 900, top = el.getBoundingClientRect().top / window.innerHeight, on = wide ? over * Math.min(1, Math.max(0, 1 - top * 8)) : 1;
-            el.style.setProperty('--over', Math.min(1, on * 2).toFixed(3)); el.style.setProperty('--near', near.toFixed(3)); if (wide) city.cover(+Math.max(0, on * 2 - 1).toFixed(3));
+            el.style.setProperty('--over', motion ? Math.min(1, on * 2).toFixed(3) : '1'); el.style.setProperty('--near', near.toFixed(3)); if (wide) city.cover(+Math.max(0, on * 2 - 1).toFixed(3));
         }, place: (i, x, y, seen) => {
             const el = cities.current?.children[i] as HTMLElement | undefined, box = cities.current; if (!el || !box) return;
             el.style.opacity = seen.toFixed(2); el.style.transform = `translate(${(x * box.clientWidth).toFixed(1)}px, ${(y * box.clientHeight).toFixed(1)}px)`;

@@ -32,6 +32,8 @@ export function keepPictures(canvas: HTMLCanvasElement, again: () => void) {
 export async function reflections(renderer: WebGLRenderer, room: Scene, blur: number) {
     const noted = new Scene(), dry = new PMREMGenerator(Object.create(renderer, { setRenderTarget: { value: () => {} }, render: { value: (o: Object3D) => { const m = o as Mesh; if (m.isMesh) noted.add(new Mesh(m.geometry, m.material)); } } }) as WebGLRenderer), real = new PMREMGenerator(renderer), eye = new Camera(), linear = new WebGLRenderTarget(4, 4);
     dry.fromScene(room, blur).dispose(); renderer.setRenderTarget(linear); renderer.toneMapping = NoToneMapping; const wait = [renderer.compileAsync(room, eye), renderer.compileAsync(noted, eye)]; renderer.setRenderTarget(null);
+    // While they are made, the pictures go up, as many at a time as fit into a frame.
+    let sent = 9e9; for (const t of [...pending]) { const { width = 1, height = 1 } = (t.image ?? {}) as ImageBitmap; sent += width * height; if (sent > 1.6e6) { await turn(); sent = width * height; } if (pending.delete(t) && t.image) renderer.initTexture(t); }
     await Promise.all(wait).catch(() => {}); await turn();
     const { texture } = real.fromScene(room, blur); real.dispose(); dry.dispose(); linear.dispose(); return texture;
 }
@@ -68,7 +70,6 @@ export async function warm(renderer: WebGLRenderer, scene: Scene, camera: Camera
     // A shadow is not a picture for the screen, and is drawn under the scene's own lights.
     renderer.setRenderTarget(flat ??= new WebGLRenderTarget(4, 4)); wait.push(renderer.compileAsync(shadows(scene), camera, scene)); renderer.setRenderTarget(null);
     await Promise.all(wait).catch(() => {});
-    for (const t of [...pending]) { await turn(); if (pending.delete(t) && t.image) renderer.initTexture(t); }
 
     // Then every shape is drawn once on a few pixels, whether it is in view or not.
     const undo: (() => void)[] = [], drawn: { o: Object3D; mask: number; weight: number }[] = [];
@@ -81,7 +82,7 @@ export async function warm(renderer: WebGLRenderer, scene: Scene, camera: Camera
     });
     try {
         for (let i = 0; i < drawn.length;) {
-            const from = i; let load = 0; while (i < drawn.length && (i === from || load + drawn[i].weight < 1.6e6)) { load += drawn[i].weight; drawn[i].o.layers.mask = drawn[i].mask; i++; }
+            const from = i; let load = 0; while (i < drawn.length && (i === from || load + drawn[i].weight < 3e6)) { load += drawn[i].weight; drawn[i].o.layers.mask = drawn[i].mask; i++; }
             await turn(); ready(); renderer.setRenderTarget(tiny); renderer.render(scene, camera); renderer.setRenderTarget(null);
             for (let k = from; k < i; k++) drawn[k].o.layers.mask = 0;
         }

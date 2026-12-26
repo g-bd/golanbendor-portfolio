@@ -47,3 +47,9 @@ export function lights(scene: Scene, reach: number, position: [number, number, n
 export function free(root: Object3D) {
     root.traverse(o => { const m = o as Partial<Mesh<BufferGeometry, Material | Material[]>>; m.geometry?.dispose(); [m.material].flat().forEach(x => x?.dispose()); });
 }
+
+/** The bytes of a file that was packed with gzip on the way here (or was not). */
+export async function unpack(response: Response): Promise<ArrayBuffer> {
+    const raw = await response.arrayBuffer(), head = new Uint8Array(raw, 0, 2); if (head[0] !== 31 || head[1] !== 139) return raw;
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}

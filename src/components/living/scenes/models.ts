@@ -5,26 +5,31 @@ import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DataTex
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carParts } from './car';
 import { bicycle } from './life';
+import { open } from './pack';
 import { breather, picture } from './warm';
 
-type Packed = { p: string; n: string; c?: string; u?: string; b?: string; w?: string; i: string };
 /** The people's skeletons at every moment of what they do. */
-type Moves = { wide: number; rows: number; data: string; frames: Record<string, number>; stride: number[] };
+type Moves = { wide: number; rows: number; frames: Record<string, number>; stride: number[] };
 const bytes = (text: string) => { const raw = atob(text), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out.buffer; };
-const read = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
-const unpack = (file: Record<string, Packed>) => Object.entries(file).map(([name, m]) => {
-    const g = new BufferGeometry(), p = new Int16Array(bytes(m.p)), xyz = new Float32Array(p.length); for (let i = 0; i < p.length; i++) xyz[i] = p[i] / 2000;
-    g.setAttribute('position', new BufferAttribute(xyz, 3)).setAttribute('normal', new BufferAttribute(new Int8Array(bytes(m.n)), 3, true)); if (m.c) g.setAttribute('aCol', new BufferAttribute(new Uint8Array(bytes(m.c)), 4, true)); if (m.u) g.setAttribute('uv', new BufferAttribute(new Uint16Array(bytes(m.u)), 2, true)); if (m.b) g.setAttribute('aBone', new BufferAttribute(new Uint8Array(bytes(m.b)), 4)); if (m.w) g.setAttribute('aHold', new BufferAttribute(new Uint8Array(bytes(m.w)), 4, true));
-    g.setIndex(new BufferAttribute(new Uint16Array(bytes(m.i)), 1)); return [name, g] as const;
-});
-let store: Promise<{ shapes: Record<string, BufferGeometry>; dress: Texture[]; moves: Moves; skeletons: DataTexture }> | null = null;
+type Shapes = Record<string, BufferGeometry>;
+/** The shapes of one file (scripts/living/slim.mjs), each with what its points have. */
+const shapesOf = async (file: string) => {
+    const { lists } = await open(file), out: Shapes = {}, KINDS: Record<string, [name: string, wide: number, whole: boolean]> = { n: ['normal', 3, true], c: ['aCol', 4, true], u: ['uv', 2, true], b: ['aBone', 4, false], w: ['aHold', 4, true] };
+    const pause = breather(4); for (const key of Object.keys(lists)) { await pause(); const list = lists[key], dot = key.lastIndexOf('.'), g = out[key.slice(0, dot)] ??= new BufferGeometry(), kind = key.slice(dot + 1); if (kind === 'i') g.setIndex(new BufferAttribute(list, 1)); else if (kind === 'p') g.setAttribute('position', new BufferAttribute(new Float32Array(list).map(v => v / 2000), 3)); else { const [name, wide, whole] = KINDS[kind]; g.setAttribute(name, new BufferAttribute(list, wide, whole)); } }
+    return out;
+};
+let store: Promise<{ shapes: Shapes; dress: Texture[]; moves: Moves; skeletons: DataTexture }> | null = null, buses: Promise<Shapes> | null = null;
 /** The vehicles, the people, and the two pictures the people wear (scripts/living/people.py): colour with the light in its folds, and relief. */
-const models = () => (store ??= (async () => {
+const basics = () => (store ??= (async () => {
     const wear = (name: string) => picture(`/${name}${innerWidth < 900 ? '-sm' : ''}.webp`).then(t => { t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; return t; });
-    const [cars, people, ...dress] = await Promise.all([read('/ride-models.json') as Promise<Record<string, Packed>>, read('/ride-people.json') as Promise<{ shapes: Record<string, Packed>; moves: Moves }>, wear('ride-people'), wear('ride-people-n')]);
-    const { moves } = people, skeletons = new DataTexture(new Uint16Array(bytes(moves.data)), moves.wide, moves.rows, RGBAFormat, HalfFloatType); skeletons.minFilter = skeletons.magFilter = LinearFilter; skeletons.needsUpdate = true;
-    return { shapes: Object.fromEntries([...unpack(cars), ...unpack(people.shapes)]), dress, moves, skeletons };
+    const [cars, people, { head: moves, lists }, ...dress] = await Promise.all([shapesOf('cars'), shapesOf('people'), open<Moves>('moves'), wear('ride-people'), wear('ride-people-n')]);
+    // Each number was packed through all its moments, which is smaller; here a row is one moment again.
+    const { turned } = lists, { rows } = moves, across = turned.length / rows, data = new Uint16Array(turned.length); for (let y = 0; y < rows; y++) for (let x = 0; x < across; x++) data[y * across + x] = turned[x * rows + y];
+    const skeletons = new DataTexture(data, moves.wide, rows, RGBAFormat, HalfFloatType); skeletons.minFilter = skeletons.magFilter = LinearFilter; skeletons.needsUpdate = true;
+    return { shapes: { ...cars, ...people }, dress, moves, skeletons };
 })().catch(error => { store = null; throw error; }));
+/** Only the bus lane has buses. */
+async function models(bus: boolean) { const [all, more] = await Promise.all([basics(), bus ? buses ??= shapesOf('buses').catch(error => { buses = null; throw error; }) : null]); return { ...all, shapes: { ...all.shapes, ...more } }; }
 
 /** A street scene whose light was calculated in Blender (scripts/living/diorama.py): geometry, and one picture of the light by day and one by night. */
 export async function diorama(name: string) {
@@ -169,7 +174,7 @@ export const steps = (metres: number) => metres * Math.PI / .72;
 /** Draws the shared cars and the people of a scene. Each frame: begin(), add what is there, end(). */
 export async function buildCast(environment: Texture, room: { cars: number; far?: number; standing: number; calm?: number; low?: boolean; plain?: boolean; passers?: [near: number, far: number]; bikes?: number; private?: number; buses?: number; edge?: [number, number] }) {
     const edge = new Vector2(...(room.edge ?? [1e6, 1e6]));
-    const { shapes, dress, moves, skeletons } = await models(), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 }, life = { value: 0 }, rim = { value: new Color() }, walking: Walk = { code: STRIDE(moves), uniforms: { uLife: life, uMoves: { value: skeletons } } }, striding = shadowOf(walking);
+    const { shapes, dress, moves, skeletons } = await models(!!room.buses), group = new Group(), glow: Glow = { lamp: { value: 1 }, tail: { value: 1 }, self: { value: 0 } }, inner = { value: 0 }, life = { value: 0 }, rim = { value: new Color() }, walking: Walk = { code: STRIDE(moves), uniforms: { uLife: life, uMoves: { value: skeletons } } }, striding = shadowOf(walking);
     const shell = coated(new MeshPhysicalMaterial({ roughness: .34, clearcoat: .7, clearcoatRoughness: .08, envMap: environment, envMapIntensity: .6 }), glow, edge), cloth = dressed(new MeshStandardMaterial({ roughness: .78, envMap: environment, envMapIntensity: .3 }), dress, inner, walking, rim, edge);
     const glass = new MeshPhysicalMaterial({ color: '#9fd4e2', roughness: .04, metalness: 0, envMap: environment, envMapIntensity: 1.1, transparent: true, opacity: .16, depthWrite: false }); clip(glass, edge);
     // The pool of light in front of a vehicle at night.

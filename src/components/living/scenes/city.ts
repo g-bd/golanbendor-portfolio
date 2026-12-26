@@ -23,7 +23,7 @@ export async function buildCity() {
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCity = position.xz;');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity; uniform float uShown; uniform float uNight; uniform float uHole; uniform sampler2D uAux;')
             // The detailed streets cover this part completely.
-            .replace('void main() {', `void main() { if (uHole > 0.999 && uShown > 0.999 && length(vCity / vec2(${REACH.map(v => v.toFixed(1)).join()})) < 0.64) discard;`)
+            .replace('void main() {', `void main() { if (uHole > 0.999 && uShown > 0.999 && length(vCity / vec2(${REACH.map(v => v.toFixed(1)).join()})) < 0.91) discard;`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${AT} totalEmissiveRadiance += (diffuseColor.rgb + 0.05) * vec3(1.0, 0.62, 0.3) * aux.r * uNight * 4.6;`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= aux.g * uShown;');
     };
     const floor = new Mesh(land, ground); floor.renderOrder = -7; floor.position.y = -.03;
@@ -37,8 +37,8 @@ export async function buildCity() {
         Object.assign(shader.uniforms, { uShown: shown, uNight: night, uHole: hole });
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBox; attribute vec2 aSize; varying vec4 vFace; varying float vNear; flat varying float vPick; uniform float uHole;')
             .replace('#include <beginnormal_vertex>', 'float c = cos(aBox.w), s = sin(aBox.w); vec3 objectNormal = vec3(normal.x * c - normal.z * s, normal.y, normal.x * s + normal.z * c);')
-            .replace('#include <begin_vertex>', `float ring = length(aBox.xy / vec2(${REACH.map(v => v.toFixed(1)).join()})); vNear = 1.0 - smoothstep(0.66, 1.0, ring); vPick = fract(sin(dot(aBox.xy, vec2(12.9898, 78.233))) * 43758.5453);
-vec2 flatAt = position.xz * aSize; vec3 transformed = vec3(flatAt.x * c - flatAt.y * s + aBox.x, position.y * aBox.z, flatAt.x * s + flatAt.y * c + aBox.y); if (uHole > 0.99 && ring < 0.6) transformed = vec3(0.0, -9.0, 0.0);
+            .replace('#include <begin_vertex>', `float ring = length(aBox.xy / vec2(${REACH.map(v => v.toFixed(1)).join()})); vNear = 1.0 - smoothstep(0.93, 1.0, ring); vPick = fract(sin(dot(aBox.xy, vec2(12.9898, 78.233))) * 43758.5453);
+vec2 flatAt = position.xz * aSize; vec3 transformed = vec3(flatAt.x * c - flatAt.y * s + aBox.x, position.y * aBox.z, flatAt.x * s + flatAt.y * c + aBox.y); if (uHole > 0.99 && ring < 0.86) transformed = vec3(0.0, -9.0, 0.0);
 vFace = vec4(abs(normal.x) > 0.5 ? flatAt.y : flatAt.x, position.y * aBox.z, abs(normal.y), aBox.z);`);
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFace; varying float vNear; flat varying float vPick; uniform float uShown; uniform float uNight; uniform float uHole; vec3 litGlass; float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + LIT_WINDOWS)
             .replace('#include <map_fragment>', `float seen = 1.0 - uHole * vNear; if (seen < 0.01) discard; float pick = vPick, tower = smoothstep(1.3, 1.7, vFace.w); litGlass = vec3(0.0);
@@ -59,7 +59,7 @@ else {
         list.forEach((i, k) => { const x = view.getInt16(i, true) / 80, z = view.getInt16(i + 2, true) / 80, h = (view.getUint8(i + 6) / 72) ** 2 + i / 8 * .618034 % 1 * .012;   // so that equal roofs do not flicker through each other
              at.set([x, z, h, view.getUint8(i + 7) / 256 * Math.PI], k * 4); size.set([(view.getUint8(i + 4) / 64) ** 2, (view.getUint8(i + 5) / 64) ** 2], k * 2); low.set(Math.min(low.x, x), 0, Math.min(low.z, z)); high.set(Math.max(high.x, x), Math.max(high.y, h), Math.max(high.z, z)); });
         const g = new InstancedBufferGeometry(); g.setIndex(faces); g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal')); g.setAttribute('uv', box.getAttribute('uv')); g.setAttribute('aBox', new InstancedBufferAttribute(at, 4)); g.setAttribute('aSize', new InstancedBufferAttribute(size, 2)); g.instanceCount = list.length;
-        g.boundingSphere = new Sphere(low.clone().add(high).multiplyScalar(.5), low.distanceTo(high) / 2 + 6); const block = new Mesh(g, walls); group.add(block); if (list.every(i => Math.hypot(view.getInt16(i, true) / 80 / REACH[0], view.getInt16(i + 2, true) / 80 / REACH[1]) < .59)) inner.push(block); await new Promise(done => setTimeout(done));
+        g.boundingSphere = new Sphere(low.clone().add(high).multiplyScalar(.5), low.distanceTo(high) / 2 + 6); const block = new Mesh(g, walls); group.add(block); if (list.every(i => Math.hypot(view.getInt16(i, true) / 80 / REACH[0], view.getInt16(i + 2, true) / 80 / REACH[1]) < .84)) inner.push(block); await new Promise(done => setTimeout(done));
     }
     return {
         group,

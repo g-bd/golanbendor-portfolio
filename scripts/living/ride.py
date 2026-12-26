@@ -1,5 +1,5 @@
-"""public/ride-models.json: the shared car, its wheel, and a city bus. The people in them come from people.py.
-   blender -b -P scripts/living/ride.py -- public/ride-models.json [C:/full/path/preview.png [which cameras, such as 45]]
+"""art/ride-models.json: the shared car, its wheel, and a city bus. The people in them come from people.py.
+   blender -b -P scripts/living/ride.py -- art/ride-models.json [C:/full/path/preview.png [which cameras, such as 45]]
 A glass-roofed car with four armchairs facing each other, lofted from sections; soft shade is baked into the colours.
 Metres; nose at -y (+z after export). Colours live in the vertices: rgb is the colour, alpha says what the page may
 change (1 plain, .75 the theme's paint, .5 white lamp, .25 red lamp)."""

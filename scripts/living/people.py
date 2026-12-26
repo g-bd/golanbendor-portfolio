@@ -1,4 +1,4 @@
-"""The four passengers: public/ride-people.json (their shapes and how they move), ride-people.webp (what they look like) and ride-people-n.webp (their relief).
+"""The four passengers: art/ride-people.json (their shapes and how they move), ride-people.webp (what they look like) and ride-people-n.webp (their relief).
    python scripts/living/people.py            works on all four at once, each in its own Blender, then packs them
    python scripts/living/people.py poses      only poses them again (seconds), then packs them
    python scripts/living/people.py pack       only packs what is in .audit/people
@@ -29,7 +29,7 @@ def pack():
             uv = d[f'{size}-uv']; u = np.stack([(uv[:, 0] + c) / 2, 1 - (r + 1 - uv[:, 1]) / 2], 1)
             out[f'{size}-{who}'] = {'p': b64(np.round(d[f'{size}-p'] * 2000).astype('<i2')), 'n': b64(np.round(d[f'{size}-n'] * 127).astype('i1')), 'u': b64(np.round(np.clip(u, 0, 1) * 65535).astype('<u2')), 'b': b64(d[f'{size}-b'].astype('u1')), 'w': b64(d[f'{size}-w'].astype('u1')), 'i': b64(d[f'{size}-i'].astype('<u2'))}
             print(size, who, len(d[f'{size}-i']) // 3, 'triangles', len(uv), 'vertices, stride', stride[-1])
-    moves = np.concatenate(moves); json.dump({'shapes': out, 'moves': {'wide': moves.shape[1], 'rows': moves.shape[0], 'data': b64(moves.astype('<f2')), 'frames': FRAMES, 'stride': stride}}, open(f'{ROOT}/public/ride-people.json', 'w'), separators=(',', ':'))
+    moves = np.concatenate(moves); json.dump({'shapes': out, 'moves': {'wide': moves.shape[1], 'rows': moves.shape[0], 'data': b64(moves.astype('<f2')), 'frames': FRAMES, 'stride': stride}}, open(f'{ROOT}/art/ride-people.json', 'w'), separators=(',', ':'))
     for name, a, q in (('ride-people', tone, 84), ('ride-people-n', relief, 80)):
         full = Image.fromarray(a); full.save(f'{ROOT}/public/{name}.webp', quality=q, method=6); full.resize((TILE, TILE), Image.LANCZOS).save(f'{ROOT}/public/{name}-sm.webp', quality=q, method=6); print(name, os.path.getsize(f'{ROOT}/public/{name}.webp') // 1024, 'kB')
 
