@@ -313,6 +313,7 @@ html:not([data-city=none]) .act-fallback { display: none !important; }
 .portfolio .cinema-studio .studio-caption { display: flex; justify-content: space-between; align-items: start; gap: 12px 40px; min-height: 0; padding: 22px 0 0; border: 0; }
 .portfolio .cinema-studio .studio-caption h3 { font-size: clamp(23px, 2vw, 32px); margin-bottom: 6px; }
 .portfolio .cinema-studio .studio-caption p { margin: 0; font-size: 17px; color: var(--muted); }
+.portfolio .cinema-studio .studio-caption .text-link { min-height: 44px; margin-top: 4px; }
 .portfolio .studio-caption .video-language { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .portfolio .studio-caption .video-language > span { display: inline-flex; align-items: center; gap: 7px; }
 .portfolio .cinema-studio .playlist-label { padding: 0 0 14px; font-size: 15px !important; letter-spacing: 0; text-transform: none; color: var(--muted); }

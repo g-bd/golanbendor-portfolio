@@ -112,6 +112,7 @@
 .speaking-media-meta i { width: 1px; height: 12px; background: var(--line); }
 .speaking-media-meta .speaking-live { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); }
 .speaking-media-copy > .text-link { margin-top: 14px; font-size: 13px; }
+.speaking-media-copy > button.text-link { margin-inline-end: 22px; }
 .speaking-note { display: block; margin-top: 18px; color: var(--muted); font-size: 12px; }
 
 /* Speaking: recognition + cities */

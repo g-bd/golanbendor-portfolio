@@ -6,7 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { archive } from '@/data/siteContent';
 import { speakingCopy } from '@/data/pagesContent';
-import { asset } from '@/lib/site';
+import { asset, external } from '@/lib/site';
 import Label from '@/components/site/Label';
 import TalkPreview, { talkEmbed } from '@/components/site/TalkPreview';
 import PageBreadcrumb from './PageBreadcrumb';
@@ -114,6 +114,7 @@ export default function SpeakingPage() {
                                     {active
                                         ? <button className="text-link" onClick={() => setPlaying(null)}>{t.close}<X size={15} /></button>
                                         : <button className="text-link" onClick={() => openMedia(i)}>{c.play}<ArrowUpRight size={17} /></button>}
+                                    {item.link && <a className="text-link" href={item.link} {...external}>{t.originalReport}<ArrowUpRight size={17} /></a>}
                                 </div>
                             </li>
                         );

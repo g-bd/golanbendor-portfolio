@@ -175,9 +175,10 @@ const mediaFiles = ['article tv.mp4', 'podcast video.mp4', 'Golan Course 1.mp4',
 const mediaPosters = ['interview-poster.jpg', 'podcast-portrait-poster.jpg', 'matsim-native-poster.jpg', 'gis-native-poster.jpg'];
 const mediaDurations = ['2:08', '0:44', '1:00', '0:39'];
 const mediaRatios = [852 / 478, 9 / 16, 928 / 480, 720 / 480];
+const mediaLinks = ['https://13tv.co.il/item/news/domestic/internal/public-transportation-1255544/']; // the publisher's page, where one exists
 
 export interface EventItem { tag: string; title: string; desc: string; image: string; ratio: number; }
-export interface MediaItem { tag: string; title: string; desc: string; source: string; video: string; poster: string; duration: string; ratio: number; frames: string[]; }
+export interface MediaItem { tag: string; title: string; desc: string; source: string; video: string; poster: string; duration: string; ratio: number; frames: string[]; link?: string; }
 export interface NewsItem { source: string; title: string; summary: string; date?: string; image: string; link: string; color: string; ratio: number; long?: boolean; }
 // `slide` = the gallery photo (events index) that plays this talk; `preview` = a silent local excerpt (never YouTube) looped while in view.
 export interface ConferenceVideo { youtubeId: string; start: number; event: string; title: string; desc: string; poster: string; slide: number; preview?: { video: string; poster: string; seconds: number }; }
@@ -189,7 +190,7 @@ export interface ArchiveContent {
   recognitionLabel: string; recognitionMore: string; awards: [string, string, string][];
   eventsLabel: string; eventsTitle: string; eventsDesc: string; previous: string; next: string; events: EventItem[];
   watchConference: string; nowPlaying: string; playSound: string; conferences: ConferenceVideo[]; pausePhotos: string; resumePhotos: string; chooseVideo: string; selectedVideo: string; galleryRunning: string; galleryPaused: string; pressNote: string;
-  mediaLabel: string; mediaTitle: [string, string]; mediaDesc: string; play: string; close: string; videoLanguage: string; captionsNote: string; media: MediaItem[];
+  mediaLabel: string; mediaTitle: [string, string]; mediaDesc: string; play: string; close: string; videoLanguage: string; captionsNote: string; originalReport: string; media: MediaItem[];
   newsLabel: string; newsTitle: string; readArticle: string; enlarge: string; featureArticle: string; closeClipping: string; clippingNote: string; longClipping: string; previousClipping: string; nextClipping: string; news: NewsItem[];
 }
 
@@ -244,7 +245,7 @@ const seed: Record<Language, ArchiveSeed> = {
     ],
     pausePhotos: 'Pause photo rotation', resumePhotos: 'Resume photo rotation', chooseVideo: 'Interviews & lectures', selectedVideo: 'Now selected', galleryRunning: 'Photos advance automatically', galleryPaused: 'Photo rotation paused', pressNote: 'Selected national coverage',
     mediaLabel: '05 — WATCH & DISCOVER', mediaTitle: ['Transport, data & AI.', 'In everyday language.'],
-    mediaDesc: 'Media interviews, conversations about AI and a look inside the classroom: sharing the knowledge behind the work.', play: 'Watch video', close: 'Close player', videoLanguage: 'Original audio · Hebrew', captionsNote: 'Hebrew audio · subtitles unavailable',
+    mediaDesc: 'Media interviews, conversations about AI and a look inside the classroom: sharing the knowledge behind the work.', play: 'Watch video', close: 'Close player', videoLanguage: 'Original audio · Hebrew', captionsNote: 'Hebrew audio · subtitles unavailable', originalReport: 'Original report on 13tv.co.il',
     media: [
       ['TV INTERVIEW', 'Public transportation in the future', 'A conversation about public transport and urban mobility.', 'Channel 13 News'],
       ['VIDEO PODCAST', 'Working smarter with AI', 'Using AI tools to improve everyday workflows.', 'Podcast'],
@@ -305,7 +306,7 @@ const seed: Record<Language, ArchiveSeed> = {
     ],
     pausePhotos: 'השהיית מעבר התמונות', resumePhotos: 'המשך מעבר התמונות', chooseVideo: 'ראיונות והרצאות', selectedVideo: 'נבחר לצפייה', galleryRunning: 'התמונות מתחלפות אוטומטית', galleryPaused: 'מעבר התמונות מושהה', pressNote: 'סיקור נבחר בעיתונות הארצית',
     mediaLabel: '05 — לצפות ולהכיר', mediaTitle: ['על תחבורה, נתונים ו־AI.', 'בשפה של אנשים.'],
-    mediaDesc: 'ראיונות בתקשורת, שיחות על AI והצצה להרצאות — הידע שמאחורי העבודה, גם מחוץ למחקר.', play: 'לצפייה בסרטון', close: 'סגירת הנגן', videoLanguage: 'שמע מקורי · עברית', captionsNote: 'שמע בעברית · ללא כתוביות',
+    mediaDesc: 'ראיונות בתקשורת, שיחות על AI והצצה להרצאות — הידע שמאחורי העבודה, גם מחוץ למחקר.', play: 'לצפייה בסרטון', close: 'סגירת הנגן', videoLanguage: 'שמע מקורי · עברית', captionsNote: 'שמע בעברית · ללא כתוביות', originalReport: 'לכתבה המקורית באתר ערוץ 13',
     media: [
       ['ראיון טלוויזיה', 'עתיד התחבורה הציבורית', 'שיחה על תחבורה ציבורית וניידות עירונית.', 'חדשות 13'],
       ['פודקאסט וידאו', 'לעבוד חכם יותר עם AI', 'כלי בינה מלאכותית לשיפור תהליכי העבודה ביום־יום.', 'פודקאסט'],
@@ -324,7 +325,7 @@ const seed: Record<Language, ArchiveSeed> = {
 const build = (s: ArchiveSeed): ArchiveContent => ({
   ...s,
   events: s.events.map(([tag, title, desc], i) => ({ tag, title, desc, image: eventImages[i], ratio: eventRatios[i] })),
-  media: s.media.map(([tag, title, desc, source], i) => ({ tag, title, desc, source, video: mediaFiles[i], poster: mediaPosters[i], duration: mediaDurations[i], ratio: mediaRatios[i], frames: [1, 2, 3, 4].map(k => `media-frames/m${i}-${k}.jpg`) })),
+  media: s.media.map(([tag, title, desc, source], i) => ({ tag, title, desc, source, video: mediaFiles[i], poster: mediaPosters[i], duration: mediaDurations[i], ratio: mediaRatios[i], frames: [1, 2, 3, 4].map(k => `media-frames/m${i}-${k}.jpg`), link: mediaLinks[i] })),
   news: s.news.map(([source, title, summary], i) => ({ source, title, summary, date: newsDates[i] || undefined, image: newsImages[i], link: newsLinks[i], color: newsColors[i], ratio: newsRatios[i], long: i === 2 })),
 });
 

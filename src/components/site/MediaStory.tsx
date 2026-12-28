@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Captions, Play } from 'lucide-react';
+import { ArrowUpRight, Captions, Play } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { archive } from '@/data/siteContent';
-import { asset } from '@/lib/site';
+import { asset, external } from '@/lib/site';
 import Label from './Label';
 import Headline from './Headline';
 import PressDossier from './PressDossier';
@@ -81,7 +81,7 @@ export default function MediaStory() {
                         </button>
                     )}
                     <div className="studio-caption">
-                        <div><h3>{current.title}</h3><p>{current.desc}</p></div>
+                        <div><h3>{current.title}</h3><p>{current.desc}</p>{current.link && <a className="text-link" href={current.link} {...external}>{t.originalReport}<ArrowUpRight size={17} /></a>}</div>
                         <small className="video-language">{current.source}<span dir="ltr">{current.duration}</span><span><Captions size={14} />{t.captionsNote}</span></small>
                     </div>
                 </div>
