@@ -2,11 +2,12 @@ import { archive } from '@/data/siteContent';
 import { speakingCopy } from '@/data/pagesContent';
 import type { Language } from '@/data/translations';
 import { asset } from '@/lib/site';
+import { pressSchema, recordingsSchema, talksSchema } from '@/lib/mediaSchema';
 import SpeakingPage from '@/components/pages/SpeakingPage';
 
 // Speaking & media route. JSON-LD is built on the server from the same data the client
-// component renders (events, media, awards from siteContent.archive). Only facts we hold are
-// emitted: no event dates, no video upload dates.
+// component renders (events, media, press from siteContent.archive). The gallery is described as
+// photographs, not as Events: Google rejects an Event without a date and a place, and we hold neither.
 export default async function SpeakingRoute({ params }: { params: Promise<{ lang: string }> }) {
     const { lang } = await params;
     const language: Language = lang === 'he' ? 'he' : 'en';
@@ -15,21 +16,11 @@ export default async function SpeakingRoute({ params }: { params: Promise<{ lang
     const base = 'https://drbendor.com';
     const url = `${base}/${language}/speaking/`;
 
-    const events = t.events.map(event => ({
-        '@type': 'Event',
+    const photos = t.events.map(event => ({
+        '@type': 'ImageObject',
         'name': `${event.title} — ${event.tag}`,
-        'description': event.desc,
-        'image': `${base}${asset(event.image)}`,
-        'performer': { '@type': 'Person', 'name': 'Dr. Golan Ben-Dor', 'url': base },
-    }));
-    const videos = t.media.map(item => ({
-        '@type': 'VideoObject',
-        'name': item.title,
-        'description': item.desc,
-        'thumbnailUrl': `${base}${asset(item.poster)}`,
-        'contentUrl': `${base}${asset(item.video)}`,
-        'inLanguage': 'he',
-        'author': { '@type': 'Person', 'name': 'Dr. Golan Ben-Dor', 'url': base },
+        'caption': event.desc,
+        'contentUrl': `${base}${asset(event.image)}`,
     }));
     const collectionSchema = {
         '@context': 'https://schema.org',
@@ -41,7 +32,7 @@ export default async function SpeakingRoute({ params }: { params: Promise<{ lang
         'about': { '@type': 'Person', 'name': 'Dr. Golan Ben-Dor', 'url': base },
         'mainEntity': {
             '@type': 'ItemList',
-            'itemListElement': [...events, ...videos].map((item, i) => ({ '@type': 'ListItem', 'position': i + 1, 'item': item })),
+            'itemListElement': [...talksSchema(language), ...recordingsSchema(language), ...pressSchema(language), ...photos].map((item, i) => ({ '@type': 'ListItem', 'position': i + 1, 'item': item })),
         },
     };
     const breadcrumbSchema = {

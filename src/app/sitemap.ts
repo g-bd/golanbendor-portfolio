@@ -18,14 +18,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))),
     {
       url: `${baseUrl}/en/`,
-      lastModified: new Date('2026-12-26'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 1.0,
       alternates: { languages: { en: `${baseUrl}/en/`, he: `${baseUrl}/he/`, 'x-default': `${baseUrl}/he/` } },
     },
     {
       url: `${baseUrl}/he/`,
-      lastModified: new Date('2026-12-26'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 1.0,
       alternates: { languages: { en: `${baseUrl}/en/`, he: `${baseUrl}/he/`, 'x-default': `${baseUrl}/he/` } },
@@ -144,14 +144,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/en/speaking/`,
-      lastModified: new Date('2026-12-26'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 0.7,
       alternates: { languages: { en: `${baseUrl}/en/speaking/`, he: `${baseUrl}/he/speaking/`, 'x-default': `${baseUrl}/he/speaking/` } },
     },
     {
       url: `${baseUrl}/he/speaking/`,
-      lastModified: new Date('2026-12-26'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 0.7,
       alternates: { languages: { en: `${baseUrl}/en/speaking/`, he: `${baseUrl}/he/speaking/`, 'x-default': `${baseUrl}/he/speaking/` } },

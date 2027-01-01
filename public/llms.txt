@@ -85,7 +85,7 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
 - AI for planning and engineering teams (AI לצוותי תכנון והנדסה): https://drbendor.com/en/services/ai-for-planning-teams/ (Hebrew: https://drbendor.com/he/services/ai-for-planning-teams/)
 - AI workshops & workflow consulting for organizations: https://drbendor.com/en/services/ai-workshops/ (Hebrew: https://drbendor.com/he/services/ai-workshops/)
 - Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and two conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
-- Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, scholarships and recognition, and the 16 cities where the work was presented.
+- Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, press articles, scholarships and recognition, and the 16 cities where the work was presented.
 
 # Key Publications (titles and authors per Crossref)
 1. "Simulation-based policy evaluation of monetary car driving disincentives in Jerusalem" - Transportation Research Part A: Policy and Practice, vol. 183 (2024)
@@ -112,6 +112,26 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
    DOI: https://doi.org/10.1016/j.procs.2018.04.071
    Topic: Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network
+
+# Press & Media Coverage (בתקשורת)
+- Channel 13 News / חדשות 13 (25 May 2021, reporter Hen Zender, series "הפקק של המדינה"): Golan Ben-Dor shows in a simulation what 100,000 shared cars would do to traffic. https://13tv.co.il/item/news/domestic/internal/public-transportation-1255544/
+- Calcalist / כלכליסט (1 May 2024): "מחקר: מס גודש בירושלים יצמצם פקקים ברבע" — the Jerusalem congestion charge study. https://www.calcalist.co.il/local_news/article/ry11iv5cz0
+- TheMarker (19 February 2020): "כמו אוטובוס, רק ריק ולא זז: המחקר שחושף את חוסר היעילות של התחבורה החכמה" — the shared autonomous vehicle simulation for the Tel Aviv area. https://www.themarker.com/dynamo/cars/2020-02-19/ty-article/.premium/0000017f-e0f6-d38f-a57f-e6f6deb60000
+- mako (9 November 2017): "ממש מעבר לפינה: האוטובוס יגיע בדיוק מתי שאתם צריכים" — research on demand-responsive public transport. https://www.mako.co.il/nexter-internet/developments/Article-e34ae227f71af51006.htm
+
+# Recorded Talks
+- ISTRC 2026 conference talk: Google Routes to Road Segments, travel-time monitoring. https://www.youtube.com/watch?v=eJSSTzsxmXI
+- ISTRC 2021 conference talk: Simulating Shared (Autonomous) Demand-Responsive Transport, a case study. https://www.youtube.com/watch?v=3inUnuxH_W0
+
+# Conference Talks in 2026
+- "From Data to Planning" (מנתון לתכנון): Google data and the Ministry of Transport, turning data into planning tools.
+- "Topology, Monitoring & Traffic Management Metrics" (טופולוגיה לאומית, ניטור ומדדי ניהול תנועה): monitoring metropolitan traffic with Google data, Igra project conference at Netivei Ayalon.
+
+# Live Public Tools
+- Rail station survey viewer: https://mot-rail-viewer.pages.dev
+- On-board bus survey viewer: https://mot-onboard-viewer.pages.dev
+- Metadata kit, AI skills that write, check and package transport-data documentation: https://mot-metadata-kit.pages.dev
+- From Data to Planning 2026 conference website: https://mot-data-conference-2026.pages.dev
 
 # Awards & Recognition
 Dr. Golan Ben-Dor has received 13+ academic and professional honors, including:

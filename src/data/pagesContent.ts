@@ -9,6 +9,7 @@ export interface SpeakingCopy {
   talksLabel: string; talksTitle: string; talksDesc: string;
   talkHint: string;
   mediaLabel: string; mediaTitle: string; mediaDesc: string; play: string; nowPlaying: string;
+  pressLabel: string; pressTitle: string; pressDesc: string; pressStudy: string;
   recognitionLabel: string; recognitionTitle: string; recognitionDesc: string;
   citiesLabel: string; citiesTitle: string; citiesDesc: string;
   ctaLabel: string; ctaTitle: string; ctaText: string; ctaButton: string;
@@ -27,24 +28,26 @@ export interface ResearchCopy {
 export const speakingCopy: Record<Language, SpeakingCopy> = {
   en: {
     metaTitle: 'Speaker on Transport & AI: Talks and Media',
-    metaDescription: 'Conference talks, research posters, interviews and lectures by Dr. Golan Ben-Dor on transport simulation, data and AI — presented in 16 cities worldwide.',
+    metaDescription: 'Talks, interviews and press coverage of Dr. Golan Ben-Dor on transport simulation and AI: Channel 13, Calcalist, TheMarker, mako and conferences in 16 cities.',
     eyebrow: 'SPEAKING & MEDIA', title: 'Speaking & media',
     intro: 'Conference talks, research posters, panels, interviews and lectures: the places where the research meets its audience.',
     talksLabel: 'TALKS & APPEARANCES', talksTitle: 'Talks & appearances', talksDesc: 'Keynotes, posters, workshops and research meetings.',
     talkHint: 'A silent excerpt plays here; the full talk with sound loads from YouTube (privacy-enhanced) only when you press it.',
     mediaLabel: 'INTERVIEWS & LECTURES', mediaTitle: 'Interviews & lectures', mediaDesc: 'Television, podcast and classroom recordings. Hebrew audio, no subtitles.', play: 'Watch video', nowPlaying: 'Now playing',
+    pressLabel: 'IN THE PRESS', pressTitle: 'In the press', pressDesc: 'Articles about the research in Calcalist, TheMarker and mako, in Hebrew.', pressStudy: 'About the study',
     recognitionLabel: 'RECOGNITION', recognitionTitle: 'Recognition', recognitionDesc: 'Scholarships, summits and delegations.',
     citiesLabel: 'CITIES', citiesTitle: 'Cities', citiesDesc: 'Where the work has been presented.',
     ctaLabel: 'NEXT', ctaTitle: 'Invite a talk or a workshop.', ctaText: 'Keynotes, research seminars and AI workflow training for teams.', ctaButton: 'Get in touch',
   },
   he: {
-    metaTitle: 'מרצה על תחבורה ו־AI: הרצאות וראיונות',
-    metaDescription: 'הרצאות בכנסים, פוסטרים מחקריים, ראיונות ושיעורים של ד״ר גולן בן-דור על סימולציה תחבורתית, נתונים ו־AI — ב־16 ערים ברחבי העולם.',
+    metaTitle: 'מרצה על תחבורה ו־AI: הרצאות, ראיונות וכתבות',
+    metaDescription: 'ד״ר גולן בן-דור בתקשורת ובכנסים: ראיון בחדשות 13, כתבות בכלכליסט, ב־TheMarker וב־mako, והרצאות על סימולציה תחבורתית ו־AI ב־16 ערים.',
     eyebrow: 'הרצאות ותקשורת', title: 'הרצאות ותקשורת',
     intro: 'הרצאות בכנסים, פוסטרים מחקריים, פאנלים, ראיונות ושיעורים: המקומות שבהם המחקר פוגש את הקהל שלו.',
     talksLabel: 'הרצאות והופעות', talksTitle: 'הרצאות והופעות', talksDesc: 'הרצאות מרכזיות, פוסטרים, סדנאות ומפגשי מחקר.',
     talkHint: 'כאן מתנגן קטע שקט; ההרצאה המלאה עם קול נטענת מ־YouTube (במצב פרטיות מוגברת) רק בלחיצה.',
     mediaLabel: 'ראיונות והרצאות', mediaTitle: 'ראיונות והרצאות', mediaDesc: 'הקלטות מהטלוויזיה, מפודקאסט ומכיתת הלימוד. שמע בעברית, ללא כתוביות.', play: 'לצפייה בסרטון', nowPlaying: 'מתנגן עכשיו',
+    pressLabel: 'כתבות בעיתונות', pressTitle: 'כתבות בעיתונות', pressDesc: 'כתבות על המחקר בכלכליסט, ב־TheMarker וב־mako.', pressStudy: 'על המחקר',
     recognitionLabel: 'מלגות והוקרה', recognitionTitle: 'מלגות והוקרה', recognitionDesc: 'מלגות, פסגות ומשלחות.',
     citiesLabel: 'ערים', citiesTitle: 'ערים', citiesDesc: 'היכן הוצגה העבודה.',
     ctaLabel: 'הצעד הבא', ctaTitle: 'להזמין הרצאה או סדנה.', ctaText: 'הרצאות מרכזיות, סמינרים מחקריים והכשרות AI לצוותים.', ctaButton: 'לשיחה',

@@ -5,17 +5,11 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, X } from 'lucide-react'
 import { useMotion } from '@/context/MotionContext';
 import { ArchiveContent, NewsItem } from '@/data/siteContent';
 import { Language } from '@/data/translations';
-import { asset, external } from '@/lib/site';
+import { asset, external, formatDate } from '@/lib/site';
 import Label from './Label';
 import Headline from './Headline';
 
 const publisher = (color: string) => ({ ['--publisher' as string]: color } as React.CSSProperties);
-const formatDate = (iso: string | undefined, lang: Language) => {
-    if (!iso) return null;
-    const d = new Date(iso + 'T00:00:00Z');
-    return d.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-};
-
 const EASE = 'cubic-bezier(.2,.7,.2,1)';
 
 // The clipping "lifts off the desk": the dialog grows out of the card that was
@@ -110,7 +104,7 @@ export default function PressDossier({ t, lang = 'en' }: { t: ArchiveContent; la
                     {t.news.map((item, i) => (
                         <article key={item.link} data-on={i === featured} style={publisher(item.color)}>
                             <h3><button aria-expanded={i === featured} aria-controls={`press-${i}`} onClick={() => setFeatured(i)}>
-                                <span className="press-source"><b>{item.source}</b>{item.date && <span>{formatDate(item.date, lang)}</span>}</span>
+                                <span className="press-source"><b>{item.source}</b><span>{formatDate(item.date, lang)}</span></span>
                                 <span className="press-title">{item.title}</span>
                             </button></h3>
                             <div className="press-more" id={`press-${i}`}><div>

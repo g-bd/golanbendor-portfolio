@@ -5,6 +5,7 @@ import { publications } from '@/data/pagesContent';
 import { serviceSlugs, servicesContent, servicesIndex } from '@/data/servicesContent';
 import { content } from '@/data/siteContent';
 import { asset, EMAIL } from '@/lib/site';
+import { pressSchema, recordingsSchema } from '@/lib/mediaSchema';
 
 const PERSON = 'https://drbendor.com/#person';
 
@@ -226,7 +227,8 @@ export default function HomeStructuredData() {
               "https://orcid.org/0000-0001-6576-1431",
               "https://www.researchgate.net/profile/Golan-Ben-Dor",
               "https://www.wikidata.org/wiki/Q137592726"
-            ]
+            ],
+            "subjectOf": pressSchema(language)
           })
         }}
       />
@@ -244,7 +246,7 @@ export default function HomeStructuredData() {
             "url": `https://drbendor.com/${language}/`,
             "inLanguage": language,
             "dateCreated": "2025-11-01T00:00:00.000Z",
-            "dateModified": "2026-12-26T00:00:00.000Z",
+            "dateModified": "2027-01-01T00:00:00.000Z",
             "mainEntity": { "@id": "https://drbendor.com/#person" }
           })
         }}
@@ -270,34 +272,11 @@ export default function HomeStructuredData() {
         }}
       />
 
-      {/* The two recordings that play on this page from our own files */}
+      {/* Every recording that plays on this page from our own files */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
-            {
-              "@context": "https://schema.org",
-              "@type": "VideoObject",
-              "name": "Dr. Golan Ben-Dor TV Interview on Smart Cities",
-              "description": "Television interview about urban mobility simulation and data in smart city planning in Israel.",
-              "thumbnailUrl": "https://drbendor.com/interview-poster.jpg",
-              "uploadDate": "2025-12-07T00:00:00+02:00",
-              "duration": "PT2M8S",
-              "contentUrl": "https://drbendor.com/article%20tv.mp4",
-              "inLanguage": "he"
-            },
-            {
-              "@context": "https://schema.org",
-              "@type": "VideoObject",
-              "name": "Dr. Golan Ben-Dor on a Podcast",
-              "description": "Short podcast excerpt with Dr. Golan Ben-Dor.",
-              "thumbnailUrl": "https://drbendor.com/podcast-portrait-poster.jpg",
-              "uploadDate": "2025-12-07T00:00:00+02:00",
-              "duration": "PT44S",
-              "contentUrl": "https://drbendor.com/podcast%20video.mp4",
-              "inLanguage": "he"
-            }
-          ])
+          __html: JSON.stringify(recordingsSchema(language).map(video => ({ "@context": "https://schema.org", ...video })))
         }}
       />
 
@@ -325,7 +304,7 @@ export default function HomeStructuredData() {
               "name": servicesIndex[language].title,
               "itemListElement": serviceSlugs.map(slug => ({
                 "@type": "Offer",
-                "itemOffered": { "@type": "Service", "@id": `https://drbendor.com/${language}/services/${slug}/#service`, "name": servicesContent[slug][language].title, "description": servicesContent[slug][language].metaDescription, "url": `https://drbendor.com/${language}/services/${slug}/` }
+                "itemOffered": { "@type": "Service", "provider": { "@id": PERSON }, "@id": `https://drbendor.com/${language}/services/${slug}/#service`, "name": servicesContent[slug][language].title, "description": servicesContent[slug][language].metaDescription, "url": `https://drbendor.com/${language}/services/${slug}/` }
               }))
             }
           })

@@ -6,7 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useMotion } from '@/context/MotionContext';
 import { archive } from '@/data/siteContent';
 import { speakingCopy } from '@/data/pagesContent';
-import { asset, external } from '@/lib/site';
+import { asset, external, formatDate } from '@/lib/site';
 import Label from '@/components/site/Label';
 import TalkPreview, { talkEmbed } from '@/components/site/TalkPreview';
 import PageBreadcrumb from './PageBreadcrumb';
@@ -121,6 +121,24 @@ export default function SpeakingPage() {
                     })}
                 </ol>
                 <small className="speaking-note">{t.captionsNote}</small>
+            </section>
+
+            <section className="speaking-section" id="press" aria-labelledby="speaking-press">
+                <div className="row-heading">
+                    <div><Label>{c.pressLabel}</Label><h2 id="speaking-press">{c.pressTitle}</h2></div>
+                    <p>{c.pressDesc}</p>
+                </div>
+                <ul className="speaking-awards speaking-press">
+                    {t.news.map(item => (
+                        <li key={item.link}>
+                            <p className="eyebrow"><bdi>{item.source}</bdi> · <bdi><time dateTime={item.date}>{formatDate(item.date, language)}</time></bdi></p>
+                            <h3>{language === 'he' ? item.headline : item.title}</h3>
+                            <p>{item.summary}</p>
+                            <a className="text-link" href={item.link} {...external} aria-label={`${t.readArticle}: ${item.source}`}>{t.readArticle}<ArrowUpRight size={17} /></a>
+                            {item.study && <a className="text-link" href={`/${language}/research/${item.study}/`} aria-label={`${c.pressStudy}: ${item.source}`}>{c.pressStudy}<ArrowUpRight size={17} /></a>}
+                        </li>
+                    ))}
+                </ul>
             </section>
 
             <section className="speaking-section" id="recognition" aria-labelledby="speaking-recognition">

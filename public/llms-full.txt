@@ -255,9 +255,12 @@ Speaking & media page (talks, posters, interviews, lectures, recognition, cities
 
 ISTRC 2021: Simulating Shared Autonomous Demand-Responsive Transport
 - Event: Israeli Society for Transportation Research Conference
-- Date: December 2021
+- Date: June 2021
 - Topic: Simulation of shared autonomous demand-responsive transport systems
-- Video: https://www.youtube.com/watch?v=LlLTNJ8DFQE
+- Video: https://www.youtube.com/watch?v=3inUnuxH_W0
+
+ISTRC 2026: Google Routes to Road Segments — Travel Time Monitoring
+- Video: https://www.youtube.com/watch?v=eJSSTzsxmXI
 
 Additional Keynotes & Presentations:
 - Urban mobility simulation for smart cities
@@ -276,18 +279,16 @@ the Automated Vehicles Symposium and the Global Young Scientists Summit.
 SECTION 9: MEDIA APPEARANCES
 ================================================================================
 
-Television:
-- Interview on smart cities and urban mobility simulation
-- Discussion of data-driven transport policy
+Television and press:
+- Channel 13 News / חדשות 13 (25 May 2021, reporter Hen Zender, series "הפקק של המדינה"): Golan Ben-Dor shows in a simulation what 100,000 shared cars would do to traffic. https://13tv.co.il/item/news/domestic/internal/public-transportation-1255544/
+- Calcalist / כלכליסט (1 May 2024): "מחקר: מס גודש בירושלים יצמצם פקקים ברבע" — the Jerusalem congestion charge study. https://www.calcalist.co.il/local_news/article/ry11iv5cz0
+- TheMarker (19 February 2020): "כמו אוטובוס, רק ריק ולא זז: המחקר שחושף את חוסר היעילות של התחבורה החכמה" — the shared autonomous vehicle simulation for the Tel Aviv area. https://www.themarker.com/dynamo/cars/2020-02-19/ty-article/.premium/0000017f-e0f6-d38f-a57f-e6f6deb60000
+- mako (9 November 2017): "ממש מעבר לפינה: האוטובוס יגיע בדיוק מתי שאתם צריכים" — research on demand-responsive public transport. https://www.mako.co.il/nexter-internet/developments/Article-e34ae227f71af51006.htm
 
-Podcasts:
-- Transport innovation and agent-based modeling
-- Future of urban mobility in Israel
+Podcast:
+- Short video podcast excerpt on using AI tools in everyday work (Hebrew)
 
-Press Coverage:
-- Calcalist: Feature article on transport simulation research
-- TheMarker: Coverage of Jerusalem congestion pricing study
-- Mako: Interview on urban mobility trends
+All recordings and articles: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/)
 
 ================================================================================
 SECTION 10: AFFILIATIONS & COLLABORATIONS

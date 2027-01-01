@@ -14,3 +14,7 @@ export const GITHUB = 'https://github.com/g-bd';
 
 /** The live public tools behind the survey scenes. */
 export const VIEWERS = { rail: 'https://mot-rail-viewer.pages.dev', bus: 'https://mot-onboard-viewer.pages.dev' } as const;
+
+/** '2021-05-25' as a readable date, the same on the server and in the browser. */
+export const formatDate = (iso: string, lang: 'en' | 'he') =>
+  new Date(iso + 'T00:00:00Z').toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

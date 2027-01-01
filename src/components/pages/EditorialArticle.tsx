@@ -27,7 +27,7 @@ export default function EditorialArticle({ language, kind, slug, story, publicat
     '@context': 'https://schema.org', '@type': 'ScholarlyArticle', headline: publication.title,
     alternativeHeadline: story.title, description: story.intro, url,
     sameAs: `https://doi.org/${publication.doi}`, datePublished: String(publication.year), inLanguage: 'en',
-    author: publication.authors.map(name => ({ '@type': 'Person', name })),
+    author: publication.authors.map(name => name === 'Golan Ben-Dor' ? { '@type': 'Person', '@id': 'https://drbendor.com/#person', name, url: 'https://drbendor.com' } : { '@type': 'Person', name }),
     isPartOf: { '@type': 'Periodical', name: publication.journal }, image: `https://drbendor.com${asset(publication.cover)}`,
   } : {
     '@context': 'https://schema.org', '@type': 'Article', headline: story.title, description: story.intro,

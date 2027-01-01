@@ -13,16 +13,17 @@ export default function JerusalemPage() {
     const scholarlyArticleSchema = {
         '@context': 'https://schema.org',
         '@type': 'ScholarlyArticle',
-        'headline': language === 'en'
-            ? 'Simulation-based policy evaluation of financial incentives to reduce private car use in Jerusalem'
+        'headline': 'Simulation-based policy evaluation of monetary car driving disincentives in Jerusalem',
+        'alternativeHeadline': language === 'en'
+            ? 'Congestion pricing and shared automated cars in Jerusalem'
             : 'הערכת מדיניות מבוססת סימולציה של תמריצים כספיים להפחתת השימוש ברכב פרטי בירושלים',
         'description': language === 'en'
             ? 'Research evaluating congestion pricing and shared autonomous vehicles impact on urban mobility in Jerusalem using MATSim agent-based simulation.'
             : 'מחקר המעריך את השפעת אגרת גודש ורכבים אוטונומיים משותפים על ניידות עירונית בירושלים באמצעות סימולציית MATSim.',
         'author': [
-            { '@type': 'Person', 'name': 'Golan Ben-Dor', 'url': 'https://drbendor.com' },
-            { '@type': 'Person', 'name': 'Ido Klein' },
+            { '@type': 'Person', '@id': 'https://drbendor.com/#person', 'name': 'Golan Ben-Dor', 'url': 'https://drbendor.com' },
             { '@type': 'Person', 'name': 'Aleksey Ogulenko' },
+            { '@type': 'Person', 'name': 'Ido Klein' },
             { '@type': 'Person', 'name': 'Eran Ben-Elia' },
             { '@type': 'Person', 'name': 'Itzhak Benenson' }
         ],
@@ -43,11 +44,7 @@ export default function JerusalemPage() {
             'name': 'Urban Mobility Policy',
             'description': 'Evaluation of financial incentives for sustainable urban transportation'
         },
-        'citation': {
-            '@type': 'ScholarlyArticle',
-            'name': 'Transportation Research Part A: Policy and Practice',
-            'url': 'https://doi.org/10.1016/j.tra.2024.104061'
-        }
+        'sameAs': 'https://doi.org/10.1016/j.tra.2024.104061'
     };
 
     // BreadcrumbList Schema for navigation

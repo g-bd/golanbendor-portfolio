@@ -121,6 +121,8 @@
 .speaking-awards .eyebrow { color: var(--accent); margin-bottom: 9px; }
 .speaking-awards h3 { font-size: 19px; margin-bottom: 9px; }
 .speaking-awards li > p:last-child { color: var(--muted); font-size: 13px; }
+.speaking-press li > p:not(.eyebrow) { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+.speaking-press .text-link { font-size: 13px; margin-inline-end: 22px; }
 .speaking-cities { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
 .speaking-cities-stat { display: grid; gap: 4px; }
 .speaking-cities-stat strong { font-family: var(--heading); font-weight: 500; font-size: 72px; line-height: 1; letter-spacing: -.05em; color: var(--accent); }

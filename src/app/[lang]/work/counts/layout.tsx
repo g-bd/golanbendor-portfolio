@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
   const description = isHebrew
     ? "מתודולוגיה מבוססת מדע רשתות שבוחרת היכן למקם ספירות תנועה לאימות מודלים תחבורתיים אסטרטגיים. פותחה במשרד התחבורה והוצגה בכנס ISTRC 2026."
-    : "A network-science methodology for selecting traffic count locations to validate strategic transport models. Developed at the Ministry of Transport and presented at ISTRC 2026.";
+    : "A network-science method for choosing where to count traffic when validating transport models. Developed at the Ministry of Transport, presented at ISTRC 2026.";
 
   const keywords = isHebrew
     ? ["ספירות תנועה", "אימות מודל", "תכנון מדגם", "מרכזיות ביניים", "משרד התחבורה", "גולן בן-דור", "מודל תחבורה", "ISTRC"]

@@ -178,10 +178,12 @@ const mediaRatios = [852 / 478, 9 / 16, 928 / 480, 720 / 480];
 const mediaLinks = ['https://13tv.co.il/item/news/domestic/internal/public-transportation-1255544/']; // the publisher's page, where one exists
 
 export interface EventItem { tag: string; title: string; desc: string; image: string; ratio: number; }
-export interface MediaItem { tag: string; title: string; desc: string; source: string; video: string; poster: string; duration: string; ratio: number; frames: string[]; link?: string; }
-export interface NewsItem { source: string; title: string; summary: string; date?: string; image: string; link: string; color: string; ratio: number; long?: boolean; }
+export interface MediaItem { tag: string; title: string; desc: string; source: string; video: string; poster: string; duration: string; ratio: number; frames: string[]; link?: string; uploaded: string; report?: PressRecord; }
+// The publisher's own headline, reporter and date, used in the structured data and on the speaking page.
+export interface PressRecord { headline: string; reporter: string; date: string; }
+export interface NewsItem extends PressRecord { source: string; title: string; summary: string; image: string; link: string; color: string; ratio: number; long?: boolean; study?: string; }
 // `slide` = the gallery photo (events index) that plays this talk; `preview` = a silent local excerpt (never YouTube) looped while in view.
-export interface ConferenceVideo { youtubeId: string; start: number; event: string; title: string; desc: string; poster: string; slide: number; preview?: { video: string; poster: string; seconds: number }; }
+export interface ConferenceVideo { youtubeId: string; start: number; event: string; title: string; desc: string; poster: string; slide: number; youtube: { title: string; published: string; duration: string }; preview?: { video: string; poster: string; seconds: number }; }
 
 export interface ArchiveContent {
   careerLabel: string; careerTitle: string; career: [string, string, string][]; toolkit: string;
@@ -195,7 +197,17 @@ export interface ArchiveContent {
 }
 
 type ArchiveSeed = Omit<ArchiveContent, 'events' | 'media' | 'news'> & { events: [string, string, string][]; media: [string, string, string, string][]; news: [string, string, string][] };
-const newsDates = ['2024-05-01', '2020-02-19', ''];
+const newsRecords: PressRecord[] = [
+  { headline: 'מחקר: מס גודש בירושלים יצמצם פקקים ברבע', reporter: 'יובל שדה', date: '2024-05-01' },
+  { headline: 'כמו אוטובוס, רק ריק ולא זז: המחקר שחושף את חוסר היעילות של התחבורה החכמה', reporter: 'מירב מורן', date: '2020-02-19' },
+  { headline: 'ממש מעבר לפינה: האוטובוס יגיע בדיוק מתי שאתם צריכים', reporter: 'אלינה ארביטמן', date: '2017-11-09' },
+];
+const newsStudies = ['jerusalem-congestion-pricing', 'shared-automated-fleet']; // /research/<slug> of the paper each article covers
+const mediaReports: PressRecord[] = [{ headline: '"חוסך זמן, פקקים - וכאבי ראש": האנשים שבחרו בכלי דו גלגלי', reporter: 'חן זנדר', date: '2021-05-25' }];
+const mediaUploaded = ['2025-12-07T21:31:12+02:00', '2025-12-07T22:00:08+02:00', '2025-12-26T21:07:47+02:00', '2025-12-26T21:07:47+02:00']; // when each file went online here
+// Title, date and length as shown on YouTube.
+const istrc2026 = { title: 'The 6th ISTRC Annual & Students Conference 2026 - Golan Ben-Dor', published: '2026-08-12T03:19:52-07:00', duration: 'PT14M44S' };
+const istrc2021 = { title: 'The ISTRC21 Track A - Simulating Shared (Autonomous) Demand-Responsive Transport: A Case Study', published: '2021-06-23T02:49:53-07:00', duration: 'PT18M20S' };
 
 const seed: Record<Language, ArchiveSeed> = {
   en: {
@@ -240,14 +252,14 @@ const seed: Record<Language, ArchiveSeed> = {
     ],
     watchConference: 'Watch the conference talks', nowPlaying: 'Now playing', playSound: 'Play with sound',
     conferences: [
-      { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · Google Routes to Road Segments', desc: 'Conference talk on travel-time monitoring: matching Google Routes data to road segments, ISTRC 2026.', poster: 'istrc-2026-talk-poster.webp', slide: 3 },
-      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · Robust Policy Evaluation', desc: 'Conference talk on robust transportation policy evaluation, ISTRC 2021.', poster: 'istrc-talk-poster.webp', slide: 6, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
+      { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · Google Routes to Road Segments', desc: 'Conference talk on travel-time monitoring: matching Google Routes data to road segments, ISTRC 2026.', poster: 'istrc-2026-talk-poster.webp', slide: 3, youtube: istrc2026 },
+      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · Robust Policy Evaluation', desc: 'Conference talk on robust transportation policy evaluation, ISTRC 2021.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
     ],
     pausePhotos: 'Pause photo rotation', resumePhotos: 'Resume photo rotation', chooseVideo: 'Interviews & lectures', selectedVideo: 'Now selected', galleryRunning: 'Photos advance automatically', galleryPaused: 'Photo rotation paused', pressNote: 'Selected national coverage',
     mediaLabel: '05 — WATCH & DISCOVER', mediaTitle: ['Transport, data & AI.', 'In everyday language.'],
     mediaDesc: 'Media interviews, conversations about AI and a look inside the classroom: sharing the knowledge behind the work.', play: 'Watch video', close: 'Close player', videoLanguage: 'Original audio · Hebrew', captionsNote: 'Hebrew audio · subtitles unavailable', originalReport: 'Original report on 13tv.co.il',
     media: [
-      ['TV INTERVIEW', 'Public transportation in the future', 'A conversation about public transport and urban mobility.', 'Channel 13 News'],
+      ['TV INTERVIEW', 'Public transportation in the future', 'On Channel 13 in May 2021: what 100,000 shared cars would do to traffic.', 'Channel 13 News'],
       ['VIDEO PODCAST', 'Working smarter with AI', 'Using AI tools to improve everyday workflows.', 'Podcast'],
       ['TEACHING', 'Transport modeling with MATSim', 'From an advanced MATSim modeling course.', 'MATSim course'],
       ['TEACHING', 'Geographic information systems', 'From the GIS course at Tel Aviv University.', 'Tel Aviv University'],
@@ -301,14 +313,14 @@ const seed: Record<Language, ArchiveSeed> = {
     ],
     watchConference: 'לצפייה בהרצאות מכנסים', nowPlaying: 'מתנגן עכשיו', playSound: 'הפעלה עם קול',
     conferences: [
-      { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · ממסלולי Google למקטעי דרך', desc: 'הרצאה בכנס ISTRC 2026 על ניטור זמני נסיעה: התאמת נתוני Google Routes למקטעי דרך.', poster: 'istrc-2026-talk-poster.webp', slide: 3 },
-      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · הערכת מדיניות חסינה', desc: 'הרצאה בכנס ISTRC 2021 על הערכה חסינה של מדיניות תחבורה.', poster: 'istrc-talk-poster.webp', slide: 6, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
+      { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · ממסלולי Google למקטעי דרך', desc: 'הרצאה בכנס ISTRC 2026 על ניטור זמני נסיעה: התאמת נתוני Google Routes למקטעי דרך.', poster: 'istrc-2026-talk-poster.webp', slide: 3, youtube: istrc2026 },
+      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · הערכת מדיניות חסינה', desc: 'הרצאה בכנס ISTRC 2021 על הערכה חסינה של מדיניות תחבורה.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
     ],
     pausePhotos: 'השהיית מעבר התמונות', resumePhotos: 'המשך מעבר התמונות', chooseVideo: 'ראיונות והרצאות', selectedVideo: 'נבחר לצפייה', galleryRunning: 'התמונות מתחלפות אוטומטית', galleryPaused: 'מעבר התמונות מושהה', pressNote: 'סיקור נבחר בעיתונות הארצית',
     mediaLabel: '05 — לצפות ולהכיר', mediaTitle: ['על תחבורה, נתונים ו־AI.', 'בשפה של אנשים.'],
     mediaDesc: 'ראיונות בתקשורת, שיחות על AI והצצה להרצאות — הידע שמאחורי העבודה, גם מחוץ למחקר.', play: 'לצפייה בסרטון', close: 'סגירת הנגן', videoLanguage: 'שמע מקורי · עברית', captionsNote: 'שמע בעברית · ללא כתוביות', originalReport: 'לכתבה המקורית באתר ערוץ 13',
     media: [
-      ['ראיון טלוויזיה', 'עתיד התחבורה הציבורית', 'שיחה על תחבורה ציבורית וניידות עירונית.', 'חדשות 13'],
+      ['ראיון טלוויזיה', 'עתיד התחבורה הציבורית', 'בחדשות 13, במאי 2021: מה יקרה לפקקים עם 100,000 רכבים שיתופיים.', 'חדשות 13'],
       ['פודקאסט וידאו', 'לעבוד חכם יותר עם AI', 'כלי בינה מלאכותית לשיפור תהליכי העבודה ביום־יום.', 'פודקאסט'],
       ['הרצאה', 'מידול תחבורה עם MATSim', 'מתוך קורס מתקדם בסימולציה תחבורתית.', 'קורס MATSim'],
       ['הרצאה', 'מערכות מידע גאוגרפיות', 'מתוך קורס GIS באוניברסיטת תל אביב.', 'אוניברסיטת תל אביב'],
@@ -325,8 +337,8 @@ const seed: Record<Language, ArchiveSeed> = {
 const build = (s: ArchiveSeed): ArchiveContent => ({
   ...s,
   events: s.events.map(([tag, title, desc], i) => ({ tag, title, desc, image: eventImages[i], ratio: eventRatios[i] })),
-  media: s.media.map(([tag, title, desc, source], i) => ({ tag, title, desc, source, video: mediaFiles[i], poster: mediaPosters[i], duration: mediaDurations[i], ratio: mediaRatios[i], frames: [1, 2, 3, 4].map(k => `media-frames/m${i}-${k}.jpg`), link: mediaLinks[i] })),
-  news: s.news.map(([source, title, summary], i) => ({ source, title, summary, date: newsDates[i] || undefined, image: newsImages[i], link: newsLinks[i], color: newsColors[i], ratio: newsRatios[i], long: i === 2 })),
+  media: s.media.map(([tag, title, desc, source], i) => ({ tag, title, desc, source, video: mediaFiles[i], poster: mediaPosters[i], duration: mediaDurations[i], ratio: mediaRatios[i], frames: [1, 2, 3, 4].map(k => `media-frames/m${i}-${k}.jpg`), link: mediaLinks[i], uploaded: mediaUploaded[i], report: mediaReports[i] })),
+  news: s.news.map(([source, title, summary], i) => ({ source, title, summary, ...newsRecords[i], image: newsImages[i], link: newsLinks[i], color: newsColors[i], ratio: newsRatios[i], long: i === 2, study: newsStudies[i] })),
 });
 
 export const archive: Record<Language, ArchiveContent> = { en: build(seed.en), he: build(seed.he) };
