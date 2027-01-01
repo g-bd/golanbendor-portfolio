@@ -294,7 +294,7 @@ export const translations = {
             {
                 tag: "VIDEO",
                 title: "ISTRC 2021 Conference",
-                desc: 'Talk: "Robust Policy Evaluation"',
+                desc: 'Talk: "Simulating Shared (Autonomous) Demand-Responsive Transport"',
                 image: "/key note 4.jpg", // Fallback image if needed, though video will cover it
                 youtubeId: "3inUnuxH_W0",
                 startTime: 23
@@ -1056,7 +1056,7 @@ export const translations = {
             {
                 tag: "וידאו",
                 title: "ISTRC 2021",
-                desc: 'הרצאה: "הערכת מדיניות חסינה"',
+                desc: 'הרצאה: "סימולציה של תחבורה שיתופית (אוטונומית) לפי דרישה"',
                 image: "/key note 4.jpg",
                 youtubeId: "3inUnuxH_W0",
                 startTime: 23

@@ -253,7 +253,7 @@ const seed: Record<Language, ArchiveSeed> = {
     watchConference: 'Watch the conference talks', nowPlaying: 'Now playing', playSound: 'Play with sound',
     conferences: [
       { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · Google Routes to Road Segments', desc: 'Conference talk on travel-time monitoring: matching Google Routes data to road segments, ISTRC 2026.', poster: 'istrc-2026-talk-poster.webp', slide: 3, youtube: istrc2026 },
-      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · Robust Policy Evaluation', desc: 'Conference talk on robust transportation policy evaluation, ISTRC 2021.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
+      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · Simulating Shared (Autonomous) Demand-Responsive Transport: A Case Study', desc: 'Conference talk on simulating shared and autonomous on-demand transport, ISTRC 2021.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
     ],
     pausePhotos: 'Pause photo rotation', resumePhotos: 'Resume photo rotation', chooseVideo: 'Interviews & lectures', selectedVideo: 'Now selected', galleryRunning: 'Photos advance automatically', galleryPaused: 'Photo rotation paused', pressNote: 'Selected national coverage',
     mediaLabel: '05 — WATCH & DISCOVER', mediaTitle: ['Transport, data & AI.', 'In everyday language.'],
@@ -314,7 +314,7 @@ const seed: Record<Language, ArchiveSeed> = {
     watchConference: 'לצפייה בהרצאות מכנסים', nowPlaying: 'מתנגן עכשיו', playSound: 'הפעלה עם קול',
     conferences: [
       { youtubeId: 'eJSSTzsxmXI', start: 0, event: 'ISTRC 2026', title: 'ISTRC 2026 · ממסלולי Google למקטעי דרך', desc: 'הרצאה בכנס ISTRC 2026 על ניטור זמני נסיעה: התאמת נתוני Google Routes למקטעי דרך.', poster: 'istrc-2026-talk-poster.webp', slide: 3, youtube: istrc2026 },
-      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · הערכת מדיניות חסינה', desc: 'הרצאה בכנס ISTRC 2021 על הערכה חסינה של מדיניות תחבורה.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
+      { youtubeId: '3inUnuxH_W0', start: 23, event: 'ISTRC 2021', title: 'ISTRC 2021 · סימולציה של תחבורה שיתופית (אוטונומית) לפי דרישה: מקרה בוחן', desc: 'הרצאה בכנס ISTRC 2021 על סימולציה של תחבורה שיתופית ואוטונומית לפי דרישה.', poster: 'istrc-talk-poster.webp', slide: 6, youtube: istrc2021, preview: { video: 'istrc-2021-preview-web.mp4', poster: 'istrc-2021-preview-poster.jpg', seconds: 12 } },
     ],
     pausePhotos: 'השהיית מעבר התמונות', resumePhotos: 'המשך מעבר התמונות', chooseVideo: 'ראיונות והרצאות', selectedVideo: 'נבחר לצפייה', galleryRunning: 'התמונות מתחלפות אוטומטית', galleryPaused: 'מעבר התמונות מושהה', pressNote: 'סיקור נבחר בעיתונות הארצית',
     mediaLabel: '05 — לצפות ולהכיר', mediaTitle: ['על תחבורה, נתונים ו־AI.', 'בשפה של אנשים.'],
