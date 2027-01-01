@@ -661,7 +661,7 @@ html[data-slip] .road-line::before, html[data-slip] .road-line::after { mask-ima
   html:not([data-city=none]) .overture.live .overture-source { display: block; justify-self: auto; text-align: start; max-width: 21rem; opacity: var(--sim, 1); }
   html:not([data-city=none]) .overture.live .overture-day::before { content: ''; position: absolute; z-index: -1; inset: auto calc(var(--gutter) * -1) -20px; height: 150px; background: linear-gradient(to top, var(--bg) 58%, transparent); opacity: calc(var(--sim, 1) * .9); }
   .question-pin .day-readout.large { gap: 12px; } .question-pin .day-readout.large b { font-size: clamp(46px, 13vw, 60px); min-width: 2.55em; } .question-pin .day-readout.large span { font-size: 13px; max-width: 12.5rem; padding-bottom: .5em; }
-  html:not([data-city=none]) .overture.live:not([data-beat=portrait]) :is(.overture-copy, .overture-portrait) { visibility: hidden; }
+  html:not([data-city=none]) .overture.live[data-beat]:not([data-beat=portrait]) :is(.overture-copy, .overture-portrait) { visibility: hidden; } /* before the script has set a beat, the opening must already show */
   html:not([data-city=none]) .overture.live[data-beat=done] .overture-day { visibility: hidden; }
   html:not([data-city=none]) .overture.live + .question-act { margin-top: -100svh; height: 220svh; pointer-events: none; }
   html:not([data-city=none]) .overture.live + .question-act .question-pin { background: none; opacity: var(--ask, 0); translate: 0 calc((1 - var(--ask, 0)) * 22px); padding-top: 92px; }

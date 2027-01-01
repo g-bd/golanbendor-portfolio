@@ -247,6 +247,26 @@ PUBLICATION 5: Dedicated Bus Lanes (2018)
 - Summary: Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network. With a doubled population at peak hours, the modeled car share was 58% without bus lanes, 49% with added lanes and 35% with converted lanes.
 - Keywords: dedicated bus lanes, public transport, modal split, congestion, MATSim, Sioux Falls
 
+PUBLICATION 6: "Possible Congestion-Mitigating Carrot-and-Stick Transport Policies for Jerusalem" - Procedia Computer Science, vol. 220, pp. 741-746 (2023)
+- DOI: https://doi.org/10.1016/j.procs.2023.03.098
+- Authors: Golan Ben-Dor, Aleksey Ogulenko, Itzhak Benenson
+- Summary: Shared demand-responsive transport combined with congestion charges or parking prices
+
+PUBLICATION 7: "Modal Shift and Shared Automated Demand-Responsive Transport: A Case Study of Jerusalem" - Procedia Computer Science, vol. 201, pp. 581-586 (2022)
+- DOI: https://doi.org/10.1016/j.procs.2022.03.075
+- Authors: Golan Ben-Dor, Aleksey Ogulenko, Ido Klein, Itzhak Benenson
+- Summary: Shared rides attract mostly public transport passengers, and how pricing can change that
+
+PUBLICATION 8: "Modeling the Effect of Congestion Charge and Parking Pricing on Urban Traffic: Example of Jerusalem" - AGILE: GIScience Series, vol. 3, art. 26 (2022)
+- DOI: https://doi.org/10.5194/agile-giss-3-26-2022
+- Authors: Golan Ben-Dor, Aleksey Ogulenko, Ido Klein, Itzhak Benenson
+- Summary: A modeled charge of 7-12 EUR for entering the city center could decrease car arrivals by 25%
+
+PUBLICATION 9: "Spatiotemporal Implications of Population Downscaling: A MATSim Study of Sioux Falls Morning Peak Traffic" - Procedia Computer Science, vol. 170, pp. 720-725 (2020)
+- DOI: https://doi.org/10.1016/j.procs.2020.03.165
+- Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+- Summary: Which population samples keep the traffic statistics of the full model
+
 ================================================================================
 SECTION 8: CONFERENCE PRESENTATIONS & KEYNOTES
 ================================================================================

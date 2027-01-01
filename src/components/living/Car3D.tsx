@@ -24,5 +24,5 @@ export default function Car3D({ way }: { way: 'down' | 'across' }) {
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => { clearTimeout(stop); clearTimeout(quiet); window.removeEventListener('scroll', onScroll); };
     }, [signal, way]);
-    return <span ref={host} className="car-3d" data-live={live && wanted} data-way={way}>{!(live && wanted) && ['dark', 'light'].map(theme => <img key={theme} className={`car-still theme-only-${theme}`} src={`/city/car-${way}-${theme}.webp`} alt="" />)}{wanted && <SceneCanvas name={way === 'down' ? 'carDown' : 'carAcross'} signal={signal} onReady={() => setLive(true)} />}</span>;
+    return <span ref={host} className="car-3d" data-live={live && wanted} data-way={way}>{!(live && wanted) && ['dark', 'light'].map(theme => <img key={theme} className={`car-still theme-only-${theme}`} src={`/city/car-${way}-${theme}.webp`} alt="" loading="lazy" />)}{wanted && <SceneCanvas name={way === 'down' ? 'carDown' : 'carAcross'} signal={signal} onReady={() => setLive(true)} />}</span>;
 }

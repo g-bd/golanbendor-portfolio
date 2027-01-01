@@ -13,7 +13,7 @@ import Car3D from '@/components/living/Car3D';
 export const isHomePath = (pathname: string | null) => /^\/(en|he)\/?$/.test(pathname || '');
 
 // Fixed header: transparent over the hero, glass strip once scrolled. Section
-// links are anchors on the home page and `/lang/#section` from subpages.
+// links are anchors on the home page and `/lang/#section` from subpages; services is always its own page.
 export default function SiteHeader() {
     const { language, direction, toggleLanguage } = useLanguage();
     const { theme, toggleTheme } = useTheme();
@@ -52,20 +52,22 @@ export default function SiteHeader() {
     }, []);
 
     const home = (id: string) => (isHome ? `#${id}` : `/${language}/#${id}`);
+    const page = (id: string) => `/${language}/${id === 'work' ? 'work' : 'services'}/`;
     const close = () => setMenuOpen(false);
 
     return (
         <header className={scrolled ? 'site-header scrolled' : 'site-header'}>
             <div className="nav-wrap">
                 <a href={`/${language}/`} className="brand" onClick={close} aria-label={t.fullName}>
-                    <img className="theme-only-dark" src="/logo_recolored.png" alt="" width={47} height={47} />
-                    <img className="theme-only-light" src="/logo-light.png" alt="" width={47} height={47} />
+                    {/* lazy: only the logo of the theme in use is downloaded, and neither competes with the portrait */}
+                    <img className="theme-only-dark" src="/logo-dark.webp" alt="" width={47} height={47} loading="lazy" />
+                    <img className="theme-only-light" src="/logo-light.webp" alt="" width={47} height={47} loading="lazy" />
                     <span>{t.name}</span>
                 </a>
                 <nav id="main-nav" className={menuOpen ? 'main-nav open' : 'main-nav'} aria-label={t.mainNav}>
                     {HOME_SECTIONS.slice(1).map((id, i) =>
-                        (id === 'work' || id === 'expertise') && !isHome
-                            ? <a href={`/${language}/${id === 'work' ? 'work' : 'services'}/`} key={id} onClick={close}>{t.nav[i]}</a>
+                        id === 'expertise' || (id === 'work' && !isHome)
+                            ? <a href={page(id)} key={id} className={(isHome ? active === id : pathname?.startsWith(page(id).slice(0, -1))) ? 'active' : ''} onClick={close}>{id === 'expertise' ? t.navServices : t.nav[i]}</a>
                             : <a href={home(id)} key={id} className={isHome && active === id ? 'active' : ''} onClick={close}>{t.nav[i]}</a>
                     )}
                 </nav>

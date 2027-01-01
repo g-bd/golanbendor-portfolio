@@ -16,8 +16,8 @@ export default function SiteFooter() {
     return (
         <footer className="footer shell">
             <a className="brand" href={`/${language}/`}>
-                <img className="theme-only-dark" src="/logo_recolored.png" alt="" width={31} height={31} />
-                <img className="theme-only-light" src="/logo-light.png" alt="" width={31} height={31} />
+                <img className="theme-only-dark" src="/logo-dark.webp" alt="" width={31} height={31} loading="lazy" />
+                <img className="theme-only-light" src="/logo-light.webp" alt="" width={31} height={31} loading="lazy" />
                 <span>{t.name}</span>
             </a>
             <div className="footer-links">

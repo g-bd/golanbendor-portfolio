@@ -158,14 +158,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/en/research/`,
-      lastModified: new Date('2026-09-08'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 0.7,
       alternates: { languages: { en: `${baseUrl}/en/research/`, he: `${baseUrl}/he/research/`, 'x-default': `${baseUrl}/he/research/` } },
     },
     {
       url: `${baseUrl}/he/research/`,
-      lastModified: new Date('2026-09-08'),
+      lastModified: new Date('2027-01-01'),
       changeFrequency: 'monthly',
       priority: 0.7,
       alternates: { languages: { en: `${baseUrl}/en/research/`, he: `${baseUrl}/he/research/`, 'x-default': `${baseUrl}/he/research/` } },

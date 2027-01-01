@@ -84,7 +84,7 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
 - Transport model review and validation (בקרת מודלים תחבורתיים): https://drbendor.com/en/services/transport-model-review/ (Hebrew: https://drbendor.com/he/services/transport-model-review/)
 - AI for planning and engineering teams (AI לצוותי תכנון והנדסה): https://drbendor.com/en/services/ai-for-planning-teams/ (Hebrew: https://drbendor.com/he/services/ai-for-planning-teams/)
 - AI workshops & workflow consulting for organizations: https://drbendor.com/en/services/ai-workshops/ (Hebrew: https://drbendor.com/he/services/ai-workshops/)
-- Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and two conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
+- Research & publications: https://drbendor.com/en/research/ (Hebrew: https://drbendor.com/he/research/) — three journal articles and six conference papers with authors, journals and DOIs, plus the PhD and master's theses (PDF).
 - Speaking & media: https://drbendor.com/en/speaking/ (Hebrew: https://drbendor.com/he/speaking/) — conference talks and posters, TV/podcast/lecture recordings, press articles, scholarships and recognition, and the 16 cities where the work was presented.
 
 # Key Publications (titles and authors per Crossref)
@@ -112,6 +112,26 @@ Dr. Golan Ben-Dor is an urban mobility simulation scientist specializing in agen
    Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
    DOI: https://doi.org/10.1016/j.procs.2018.04.071
    Topic: Comparing no bus lanes, added bus lanes and converted lanes on the Sioux Falls test network
+
+6. "Possible Congestion-Mitigating Carrot-and-Stick Transport Policies for Jerusalem" - Procedia Computer Science, vol. 220, pp. 741-746 (2023)
+   Authors: Golan Ben-Dor, Aleksey Ogulenko, Itzhak Benenson
+   DOI: https://doi.org/10.1016/j.procs.2023.03.098
+   Topic: Shared demand-responsive transport combined with congestion charges or parking prices
+
+7. "Modal Shift and Shared Automated Demand-Responsive Transport: A Case Study of Jerusalem" - Procedia Computer Science, vol. 201, pp. 581-586 (2022)
+   Authors: Golan Ben-Dor, Aleksey Ogulenko, Ido Klein, Itzhak Benenson
+   DOI: https://doi.org/10.1016/j.procs.2022.03.075
+   Topic: Shared rides attract mostly public transport passengers, and how pricing can change that
+
+8. "Modeling the Effect of Congestion Charge and Parking Pricing on Urban Traffic: Example of Jerusalem" - AGILE: GIScience Series, vol. 3, art. 26 (2022)
+   Authors: Golan Ben-Dor, Aleksey Ogulenko, Ido Klein, Itzhak Benenson
+   DOI: https://doi.org/10.5194/agile-giss-3-26-2022
+   Topic: A modeled charge of 7-12 EUR for entering the city center could decrease car arrivals by 25%
+
+9. "Spatiotemporal Implications of Population Downscaling: A MATSim Study of Sioux Falls Morning Peak Traffic" - Procedia Computer Science, vol. 170, pp. 720-725 (2020)
+   Authors: Golan Ben-Dor, Eran Ben-Elia, Itzhak Benenson
+   DOI: https://doi.org/10.1016/j.procs.2020.03.165
+   Topic: Which population samples keep the traffic statistics of the full model
 
 # Press & Media Coverage (בתקשורת)
 - Channel 13 News / חדשות 13 (25 May 2021, reporter Hen Zender, series "הפקק של המדינה"): Golan Ben-Dor shows in a simulation what 100,000 shared cars would do to traffic. https://13tv.co.il/item/news/domestic/internal/public-transportation-1255544/

@@ -4,7 +4,7 @@ import { editorialWords, researchStories } from '@/data/editorialContent';
 import { ArrowUpRight, FileText } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { archive, content } from '@/data/siteContent';
-import { publicationByDoi, researchCopy } from '@/data/pagesContent';
+import { conferencePapers, publicationByDoi, researchCopy } from '@/data/pagesContent';
 import { asset, external, SCHOLAR } from '@/lib/site';
 import Label from '@/components/site/Label';
 import PageBreadcrumb from './PageBreadcrumb';
@@ -77,6 +77,18 @@ export default function ResearchPage() {
                         );
                     })}
                 </div>
+                <ul className="research-more">
+                    {conferencePapers.map(pub => (
+                        <li key={pub.doi}>
+                            <p className="eyebrow research-year" dir="ltr">{pub.year} · {pub.journal}</p>
+                            <h3>{pub.copy[language].title}</h3>
+                            <p>{pub.copy[language].desc}</p>
+                            <p className="research-original" lang="en" dir="ltr"><cite>{pub.title}</cite> {pub.authors.join(', ')} · {c.volume} {pub.volume}, {pub.article ? `${c.article} ${pub.article}` : `${c.pages} ${pub.pages}`}</p>
+                            <a className="text-link" href={`https://doi.org/${pub.doi}`} {...external} aria-label={`${c.readOn}: ${pub.copy[language].title}`}>{c.readOn}<ArrowUpRight size={17} /></a>
+                            {pub.related && <a className="text-link" href={`/${language}/research/${pub.related}/`} aria-label={`${c.related}: ${pub.copy[language].title}`}>{c.related}<ArrowUpRight size={17} /></a>}
+                        </li>
+                    ))}
+                </ul>
             </section>
 
             <section className="research-section" id="theses" aria-labelledby="research-theses">

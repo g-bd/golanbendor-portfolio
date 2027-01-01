@@ -1,5 +1,5 @@
 import { archive, content } from '@/data/siteContent';
-import { publicationByDoi, researchCopy } from '@/data/pagesContent';
+import { conferencePapers, publicationByDoi, researchCopy } from '@/data/pagesContent';
 import type { Language } from '@/data/translations';
 import { asset } from '@/lib/site';
 import ResearchPage from '@/components/pages/ResearchPage';
@@ -23,7 +23,7 @@ export default async function ResearchRoute({ params }: { params: Promise<{ lang
             'headline': pub?.title ?? paper.title,
             'alternativeHeadline': pub && pub.title !== paper.title ? paper.title : undefined,
             'description': paper.desc,
-            'author': (pub?.authors ?? ['Golan Ben-Dor']).map(name => ({ '@type': 'Person', 'name': name, ...(name === 'Golan Ben-Dor' ? { 'url': base } : {}) })),
+            'author': (pub?.authors ?? ['Golan Ben-Dor']).map(name => ({ '@type': 'Person', 'name': name, ...(name === 'Golan Ben-Dor' ? { '@id': `${base}/#person`, 'url': base } : {}) })),
             'datePublished': String(pub?.year ?? paper.year),
             'isPartOf': { '@type': 'Periodical', 'name': pub?.journal ?? paper.journal },
             'sameAs': doiUrl,
@@ -32,6 +32,18 @@ export default async function ResearchRoute({ params }: { params: Promise<{ lang
             'inLanguage': 'en',
         };
     });
+    const more = conferencePapers.map(pub => ({
+        '@type': 'ScholarlyArticle',
+        'headline': pub.title,
+        'alternativeHeadline': pub.copy[language].title,
+        'description': pub.copy[language].desc,
+        'author': pub.authors.map(name => ({ '@type': 'Person', 'name': name, ...(name === 'Golan Ben-Dor' ? { '@id': `${base}/#person`, 'url': base } : {}) })),
+        'datePublished': String(pub.year),
+        'isPartOf': { '@type': 'Periodical', 'name': pub.journal },
+        'sameAs': `https://doi.org/${pub.doi}`,
+        'url': `https://doi.org/${pub.doi}`,
+        'inLanguage': 'en',
+    }));
     const theses = t.theses.map(([kind, title, file]) => ({
         '@type': 'Thesis',
         'name': title,
@@ -50,7 +62,7 @@ export default async function ResearchRoute({ params }: { params: Promise<{ lang
         'about': { '@type': 'Person', 'name': 'Dr. Golan Ben-Dor', 'url': base },
         'mainEntity': {
             '@type': 'ItemList',
-            'itemListElement': [...articles, ...theses].map((item, i) => ({ '@type': 'ListItem', 'position': i + 1, 'item': item })),
+            'itemListElement': [...articles, ...more, ...theses].map((item, i) => ({ '@type': 'ListItem', 'position': i + 1, 'item': item })),
         },
     };
     const breadcrumbSchema = {

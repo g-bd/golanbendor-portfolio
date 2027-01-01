@@ -20,7 +20,7 @@ export interface ResearchCopy {
   eyebrow: string; title: string; intro: string;
   papersLabel: string; papersTitle: string; papersDesc: string;
   authors: string; publishedIn: string; volume: string; article: string; pages: string; readOn: string; abstractLabel: string; abstractNote: string;
-  thesesLabel: string; thesesTitle: string; thesesDesc: string; openPdf: string;
+  related: string; thesesLabel: string; thesesTitle: string; thesesDesc: string; openPdf: string;
   scholarLabel: string; scholarTitle: string; scholarText: string; scholarCta: string;
   ctaLabel: string; ctaTitle: string; ctaText: string; ctaButton: string;
 }
@@ -60,9 +60,9 @@ export const researchCopy: Record<Language, ResearchCopy> = {
     metaDescription: 'Peer-reviewed research by Dr. Golan Ben-Dor on agent-based transport simulation: congestion pricing, large-scale MATSim and population downscaling, plus both theses.',
     eyebrow: 'RESEARCH', title: 'Research',
     intro: 'Peer-reviewed work on agent-based transport simulation: how to evaluate policy under uncertainty, how to run models at scale, and how much of a population a simulation really needs.',
-    papersLabel: 'PUBLICATIONS', papersTitle: 'Publications', papersDesc: 'Three journal articles and two conference papers, 2018–2024.',
+    papersLabel: 'PUBLICATIONS', papersTitle: 'Publications', papersDesc: 'Three journal articles and six conference papers, 2018–2024.',
     authors: 'Authors', publishedIn: 'Published in', volume: 'Vol.', article: 'Art.', pages: 'pp.', readOn: 'Read on the publisher site', abstractLabel: 'Abstract', abstractNote: '',
-    thesesLabel: 'THESES', thesesTitle: 'Theses', thesesDesc: 'The doctoral and master’s theses, in full.', openPdf: 'Open PDF',
+    related: 'Overview on the same topic', thesesLabel: 'THESES', thesesTitle: 'Theses', thesesDesc: 'The doctoral and master’s theses, in full.', openPdf: 'Open PDF',
     scholarLabel: 'FULL LIST', scholarTitle: 'Full publication list', scholarText: 'Citations and the complete list on Google Scholar.', scholarCta: 'Google Scholar',
     ctaLabel: 'NEXT', ctaTitle: 'Discuss a research collaboration.', ctaText: 'Simulation studies, policy evaluation and methods for strategic transport models.', ctaButton: 'Get in touch',
   },
@@ -71,9 +71,9 @@ export const researchCopy: Record<Language, ResearchCopy> = {
     metaDescription: 'פרסומים שפיטים של ד״ר גולן בן-דור על סימולציה תחבורתית מבוססת סוכנים: אגרת גודש בירושלים, מסגרת MATSim מקבילית בקנה מידה גדול והקטנת אוכלוסייה — וכן עבודות הדוקטורט והתזה.',
     eyebrow: 'מחקר', title: 'מחקר',
     intro: 'מאמרים שפיטים על סימולציה תחבורתית מבוססת סוכנים: איך מעריכים מדיניות בתנאי אי־ודאות, איך מריצים מודלים בקנה מידה גדול, וכמה מהאוכלוסייה סימולציה באמת צריכה.',
-    papersLabel: 'פרסומים', papersTitle: 'פרסומים', papersDesc: 'שלושה מאמרים בכתבי עת ושני מאמרי כנס, 2018–2024.',
+    papersLabel: 'פרסומים', papersTitle: 'פרסומים', papersDesc: 'שלושה מאמרים בכתבי עת ושישה מאמרי כנס, 2018–2024.',
     authors: 'מחברים', publishedIn: 'פורסם ב־', volume: 'Vol.', article: 'Art.', pages: 'pp.', readOn: 'לקריאה באתר המוציא לאור', abstractLabel: 'תקציר', abstractNote: 'התקציר באנגלית',
-    thesesLabel: 'עבודות גמר', thesesTitle: 'עבודות גמר', thesesDesc: 'עבודת הדוקטורט ועבודת התזה, במלואן.', openPdf: 'לפתיחת ה־PDF',
+    related: 'סקירה באותו נושא', thesesLabel: 'עבודות גמר', thesesTitle: 'עבודות גמר', thesesDesc: 'עבודת הדוקטורט ועבודת התזה, במלואן.', openPdf: 'לפתיחת ה־PDF',
     scholarLabel: 'הרשימה המלאה', scholarTitle: 'רשימת הפרסומים המלאה', scholarText: 'ציטוטים והרשימה המלאה ב־Google Scholar.', scholarCta: 'Google Scholar',
     ctaLabel: 'הצעד הבא', ctaTitle: 'נדבר על שיתוף פעולה מחקרי.', ctaText: 'מחקרי סימולציה, הערכת מדיניות ושיטות למודלים תחבורתיים אסטרטגיים.', ctaButton: 'לשיחה',
   },
@@ -138,6 +138,55 @@ export const publications: Publication[] = [
     journal: 'Procedia Computer Science',
     volume: '130', pages: '824–829', year: 2018, month: 5,
     cover: 'paper 5.webp',
+  },
+];
+
+// Conference papers listed on /research only (the five above also have a scene on the home page).
+// Records from Crossref, 2027-01-01; the one-line descriptions follow each paper's own abstract.
+export const conferencePapers: (Omit<Publication, 'cover' | 'month'> & { copy: Record<Language, { title: string; desc: string }>; related?: string })[] = [
+  {
+    doi: '10.1016/j.procs.2023.03.098',
+    title: 'Possible Congestion-Mitigating Carrot-and-Stick Transport Policies for Jerusalem',
+    authors: ['Golan Ben-Dor', 'Aleksey Ogulenko', 'Itzhak Benenson'],
+    journal: 'Procedia Computer Science', volume: '220', pages: '741–746', year: 2023,
+    related: 'jerusalem-congestion-pricing',
+    copy: {
+      en: { title: 'Carrot and stick for Jerusalem’s congestion', desc: 'Shared on-demand transport works when it comes together with a congestion charge or parking prices. The effect of a charge depends on the size of the area; parking prices work equally well in an area of any size.' },
+      he: { title: 'גזר ומקל מול הפקקים בירושלים', desc: 'תחבורה שיתופית לפי דרישה יעילה כשהיא מגיעה יחד עם אגרת גודש או תמחור חניה. השפעת האגרה תלויה בגודל האזור, ומחירי החניה יעילים באותה מידה באזור בכל גודל.' },
+    },
+  },
+  {
+    doi: '10.1016/j.procs.2022.03.075',
+    title: 'Modal Shift and Shared Automated Demand-Responsive Transport: A Case Study of Jerusalem',
+    authors: ['Golan Ben-Dor', 'Aleksey Ogulenko', 'Ido Klein', 'Itzhak Benenson'],
+    journal: 'Procedia Computer Science', volume: '201', pages: '581–586', year: 2022,
+    related: 'jerusalem-congestion-pricing',
+    copy: {
+      en: { title: 'Who switches to shared automated vehicles?', desc: 'In a calibrated model of the Jerusalem area, shared rides mostly attract public transport passengers and far fewer car drivers. Parking prices and congestion charges are tested as a way to change that balance.' },
+      he: { title: 'מי עובר לרכב אוטונומי שיתופי?', desc: 'במודל מכויל של מטרופולין ירושלים, נסיעות שיתופיות מושכות בעיקר נוסעי תחבורה ציבורית, והרבה פחות נהגים. מחירי חניה ואגרת גודש נבחנים כדרך לשנות את האיזון.' },
+    },
+  },
+  {
+    doi: '10.5194/agile-giss-3-26-2022',
+    title: 'Modeling the Effect of Congestion Charge and Parking Pricing on Urban Traffic: Example of Jerusalem',
+    authors: ['Golan Ben-Dor', 'Aleksey Ogulenko', 'Ido Klein', 'Itzhak Benenson'],
+    journal: 'AGILE: GIScience Series', volume: '3', article: '26', year: 2022,
+    related: 'jerusalem-congestion-pricing',
+    copy: {
+      en: { title: 'Congestion charge or parking prices?', desc: 'In the model, a charge of €7–12 for entering the centre of Jerusalem cuts car arrivals by 25%. The two tools act differently: the charge reduces arrivals, and parking prices shorten the stay.' },
+      he: { title: 'אגרת גודש או מחירי חניה?', desc: 'במודל, אגרה של 7–12 אירו על כניסה למרכז ירושלים מפחיתה את הגעת הרכבים ב־25%. שני הכלים פועלים אחרת: האגרה מפחיתה הגעות, ומחירי החניה מקצרים את השהייה.' },
+    },
+  },
+  {
+    doi: '10.1016/j.procs.2020.03.165',
+    title: 'Spatiotemporal Implications of Population Downscaling: A MATSim Study of Sioux Falls Morning Peak Traffic',
+    authors: ['Golan Ben-Dor', 'Eran Ben-Elia', 'Itzhak Benenson'],
+    journal: 'Procedia Computer Science', volume: '170', pages: '720–725', year: 2020,
+    related: 'population-downscaling',
+    copy: {
+      en: { title: 'The morning peak with fewer simulated people', desc: 'The same morning in Sioux Falls with a full population and with samples. A quarter of the travellers keeps the main traffic statistics; below 10%, the results can drift far from the full model.' },
+      he: { title: 'שעת השיא של הבוקר, עם פחות אנשים בסימולציה', desc: 'אותו בוקר בסו פולס, עם אוכלוסייה מלאה ועם מדגמים. רבע מהנוסעים שומר על נתוני התנועה העיקריים, ומתחת ל־10% התוצאות עלולות להתרחק מהמודל המלא.' },
+    },
   },
 ];
 

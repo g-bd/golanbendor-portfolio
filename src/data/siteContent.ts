@@ -15,7 +15,7 @@ export interface Paper { title: string; desc: string; journal: string; year: str
 export interface OtherProject { title: string; category: string; image: string; path: ProjectSlug; }
 
 export interface HomeContent {
-  name: string; fullName: string; nav: string[]; menu: string; close: string; skip: string;
+  name: string; fullName: string; nav: string[]; navServices: string; menu: string; close: string; skip: string;
   role: string; hero: [string, string]; intro: string; agencies: string; explore: string; talk: string; scroll: string;
   mobileIntro: string;
   surveyInset: { title: string; caption: string };
@@ -36,7 +36,7 @@ export interface HomeContent {
 export const content: Record<Language, HomeContent> = {
   en: {
     name: 'Golan Ben-Dor', fullName: 'Dr. Golan Ben-Dor',
-    nav: ['Expertise', 'Work', 'About', 'Speaking', 'Media', 'Contact'],
+    navServices: 'Services', nav: ['Expertise', 'Work', 'About', 'Speaking', 'Media', 'Contact'],
     menu: 'Open navigation', close: 'Close', skip: 'Skip to content',
     role: 'URBAN MOBILITY SCIENTIST · AI WORKFLOW CONSULTANT',
     hero: ['SIMULATING', 'THE FUTURE'],
@@ -101,7 +101,7 @@ export const content: Record<Language, HomeContent> = {
   },
   he: {
     name: 'גולן בן־דור', fullName: 'ד״ר גולן בן־דור',
-    nav: ['התמחות', 'פרויקטים', 'אודות', 'הרצאות', 'מדיה', 'יצירת קשר'],
+    navServices: 'שירותים', nav: ['התמחות', 'פרויקטים', 'אודות', 'הרצאות', 'מדיה', 'יצירת קשר'],
     menu: 'פתיחת תפריט ניווט', close: 'סגירה', skip: 'דילוג לתוכן',
     role: 'חוקר תחבורה, נתונים ו־AI · יועץ לתהליכי עבודה',
     hero: ['מדע שמניע', 'ערים קדימה'],
